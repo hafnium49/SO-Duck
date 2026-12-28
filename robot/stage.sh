@@ -185,6 +185,14 @@ send_program() {
     missing='' save_it=''                                # looked for again: the files can have been saved since the first look
     policy_files
     end_what_runs
+    local made theirs
+    made=$(git -C "$here" log -1 --format=%ct -- . 2>/dev/null) || made=''
+    theirs=$(remote <<<'cat ~/so_duck/made 2>/dev/null' 2>/dev/null) || theirs=''
+    if [[ $made =~ ^[0-9]+$ && $theirs =~ ^[0-9]+$ ]] && ((theirs > made)) && ! same_program; then       # a second PC, which nobody has brought up to date
+        printf "\n>>> The program on the Duck is newer than this PC's. The older one does not know everything that the newer one has written down.\n"
+        ! yes_or_no "Leave the newer one on the Duck, and bring this PC up to date first?" ||
+            stop "this PC's program is older than the Duck's" "The stop stays pressed. git switch main, then git pull, both in the repository's folder; then run the same command again."
+    fi
     if [[ ! -d $make ]]; then
         rm -rf "$make.part"
         git clone --quiet "${SODUCK_UPSTREAM:-$UPSTREAM}" "$make.part" || stop "upstream's runtime could not be fetched" "Check this PC's internet connection, then run it again."
@@ -196,6 +204,7 @@ send_program() {
     git -C "$make" -c core.autocrlf=false archive "$BASE" scripts mini_bdx_runtime | tar -xf - -C "$part/runtime"
     cp "$here/fork/soduck_walk.py" "$part/runtime/scripts/"
     tar -cf - -C "$here" --exclude=__pycache__ --exclude=.pytest_cache --exclude=tests . | (mkdir "$part/robot" && tar -xf - -C "$part/robot")
+    [[ -z $made ]] || echo "$made" > "$part/made"
     for f in policy.onnx policy.contract.json policy.cleared.json; do [[ ! -f $own/$f ]] || cp "$own/$f" "$part/"; done
     tar -czf - -C "$part" . | ssh "${opts[@]}" "$target" 'rm -rf ~/so_duck.new && mkdir ~/so_duck.new && tar -xzf - -C ~/so_duck.new'
     rm -rf "$part"
@@ -712,6 +721,8 @@ if [[ $what == inspect* || $what == changed ]]; then
     if [[ $what != inspection ]]; then
         room
         ! older_card || stop "$OLD_CARD" "$SINCE"         # it would answer for another robot, and this PC would take over what it knows
+        [[ ${part:-} != cells ]] || remote <<<'grep -q "\"cells\"" ~/so_duck/robot/soduck/cli.py' ||
+            stop "the Duck's program is from before new cells could be written down" "No walk with the new cells yet. bash robot/stage.sh 3 comes first, which measures them, with the new program or with the Duck's own, and then the stages after it to 5."
     fi
     hours_kept
     code=0
