@@ -2,14 +2,14 @@
 
 ## Resume in Claude Code
 
-**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `1f8efd9` on 2026-12-28, with everything up to #126 in it. The [stand](spikes/stand/REPORT.md) is that of 2026-12-26. The printed parts are those of 2026-12-27, from #122 and #123. The roadmap has [nothing left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
+**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `5c2519a` on 2026-12-28, with everything up to #130 in it. The [stand](spikes/stand/REPORT.md) is that of 2026-12-26. The printed parts are those of 2026-12-27, from #122 and #123. The roadmap has [nothing left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
 
 **What is open, its order and its gates are in [ROADMAP.md](ROADMAP.md), and only there.** What each pull request did is in [docs/PULL_REQUESTS.md](docs/PULL_REQUESTS.md). This file has where the work stands, the owner's decisions and rules, and the lessons.
 
 1. Read the [shared rules](AGENTS.md). Then run `python scripts/state.py`: it says where `main` is now, what has landed since this snapshot and which pull requests are open. A Claude Code session on this repository gets it at its start. Read what has landed before reusing a conclusion.
 2. Run `python scripts/check_handoff.py`. Use the [seven results](#the-seven-offline-reviews) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions.
 3. Use the skill that fits: [review](.claude/skills/so-duck-review/SKILL.md) for a claim or a pull request, [ship](.claude/skills/so-duck-ship/SKILL.md) from a finished change to `main`, [handoff](.claude/skills/so-duck-handoff/SKILL.md) for the lessons and this file.
-4. **What landed last is #113 to #126 and #103,** on 2026-12-28 (#116 is inside #115). They belong together:
+4. **What landed last is #113 to #130 and #103,** on 2026-12-28 (#116 is inside #115). They belong together:
    - #113 and #117: new shapes of all three printed parts. The forearm and the wrist link carry the structure of the SO-101's own parts, the yaw servo lies on its shelf at all four screws, and the mount is stronger in a fall.
    - #114: the stand has no front post, and a cord holds the robot down while the arm moves.
    - #116: the program's answers to an IMU that dies, a leg servo that goes silent and feet that stand twisted.
@@ -24,9 +24,11 @@
    - #125: the two print files hold their supports' settings too, so that the weight check is right with every printer's profile, and six things that were missing for making the stand. **Print and glue with these.**
    - #126: how the Duck's computer is looked at before it is taken apart, and what holds the body until the power is off.
    - #103: the first [progress report](docs/Progress_Report_2026-12-23.md).
-   - #128, if it has landed: the legs lean against a tilt that only the IMU sees and [damp the trunk's swing](spikes/walking/REPORT.md#reaching), four targets have new postures, and the pages and prompts of all stages are mended after readers followed them literally.
-   - #129, if it has landed: the trunk's swing is damped before the robot knows how it stands upright, a paused arm goes to its pad on a flat battery and never out, and `stage.sh` loses nothing of the owner's. Its faults were in lines that no test had run, and in what [the random stories](robot/tests/random_faults.py) had left out.
-   - #130, if it has landed: the watches look where they made an exception. [Its tests](robot/tests/test_rules_with_exceptions.py) name each case: an arm at rest, a plug that is out for a moment, a flat battery beside another fault, a slow computer, a foot switch that sticks.
+   - #127: what GitHub's own runs showed after the others had landed, two lines that Python 3.11 cannot read among it.
+   - #128: the legs lean against a tilt that only the IMU sees and [damp the trunk's swing](spikes/walking/REPORT.md#reaching), four targets have new postures, and the pages and prompts of all stages are mended after readers followed them literally.
+   - #129: the trunk's swing is damped before the robot knows how it stands upright, a paused arm goes to its pad on a flat battery and never out, and `stage.sh` loses nothing of the owner's. Its faults were in lines that no test had run, and in what [the random stories](robot/tests/random_faults.py) had left out.
+   - #130: the watches look where they made an exception. [Its tests](robot/tests/test_rules_with_exceptions.py) name each case: an arm at rest, a plug that is out for a moment, a flat battery beside another fault, a slow computer, a foot switch that sticks.
+   - #131, if it has landed: with a flat battery or a hot servo the arm comes home by itself though another servo misses an answer now and then.
 5. Apart from that nothing waits on the builder. What can come next:
    - **A question from the printing, buying or conversion.** The answers are in [BUILD.md](hollow/BUILD.md), [WIRING.md](WIRING.md) and [CONVERSION.md](CONVERSION.md), and what to do if something does not fit in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
    - **A stage that ended in STOP.** Its record names the stage, the reading and the limit ([how a stage is run](BRINGUP.md#how-a-stage-is-run)). `python robot/tools/read_record.py for_a_session.zip` (or a walk's `.jsonl`), the one file that a STOP leaves beside its results, reads it: every try, what stopped the last one and the line of the program that judged it, each reading beside a sound robot's, and what the servos did in the last recordings. **The program's "What to do" goes by the stop's words and a few readings, so check it against the block on the servo that the stop names before you pass it on.** A stop at the gauge, the thread or a ruler has no reading: what was typed is in `said.txt`. **At a servo:** a load at its limit is a joint that something holds; a load of 0 is a servo that let go; the same answer again and again is one that hangs; one silent turn, after which it answers, is a lost answer and no dead servo.

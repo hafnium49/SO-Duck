@@ -1016,7 +1016,7 @@ class Controller:
             self.next_flat = t + FLAT_AGAIN_S
             self._tell("battery critical: press the stop, then charge it" if self.machine.mode == "fallen" else FLAT, True)
         # one that is only warm is taken home by the machine (Status.hot), but on stage 2's stand, where the arm has no pad
-        if (trips if self.hwi.fixture else set(trips.values()) - {HOT}) and self.machine.mode in ("arm", "moving"):
+        if (trips if self.hwi.fixture else {why for i, why in trips.items() if why != HOT and not (why == SILENT and i in self.hwi.passed_over)}) and self.machine.mode in ("arm", "moving"):
             self.inject.append(gp.Intent("stop", why="watch"))
         again = t >= self.next_told
         if again:
@@ -1028,6 +1028,16 @@ class Controller:
             if not silent and (again or re.sub(r"[\d.]+", "", was.get(i, "")) != re.sub(r"[\d.]+", "", why)):
                 self._tell(f"servo {i}: {why}" + (LIMP_LEG if i in config.LEG_IDS.values() and "torque off" in why else ""), True)
         self.trips = trips
+
+    def _one_missed(self, t):
+        """The servo whose missed answer does not stop the arm. Any other time a single one does, and a press sends it on. But on its way home for a flat battery or
+        a hot servo nobody presses: with an answer missed twice a second the arm stood still again and again, and did not come home. Its last reading stands in for the
+        one it missed, for every watch too, and SILENT_S of such turns, counted as everywhere, stop the arm as before."""
+        gone, ends = set(self.hwi.missing), config.LOOP_S if self.silent_t is None else min(t - self.silent_t, 5 * config.LOOP_S)
+        needs = self.battery.level == "critical" or self.hot_s >= HOT_S - 1e-9
+        if len(gone) != 1 or not needs or self.hwi.fixture or self.machine.heading is None or self.silent_s + ends >= SILENT_S - 1e-9:
+            return set()
+        return gone
 
     def _lies(self):
         """With its feet off the floor the watch for falls rests, for the robot is on its stand or in somebody's hands. One that goes over with its stand stops too."""
@@ -1232,6 +1242,7 @@ class Controller:
         start = time.perf_counter()
         if read:
             self.hwi.read()
+        self.hwi.passed_over = self._one_missed(t)
         self._untwist()
         reading, jaw = self.hwi.posture16(), self.hwi.jaw()
         present = reading                # as the stored motions have it: without the pickup's correction
@@ -1257,7 +1268,7 @@ class Controller:
             self.next_port_said = t + LET_GO_PERIOD_S
             self._tell(f"the servo board's USB port fails: {self._port_error()}", True)
         faults = []
-        if self.hwi.missing:
+        if set(self.hwi.missing) - self.hwi.passed_over:
             faults.append(f"servos not answering: {self.hwi.missing}" if set(self.hwi.missing) < set(self.hwi.ids) else NO_SERVO)
         if not status.imu_ok:
             faults.append("IMU fault")
