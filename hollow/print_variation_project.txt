@@ -1,32 +1,32 @@
 neck_socket_mount 93.63 g at [-28.99, -0.04, 121.36] mm
-elbow_to_forearm_roll 56.70 g at [54.35, -30.27, 15.59] mm
+elbow_to_forearm_roll 56.86 g at [52.99, -29.37, 15.09] mm
 forearm_roll_to_wrist 27.22 g at [-6.59, -1.4, 41.91] mm
 Variation in grams, signs in mount / forearm / wrist order. Each row is a minimum.
 Independent +/- 0 g, 11 cases
-  target mm: 5.2420665 at 90, 0 000 six leads
-  empty reserve mN m: 15.1447655 at 95, 0 000 both forward, connectors back
-  loaded reserve mN m: 144.9973275 at 75, 0 000 both forward, connectors back
-  stored mm: 11.0166887 at study hub_to_92 out 66, 0 000 rear, connectors back
-  grid mm: 10.7272228 at study hub_to_92 out 279, 0 000 rear, connectors back
+  target mm: 5.2374506 at 90, 0 000 six leads
+  empty reserve mN m: 15.7489724 at 95, 0 000 both forward, connectors back
+  loaded reserve mN m: 145.6635716 at 75, 0 000 both forward, connectors back
+  stored mm: 11.0575780 at study hub_to_92 out 66, 0 000 rear, connectors back
+  grid mm: 10.7679430 at study hub_to_92 out 279, 0 000 rear, connectors back
   PASS
 Independent +/- 0.25 g, 88 cases
-  target mm: 5.1943852 at 90, 0.25 -++ six leads
-  empty reserve mN m: 14.1393864 at 95, 0.25 +++ both forward, connectors back
-  loaded reserve mN m: 144.1100179 at 75, 0.25 +++ both forward, connectors back
-  stored mm: 11.0081836 at study hub_to_92 out 66, 0.25 --+ rear, connectors back
-  grid mm: 10.7187556 at study hub_to_92 out 279, 0.25 --+ rear, connectors back
+  target mm: 5.1898066 at 90, 0.25 -++ six leads
+  empty reserve mN m: 14.7474503 at 95, 0.25 +++ both forward, connectors back
+  loaded reserve mN m: 144.7802380 at 75, 0.25 +++ both forward, connectors back
+  stored mm: 11.0489134 at study hub_to_92 out 66, 0.25 --+ rear, connectors back
+  grid mm: 10.7593169 at study hub_to_92 out 279, 0.25 --+ rear, connectors back
   PASS
 Independent +/- 0.5 g, 88 cases
-  target mm: 5.1467146 at 90, 0.5 -++ six leads
-  empty reserve mN m: 13.1340072 at 95, 0.5 +++ both forward, connectors back
-  loaded reserve mN m: 143.2227083 at 75, 0.5 +++ both forward, connectors back
-  stored mm: 10.9996767 at study hub_to_92 out 66, 0.5 --+ rear, connectors back
-  grid mm: 10.7102865 at study hub_to_92 out 279, 0.5 --+ rear, connectors back
+  target mm: 5.1421732 at 90, 0.5 -++ six leads
+  empty reserve mN m: 13.7459282 at 95, 0.5 +++ both forward, connectors back
+  loaded reserve mN m: 143.8969044 at 75, 0.5 +++ both forward, connectors back
+  stored mm: 11.0402469 at study hub_to_92 out 66, 0.5 --+ rear, connectors back
+  grid mm: 10.7506890 at study hub_to_92 out 279, 0.5 --+ rear, connectors back
   PASS
 Independent +/- 1 g, 88 cases
-  target mm: 5.0514055 at 90, 1 -++ six leads
-  empty reserve mN m: 11.1232490 at 95, 1 +++ both forward, connectors back
-  loaded reserve mN m: 141.4480891 at 75, 1 +++ both forward, connectors back
-  stored mm: 10.9826574 at study hub_to_92 out 66, 1 --+ rear, connectors back
-  grid mm: 10.6933430 at study hub_to_92 out 279, 1 --+ rear, connectors back
+  target mm: 5.0469386 at 90, 1 -++ six leads
+  empty reserve mN m: 11.7428840 at 95, 1 +++ both forward, connectors back
+  loaded reserve mN m: 142.1302373 at 75, 1 +++ both forward, connectors back
+  stored mm: 11.0229084 at study hub_to_92 out 66, 1 --+ rear, connectors back
+  grid mm: 10.7334276 at study hub_to_92 out 279, 1 --+ rear, connectors back
   PASS

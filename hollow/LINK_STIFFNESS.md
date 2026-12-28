@@ -1,6 +1,6 @@
 # The forearm's stiffness and the print model behind it
 
-Settled on 2026-12-23, and run again on 2026-12-25 for the forearm with the [original's fork](README.md#the-originals-structure-carried-over) and on 2026-12-27 for the one with [rounder corners](LINK_STRENGTH.md), in simulation. **The cautious model of the printed skin is adopted, and the forearm passes it with room to spare.** In that model the tool moves 0.43 mm under the carried weight, against a limit of 0.71 mm, at 56.7 g. Its small solid zones are left out here; they make it stiffer still. No part has been printed or bent.
+Settled on 2026-12-23, and run again on 2026-12-25 for the forearm with the [original's fork](README.md#the-originals-structure-carried-over) and on 2026-12-27 for the one with [rounder corners](LINK_STRENGTH.md), in simulation. **The cautious model of the printed skin is adopted, and the forearm passes it with room to spare.** In that model the tool moves 0.45 mm under the carried weight, against a limit of 0.71 mm, at 56.9 g. Its small solid zones are left out here; they make it stiffer still. No part has been printed or bent.
 
 ## Two models of one print
 
@@ -10,14 +10,14 @@ A slicer lays two different skins. The perimeters run round each layer, 0.45 mm 
 
 | Part | Skin | Worst seat rotation, deg/Nm | Tool, mm |
 | --- | --- | ---: | ---: |
-| elbow_to_forearm_roll | as thick as the walls on every face | 0.198 | 0.332 |
-| elbow_to_forearm_roll | perimeters and end layers apart | 0.253 | 0.430 |
-| elbow_to_forearm_roll | the slicer's paths | 0.238 | 0.408 |
+| elbow_to_forearm_roll | as thick as the walls on every face | 0.205 | 0.343 |
+| elbow_to_forearm_roll | perimeters and end layers apart | 0.265 | 0.447 |
+| elbow_to_forearm_roll | the slicer's paths | 0.250 | 0.423 |
 | forearm_roll_to_wrist | as thick as the walls on every face | 0.212 | 0.280 |
 | forearm_roll_to_wrist | perimeters and end layers apart | 0.276 | 0.367 |
 | forearm_roll_to_wrist | the slicer's paths | 0.250 | 0.331 |
 
-On these cubes the slicer's paths fall between the two models in both links. The forearm link's [solid boxes](LINK_STRENGTH.md) of 2026-12-27, 6 g, are left out of all three, so it is a little stiffer than any of them says. The mount was not compared this way. A skin of one thickness makes both links look stiffer than their paths do, by 15 % to 19 %. Counting the end layers apart makes them look softer, by 5 % to 11 %, because the slicer adds solid plastic under sloping faces that the model leaves out. So on this grid the cautious model errs on the safe side and the other does not, and `stiffness.py` now counts the perimeters and the end layers of the three printed parts apart, each at its real thickness and not rounded to the grid. The stock links keep the old model, because their settings are not known. That makes the comparison with them hard on the printed parts.
+On these cubes the slicer's paths fall between the two models in both links. The forearm link's [solid boxes](LINK_STRENGTH.md) of 2026-12-27, 7 g, are left out of all three, so it is a little stiffer than any of them says. The mount was not compared this way. A skin of one thickness makes both links look stiffer than their paths do, by 15 % to 19 %. Counting the end layers apart makes them look softer, by 6 % to 11 %, because the slicer adds solid plastic under sloping faces that the model leaves out. So on this grid the cautious model errs on the safe side and the other does not, and `stiffness.py` now counts the perimeters and the end layers of the three printed parts apart, each at its real thickness and not rounded to the grid. The stock links keep the old model, because their settings are not known. That makes the comparison with them hard on the printed parts.
 
 ## Where the link gave way
 
@@ -31,16 +31,16 @@ The corners do more for the same grams than a thicker skin, so the infill could 
 
 **On 2026-12-25 the forearm took over the original's Y fork:** two hollow arms, as deep as the original's 30 mm from the elbow, joined by a web right behind the upper arm's swing. That shape replaces the plates, their gussets and the ribs at the seat. It is about as stiff at the same weight: 0.403° and 0.63 mm at 47.6 g, against 0.395° and 0.61 mm at 47.9 g. The deeper arms are paid for with infill, 8 % and not 10 %. Both arms hold the seat along its whole length, which a [test](tests/test_forearm_link.py) checks. In a first version one arm stopped 1 mm short of the seat's plate and held it by a strip of 4 mm. Cubes of 0.9 mm and more bridged that gap and gave 0.62 mm; on 0.75 mm cubes the tool moved 0.83 mm.
 
-**On 2026-12-27 it got rounder and deeper corners,** so that [walking](LINK_STRENGTH.md) does not crack it: each arm now runs out on the seat in one slope, and its outer face stands 1.4 to 2 mm further out. That is 9.1 g more, of it about 6 g solid zones, and the tool moves a third less.
+**On 2026-12-27 it got rounder and deeper corners,** so that [walking](LINK_STRENGTH.md) does not crack it: each arm now runs out on the seat in one slope, and its outer face stands 1.4 to 2 mm further out. That is 9.3 g more, of it about 7 g solid zones, and the tool moves a third less. The infill went from 8 % to 6.5 % for the last of those zones: it hardly carries, and the seat turns 3 % further for it.
 
 ## The result
 
 | Check | Limit | Forearm |
 | --- | ---: | ---: |
-| Printed mass | 57 g, 48 g until 2026-12-27 | 56.7 g |
-| Tool movement under the carried weight and 100 g | 0.71 mm | 0.43 mm |
-| Stiffness per gram against the short slabs of the first design | 1.08 | 1.51 |
-| Seat rotation against twice the stock link's 0.257° per N m | 0.514° | 0.253° |
+| Printed mass | 57 g, 48 g until 2026-12-27 | 56.9 g |
+| Tool movement under the carried weight and 100 g | 0.71 mm | 0.45 mm |
+| Stiffness per gram against the short slabs of the first design | 1.08 | 1.44 |
+| Seat rotation against twice the stock link's 0.257° per N m | 0.514° | 0.265° |
 
 The limits are those of [`tests/test_stiffness.py`](tests/test_stiffness.py). They were set with the more lenient model and are kept. The wrist link has a wide margin in both models: 0.277° and 0.37 mm.
 
