@@ -160,6 +160,7 @@ PLUGS = stage.PLUGS
     ("right_knee: its zero would be +22.0 degrees", "take that servo out once more, bash robot/stage.sh prepare right_knee turns it", ["horn"]),
     ("the servos' voltage readings agree within (the furthest is 20): 1.00 V", "The Duck switched off, press home the plugs of servo 20 and of the one before it", ["arm", "horn"]),
     ("forward: servo 12, or one behind it, reads lower", "press that servo's plugs home and those of the one before it", ["arm", "horn"]),
+    ("servo 23: torque off by itself (undervoltage)", "Nothing blocked that servo. So push its plugs home at both ends", ["arm", "horn"]),
     ("no IMU reading for 0.20 s", "Press the Pi's expansion board onto its header", ["body"])])
 def test_what_a_stop_sends_the_person_to(what, do, keys):
     assert sorted(stage.sent_to(stage.Stop(what, do))) == keys
