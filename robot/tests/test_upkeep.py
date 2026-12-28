@@ -71,7 +71,7 @@ def test_a_look_at_the_mount_is_asked_for_after_three_minutes_and_then_every_fiv
 
 
 def test_the_look_has_the_eye_the_thumb_and_the_rocking():
-    for words in ("a crack, a white line or a broken paint line means no walking", "a fingernail across the corner: nothing may move", "it may give, but a knock"):
+    for words in ("a crack, a white line or a broken paint line means no walking", "a fingernail across the corner: if anything moves there, no walking", "it may give, but a knock"):
         assert words in LOOK
 
 

@@ -67,7 +67,7 @@ UPRIGHT = ("{} stopped with the robot on the floor, or on its way there. Set it 
 SAME = " y: nothing was changed. n: something was, or nobody knows: the stages that measure it come again."
 TOUCHED = {
     "horn": (3, "Since stage 3 measured them, are the legs' servos and horns as they were: no servo replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
-    "arm": (2, "Since stage 2 measured it, has the arm not been taken off the robot, not for a look either, and are its servos and horns as they were: none replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
+    "arm": (2, "Since stage 2 measured it, did the arm stay on the robot all the time, and are its servos and horns as they were: none replaced or taken out, no horn loose, and no screw in one tightened? y: it stayed on and nothing was changed. n: it was off, even for a short look, or something was changed, or nobody knows: the stages that measure it come again."),
     "lead": (3, "Since stage 3 measured it, is the arm's lead as it was: no wire, plug or fuse holder of it made anew?" + SAME),
     "cells": (3, "Since stage 3 measured it, is the battery as it was: the same cells, the same holder and protection board?" + SAME),
     "body": (1, "Since stage 1 measured it, is the inside of the body as it was: the IMU not moved, no plug of a foot switch pulled, nothing there replaced? The Pi's board or a USB plug pressed home does not count. An IMU's board that was loose, or a foot switch's plug that was out or half out, does: n." + SAME),
@@ -828,7 +828,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     except BusError as exc:
         stop = Stop(f"the servos: {exc}", "Check the servo leads' plugs with the power off")
     except (KeyboardInterrupt, EOFError):
-        stop = Stop(BY_HAND, "What the line above says, first" if stage > 1 else "Nothing needs to be done first")
+        stop = Stop(BY_HAND, "First do what the paragraph above the word STOP says" if stage > 1 else "Nothing needs to be done first")
     except Exception as exc:                # a fault of this program is a STOP too, never a pass
         text = traceback.format_exc()
         full = isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EROFS, errno.EDQUOT)       # or one that the system has made read-only

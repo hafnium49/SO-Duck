@@ -180,7 +180,7 @@ def arm_drive(rig):
             break
         if not limp:                                     # it holds itself where no checked way begins
             rig.live = True                              # to one who leaves here it is said what drops
-            rig.hands.ask("\n>>> Hold the arm with one hand: it goes limp at the stop. Press the stop, then release it, its yellow lever in.\n    Keep holding the arm, and press Enter.")
+            rig.hands.ask("\n>>> Hold the arm with one hand: it goes limp at the stop. Press the stop, then release the stop, its yellow lever in.\n    Keep holding the arm, and press Enter.")
             rig.live = False
     else:
         raise Stop("no checked way from where the arm stands to its start", "Stand the arm upright, the jaw closed")
@@ -317,7 +317,7 @@ def loose(rig, sheet):
 
 
 def tight(rig, sheet, told):
-    rig.yes(f"The arm holds itself now. {told}Take the gripper's tip and rock it gently, a centimetre up, down and to each side. Did every link stay tight on its horn, with no click and nothing sliding? "
+    rig.yes(f"The arm holds itself now. {told}Take the gripper's tip and rock it gently, a centimetre up, down and to each side. Did every link stay tight on its horn? y: all tight, no click, nothing slid. n: a click, or something slid. "
             "Take your hand away before you answer: after y the arm moves by itself, for some 20 minutes.", sheet, "Support the arm, press the stop, and tighten that horn's screws. Its zero is then set anew", redo="offsets")
 
 

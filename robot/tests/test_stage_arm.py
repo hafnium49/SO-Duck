@@ -232,9 +232,9 @@ def test_an_arm_that_holds_itself_where_no_checked_way_begins_is_let_go_by_the_s
         for s in arm:
             s.power_cycle()
         stand_up(p)
-    rig.hands.answers["Press the stop, then release it, its yellow lever in"] = the_stop
+    rig.hands.answers["Press the stop, then release the stop, its yellow lever in"] = the_stop
     assert stage.run(2, only("set_up", "loose", "lower"), rig) == 0, "\n".join(rig.said[-20:])
-    asked = [t for t in rig.hands.asked if "Press the stop, then release it" in t or "Stand the arm upright by hand" in t]
+    asked = [t for t in rig.hands.asked if "Press the stop, then release the stop" in t or "Stand the arm upright by hand" in t]
     assert len(asked) == 2 and "Press the stop" in asked[0], asked
 
 
@@ -247,7 +247,7 @@ def test_one_who_leaves_while_the_arm_holds_itself_is_told_that_it_drops(tmp_pat
 
     def leaves(p):
         raise KeyboardInterrupt
-    rig.hands.answers["Press the stop, then release it, its yellow lever in"] = leaves
+    rig.hands.answers["Press the stop, then release the stop, its yellow lever in"] = leaves
     assert stage.run(2, only("set_up", "loose", "lower"), rig) == 1
     assert any(stage.AT_STOP[2] in t for t in rig.said), rig.said[-6:]
 

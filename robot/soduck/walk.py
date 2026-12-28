@@ -563,7 +563,7 @@ def subclass(upstream):
             elif c is None or not c.powered:
                 heard("TURNING OFF")
             elif self.dark:
-                heard("ended, for no servo answers: the stop is pressed, as a rule, or its lead is out. If you have not pressed it, they may still hold: hold the robot by its body with one hand and press it with the other now: the arm drops. "
+                heard("ended, for no servo answers: the stop is pressed, as a rule, or its lead is out. If you have not pressed it, they may still hold: hold the robot by its body with one hand and press the stop with the other now: the arm drops. "
                       "Then leave it pressed: the walk's command says when to release it. If the robot fell, look it over first (MAINTENANCE.md, After any fall)")
             elif c.hwi.missing or c.let_go or c.fall.fallen:
                 heard("ended, and not every servo holds. Hold the robot by its body with one hand and press the stop with the other: the arm drops")
