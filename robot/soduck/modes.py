@@ -1411,7 +1411,8 @@ class ModeMachine:
             if "go" in kinds and self.targets:
                 if not _near(status.at, self.hub):
                     pickup = self.library.get("hub_to_pickup")
-                    with_it = pickup is not None and _near(status.at, pickup.postures[-1])
+                    stopped = self._on_stopped(status)
+                    with_it = pickup is not None and (_near(status.at, pickup.postures[-1]) or stopped is not None and _jaw_held(*stopped))
                     if self._back_to_hub(status, out):     # from a pickup nobody wants the next one: the second A would ask for it
                         self._say(out, "back to the hub with what the jaw holds: hands away until it stands there" if with_it else
                                   "back to the hub first: press A again there")

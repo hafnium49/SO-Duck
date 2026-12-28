@@ -187,6 +187,8 @@ def program_digest(folder=None):
 
 UNMENDED = ("something that the last inspection found is not mended", "Mend it, then bash robot/stage.sh inspected (MAINTENANCE.md, Inspection)")
 
+UNLOOKED = ("the robot fell, and the look after it is not recorded", "Do it with the arm off (MAINTENANCE.md, After any fall), then bash robot/stage.sh inspected")
+
 
 def place(where):
     return "The walking program" if where == WALK else f"Stage {where}"
@@ -201,6 +203,8 @@ def not_brought_up(record):
         return f"{place(kept.floor()).lower()} stopped with the robot on the floor. bash robot/stage.sh walk asks whether it fell, and says what comes next"
     if kept.data.get("unmended"):
         return f"{UNMENDED[0]}. {UNMENDED[1]}"
+    if kept.data.get("look"):
+        return f"{UNLOOKED[0]}. {UNLOOKED[1]}"
     missing = [n for n in range(1, 6) if not kept.passed(n)]
     if missing:
         return (f"stage {missing[0]} passed with another version of the program or its motions. Run it again, and those after it to stage 5 (BRINGUP.md)" if str(missing[0]) in kept.data["passed"] else
@@ -240,7 +244,7 @@ class Progress:
         if self.path.exists():
             try:
                 data = json.loads(self.path.read_text(encoding="utf-8"))
-                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | {k: data[k] for k in ("unmended", "floor", "asks", "void", "known_asks", "known_floor", "saved", "sent", "lost") if k in data} | {"taken": [*t] for t in [data.get("taken")] if isinstance(t, list)} | (
+                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | {k: data[k] for k in ("unmended", "look", "floor", "asks", "void", "known_asks", "known_floor", "saved", "sent", "lost") if k in data} | {"taken": [*t] for t in [data.get("taken")] if isinstance(t, list)} | (
                     {"fell": {k: data["fell"][k] for k in ("stage", "two")}} if "fell" in data else {})
             except (ValueError, KeyError, TypeError):
                 pass                    # not readable: nothing has passed
@@ -322,6 +326,7 @@ class Progress:
 
     def set_fell(self, stage):
         self.data["fell"] = {"stage": stage, "two": self.data["passed"].get("2")}
+        self.data["look"] = True                 # until an inspection is recorded: a new stage 2 says nothing of a crack
         self.data["asks"] = sorted({*self.asks(), "body"})      # the look after it may take the mount out, and the foot switches' plugs with it
         self.data.pop("floor", None)             # answered
         self.save()
@@ -738,6 +743,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
             raise Stop(f"{progress.where_it_fell()}, and stage 2 has not been passed since", FELL)
         if stage > 3 and progress.data.get("unmended"):      # a repair needs the stages before
             raise Stop(*UNMENDED)
+        if stage > 3 and progress.data.get("look"):
+            raise Stop(*UNLOOKED)
         if stage == 2 and "offsets" in done:                 # the PC does not know what happened to the arm since: it would go on with the zeros of before
             progress.ask("arm")
         stands = stands or stage > 2 and not again and not sent and progress.asks() and progress.passed(stage)

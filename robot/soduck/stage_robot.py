@@ -1729,7 +1729,7 @@ def walk_it(rig, drive, command, k, sign):
     where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, " + (
         "the stop goes to the place that has it first, and the PC to its right, out of the walk's way, then the robot, lifted as before, soles flat. " if getattr(rig, "walk_told", False) else
         "first lay the stop beside a place that has it, and the PC to its right, out of the walk's way. Then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it down there, soles flat. ") + BEHIND[command['axis'], sign] + " "
-    walk = f"walk it {command['say']} for about {command['seconds']:g} seconds, until the gamepad shakes, then let the stick go. If you let go sooner, push it again: the seconds add up."
+    walk = f"walk it {command['say']} for about {command['seconds']:g} seconds. Let the stick go when the gamepad shakes, after a metre, or when you have counted to {command['seconds'] + 3:g}, whichever comes first. If that was too soon, push it again: the seconds add up. If it still steps two seconds after you let go, take it by its body and press the stop."
     if getattr(rig, "walk_told", False):                 # the whole of it was said before the first walk
         rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, let the stick go and take it by its body, then press the stop.")
     else:
@@ -1759,6 +1759,8 @@ def one_walk(rig, sheet, drive, command, k, sign):
         walked = walk_it(rig, drive, command, k, sign)
         if walked is None:
             soles_judged(sheet, f"{command['say']}: before it", drive.controller.raw, drive.controller.floor)
+    drive.controller.shake()                             # nobody bent down behind the robot reads the PC. Before any reading can stop the stage with the stick still pushed
+    rig.say("\n>>> Let the stick go.")
     sheet.reading(f"{command['say']}: walked", walked * config.LOOP_S, "s", low=0.95 * command["seconds"], do="Press A and let it go, count to four while the robot stands, and only then push the stick, for the whole time")
     # a policy stands still on a command that is too small for it, or treads on the spot, and nothing else here would tell that from a walk
     told, further = on_command_rows(drive.rows, drive.controller, command), "Push the stick further over. If it does not walk all the same: " + BUILDER
@@ -1771,8 +1773,6 @@ def one_walk(rig, sheet, drive, command, k, sign):
                   do="One axis of the IMU's gyro reads nothing: the program would not see a fall about it. Run stage 1 again. " + BUILDER)
     if k == 2:
         sheet.reading(f"{command['say']}: turned that way by", sign * did["turned_deg"], "deg", low=TURNED_DEG_S * command["seconds"], do=further)
-    drive.controller.shake()                             # nobody bent down behind the robot reads the PC
-    rig.say("\n>>> Let the stick go.")
     zero, still = None, False
     for _ in range(round(20 * config.LOOP_HZ)):
         row = drive.cycle()

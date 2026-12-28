@@ -523,8 +523,10 @@ MOST_BETWEEN_H = 20.0                   # (call) twice doubled from 5 (MAINTENAN
 
 
 # After a fall one y to "mended, or it found nothing" passed an inspection that nobody had made. The link has no look of its own before a walk
-LOOKED = ("It fell. Have you looked at all of this since, with the arm off: the mount, pressed with a thumb at both upper corners; the forearm link's two inner corners, a thumb pushing the arm's end; "
-          "the shoulder part and the wrist link; the legs, feet and shell; and both battery cells? n: not at all of it (MAINTENANCE.md, After any fall).")
+LOOKED = ("It fell. Have you looked at all of this since? The mount, pressed with a thumb at both upper corners before the arm came off, and again without it. With the arm off: the forearm link's two inner corners, "
+          "a thumb pushing the arm's end; the shoulder part and the wrist link; the legs, feet and shell; both battery cells. y: all of it. n: not all of it (MAINTENANCE.md, After any fall).")
+INSPECT_TOO = ("It fell, or the last inspection found something that was still to be mended. If this was the last of it, now also bash robot/stage.sh inspected, y: "
+               "before that no stage from 4 on begins, and it does not walk.")
 
 
 def cmd_inspected(args, say=print, hands=None):
@@ -543,7 +545,7 @@ def cmd_inspected(args, say=print, hands=None):
             line = ""
             try:
                 whether_it_fell(progress, hands)
-                if (progress.fell() is not None or hours.data["fall"]) and not yes(hands, LOOKED):
+                if (progress.data.get("look") or hours.data["fall"]) and not yes(hands, LOOKED):
                     line = "n"
                 while line not in ("y", "yes", "n", "no"):
                     line = hands.ask("\n>>> Is everything mended that the inspection found? y: yes, or it found nothing. n: something still waits, and the robot neither walks nor picks up before.\n    Type y or n, then press Enter.").strip().lower()
@@ -562,7 +564,7 @@ def cmd_inspected(args, say=print, hands=None):
     say(f"inspection recorded at {hours.data['walked_s'] / 3600:.1f} h walked; the next is due after {interval:.1f} h more")
     # A screw that was tightened, or a servo's horn that was loose, has moved a zero, and nothing measures a zero as it walks.
     keys = [k for k in ("horn", "arm", "lead", "cells", "body") if progress.passed(stage.TOUCHED[k][0]) or progress.steps(stage.TOUCHED[k][0])]          # half way too
-    if progress.data.pop("unmended", None) is not None and not keys:
+    if any([progress.data.pop(k, None) for k in ("unmended", "look")]) and not keys:
         progress.save()
     if keys:
         progress.ask(*keys)                              # in one write with the mark that goes
@@ -678,6 +680,8 @@ def cmd_changed(args, say=print):
         progress = stage.Progress(stage.RECORD, stage.program_digest())
         if progress.passed(3) or progress.steps(3):
             progress.changed("cells")
+        if progress.data.get("unmended") or progress.data.get("look"):
+            say(INSPECT_TOO)
         say("Now stage 3, which measures only what a walk needs of the new cells, and stages 4 and 5 after it, and 6 before the next pickup." if progress.steps(3) else "Stage 3 measures them.")
         return 0
     hours = Hours(args.file)
@@ -690,8 +694,8 @@ def cmd_changed(args, say=print):
     from . import stage
     progress = stage.Progress(stage.RECORD, stage.program_digest())
     progress.ask("mount" if "mount" in limits else args.part)
-    if progress.data.get("unmended") or hours.data["fall"]:
-        say("It fell, or the last inspection found something that was still to be mended. If this part was the last of it, now also bash robot/stage.sh inspected, y: before that no stage from 4 on begins.")
+    if progress.data.get("unmended") or progress.data.get("look") or hours.data["fall"]:
+        say(INSPECT_TOO)
     say("An X on the old part, so that it never comes back. Then look into the drawer: a mount with its two brackets, a shoulder part and a forearm link, all new. If one is missing, print the second plate again now, about a day (hollow/BUILD.md, Printing): when these hours are over, the next ones have to be there.")
     say("Now stage 1, with the arm still off, then the arm back on and stages 2 and 3, and those after them: the shoulder yaw's zero is a new one, and the legs were out." if "mount" in progress.asks() else
         "With the arm back on: stages 2 and 3, and those after them, for the shoulder yaw's zero is a new one.")

@@ -915,7 +915,7 @@ def test_an_inspection_during_the_bring_up_blames_nothing(tmp_path, monkeypatch)
     assert said[-1].startswith("It does not walk yet: stage 2 has not passed")
 
 
-@pytest.mark.parametrize("fell", ["in a stage", "in a walk", "never"])
+@pytest.mark.parametrize("fell", ["in a stage", "in a walk", "before a new stage 2", "never"])
 def test_an_inspection_after_a_fall_asks_for_each_part_that_was_to_be_looked_at(tmp_path, monkeypatch, fell):
     """One y to "mended, or it found nothing" passed an inspection that nobody had made, and nothing asks for the forearm link before a walk."""
     from soduck import cli, upkeep
@@ -923,8 +923,11 @@ def test_an_inspection_after_a_fall_asks_for_each_part_that_was_to_be_looked_at(
     progress = stage.Progress(tmp_path, stage.program_digest())
     progress.set_steps(3, ["set_up"])
     hours = upkeep.Hours(tmp_path / "hours.json")
-    if fell == "in a stage":
+    if fell in ("in a stage", "before a new stage 2"):
         progress.set_fell(5)
+        if fell != "in a stage":
+            progress.set_passed(2, "the day after")
+            assert "the look after it is not recorded" in stage.not_brought_up(tmp_path)
     elif fell == "in a walk":
         hours.fell()
     asked, said = [], []
