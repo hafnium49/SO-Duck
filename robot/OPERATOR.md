@@ -119,7 +119,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | `walk`, `arm` | Switch mode, as Y |
 | `pause` | As A in Walk, and while a motion runs. It never sets off to a target: that is `go` |
 | `free`, `stored` | Free control or stored motions, as RB |
-| `go <target>` | Stored motions: go to the target, from the hub. Let go of the robot first, and give it two seconds to stand by itself: the legs keep its trunk as it stood there. A target that tipped this robot at stage 4 is left out |
+| `go <target>` | Stored motions: go to the target, from the hub. Let go of the robot first, and give it three seconds to stand by itself: the legs keep its trunk as it stood there. A target that tipped this robot at stage 4 is left out |
 | `jaw open`, `jaw close`, `jaw <degrees>` | The jaw. Closed leaves its tips 16 mm apart |
 | `stance walking`, `stance study` | Move the legs between the two hubs, with the robot on its stand, the blocks out and both feet hanging free, never in your hands. Stopped half way: the other stance's name goes on, this one's goes back (so do Park and, in stored motions, A) |
 | `move <x> <y> <z> [cycles]` | Free control: jog the gripper, mm per second in the trunk's frame: 50 at the most on each axis, for one second (50 cycles) if you give none |
