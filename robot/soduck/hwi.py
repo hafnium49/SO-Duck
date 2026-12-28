@@ -46,6 +46,7 @@ def _from_config(duck_config, *names):
 
 
 SOLES, SOLES_MOST_DEG = "soles_untwist_deg", 2.0         # duck_config.json: half the twist between the soles, as stage 3 or 5 last read it
+ALIKE, ALIKE_MOST_DEG = "soles_alike_deg", 4.0           # ... and how far both soles read nose up alike on the stand's level blocks, as stage 3 last read it
 
 
 def validate_calibration(data, *, bench=False):
@@ -75,6 +76,8 @@ def validate_calibration(data, *, bench=False):
         table(key, config.STUDY_LEGS, lambda v: number(v) and abs(v) < math.pi, data)
         if not number(data.get(SOLES, 0.0)) or abs(data.get(SOLES, 0.0)) > SOLES_MOST_DEG:
             raise ValueError(f"invalid {SOLES}")
+        if not number(data.get(ALIKE, 0.0)) or abs(data.get(ALIKE, 0.0)) > ALIKE_MOST_DEG:
+            raise ValueError(f"invalid {ALIKE}")
     if not bench or "saturation" in data:
         sat = data.get("saturation")
         if not isinstance(sat, dict) or not number(sat.get("max_time_s")) or sat["max_time_s"] <= 0:
@@ -102,6 +105,7 @@ class HWI:
         # what the bring-up found the soles twisted by, out of the ankles' zeros: the Duck's own offsets in the file stay as they are
         self.untwisted = 0.0 if self.fixture else float(_from_config(duck_config, SOLES) or 0.0)
         self.untwist(self.untwisted)
+        self.level_soles(0.0 if self.fixture else float(_from_config(duck_config, ALIKE) or 0.0))
         self.init_pos = {name: 0.0 for name in config.POLICY_JOINTS}
         self.init_pos.update({"left_hip_yaw": 0.002, "left_hip_roll": 0.053, "left_hip_pitch": -0.63, "left_knee": 1.368,
                               "left_ankle": -0.784, "right_hip_yaw": -0.003, "right_hip_roll": -0.065,
@@ -140,6 +144,11 @@ class HWI:
         """Moves the ankles' zeros against each other, the left one up by so much and the right one down."""
         self.joints_offsets["left_ankle"] += math.radians(deg)
         self.joints_offsets["right_ankle"] -= math.radians(deg)
+
+    def level_soles(self, deg):
+        """Moves both ankles' zeros up alike by so much."""
+        for name in ("left_ankle", "right_ankle"):
+            self.joints_offsets[name] += math.radians(deg)
 
     # ---------------------------------------------------------------- gains and torque
     def _legs(self):

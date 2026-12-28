@@ -1,0 +1,26 @@
+Walks with servo friction that grows with the load, play in every gear and leg zeros off alike in both legs, all at once; eight seconds and the stop, at the full stick as the program holds it. Policy 1d051b88. Simulation only.
+
+| Play from end to end | Off in both legs | Nominal robot, falls | Every fault at once, falls | Where |
+| ---: | --- | ---: | ---: | --- |
+| 0.5 deg | nothing | 0 in 80 | 0 in 320 | nowhere |
+| 0.5 deg | hip pitch, +2.5 deg | 0 in 80 | 12 in 320 | forward, right 3, forward, turn right 2, all, left 2, forward 1, forward, left 1, turn left 1, left, turn left 1, right, turn left 1 |
+| 0.5 deg | hip pitch, -2.5 deg | 0 in 80 | 1 in 320 | left, turn left 1 |
+| 0.5 deg | knee, +2.5 deg | 6 in 80 | 15 in 320 | forward, right 7, forward 3, all, left 3, forward, turn left 3, forward, left 2, right, turn left 2, forward, turn right 1 |
+| 0.5 deg | knee, -2.5 deg | 0 in 80 | 0 in 320 | nowhere |
+| 0.5 deg | ankle, +2.5 deg | 18 in 80 | 38 in 320 | forward, right 11, forward 8, forward, left 6, forward, turn right 6, all, left 6, forward, turn left 6, right, turn left 5, backward, turn left 3, left, turn left 3, turn left 2 |
+| 0.5 deg | ankle, -2.5 deg | 0 in 80 | 6 in 320 | turn left 2, backward, turn left 1, left, turn left 1, forward, turn left 1, all, left 1 |
+| 0.5 deg | hip pitch, and the knee against it, +2.5 deg | 0 in 80 | 1 in 320 | forward, right 1 |
+| 0.5 deg | hip pitch, and the knee against it, -2.5 deg | 0 in 80 | 0 in 320 | nowhere |
+| 0.5 deg | knee, and the ankle against it, +2.5 deg | 0 in 80 | 0 in 320 | nowhere |
+| 0.5 deg | knee, and the ankle against it, -2.5 deg | 0 in 80 | 2 in 320 | forward 1, forward, turn left 1 |
+| 1 deg | nothing | 0 in 80 | 0 in 320 | nowhere |
+| 1 deg | hip pitch, +2.5 deg | 2 in 80 | 12 in 320 | forward, right 5, all, left 3, turn left 2, forward, turn right 1, forward, left 1, forward, turn left 1, left, turn left 1 |
+| 1 deg | hip pitch, -2.5 deg | 0 in 80 | 0 in 320 | nowhere |
+| 1 deg | knee, +2.5 deg | 14 in 80 | 22 in 320 | forward, right 10, forward, left 6, forward 6, all, left 5, right, turn left 3, forward, turn left 2, backward, turn left 1, turn left 1, forward, turn right 1, left, turn left 1 |
+| 1 deg | knee, -2.5 deg | 0 in 80 | 1 in 320 | all, right 1 |
+| 1 deg | ankle, +2.5 deg | 17 in 80 | 69 in 320 | forward, right 14, forward 13, forward, left 12, forward, turn left 11, all, left 9, turn left 7, forward, turn right 7, right, turn left 6, left, turn left 4, backward, turn left 2, left, turn right 1 |
+| 1 deg | ankle, -2.5 deg | 0 in 80 | 9 in 320 | backward, turn left 2, all, left 2, turn left 1, backward, turn right 1, left, turn left 1, forward, turn left 1, backward, left 1 |
+| 1 deg | hip pitch, and the knee against it, +2.5 deg | 0 in 80 | 0 in 320 | nowhere |
+| 1 deg | hip pitch, and the knee against it, -2.5 deg | 4 in 80 | 1 in 320 | forward 3, forward, turn left 1, forward, left 1 |
+| 1 deg | knee, and the ankle against it, +2.5 deg | 0 in 80 | 1 in 320 | left, turn left 1 |
+| 1 deg | knee, and the ankle against it, -2.5 deg | 1 in 80 | 7 in 320 | right, turn left 2, forward 1, forward, right 1, forward, turn right 1, backward, turn left 1, turn left 1, forward, turn left 1 |
