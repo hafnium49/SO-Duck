@@ -856,6 +856,7 @@ def hub_at(rig, sheet, stance):
         drive.run(3.0)
         drive.type(f"stance {stance}", lambda: drive.resting() and drive.machine.stance == stance, f"the change to the {stance} stance",
                    do="See that the robot is on its stand and that nothing touches its soles")
+        drive.run(0.6)                                   # settled
         legs_reading(sheet, drive, f"at the {stance} stance, the legs off theirs")
     return drive
 
@@ -1501,7 +1502,7 @@ def look_ahead(rig, sheet, drive):
 def supported_stand(rig, sheet):
     drive = walk_mode(rig, sheet, board=True)
     look_ahead(rig, sheet, drive)
-    rig.ask(f"The stop beside the Enter key: you press it if the robot falls. Now {LOOSE}. Three seconds after Enter the policy runs, and the robot stands by itself for ten seconds: by then the other hand is at the stop.")
+    rig.ask(f"The stop beside the PC's Enter key. If the robot falls, press the stop, not Enter. Now {LOOSE}. Three seconds after Enter the policy runs, and the robot stands by itself for ten seconds: by then the other hand is at the stop.")
     rig.say("   the other hand to the stop: the policy runs in three seconds")
     drive.run(3.0)
     drive.rows.clear()
@@ -1651,7 +1652,7 @@ def walk_it(rig, drive, command, k, sign):
     """One command from the gamepad: the cycles walked on it, or None if the soles read too far off for any walk."""
     where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, " + (
         "the stop goes to the place that has it first, then the robot, lifted as before, soles flat. " if getattr(rig, "walk_told", False) else
-        "first lay the stop beside the place that has it, then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, to where it has, soles flat. ") + BEHIND[command['axis'], sign] + " "
+        "first lay the stop beside a place that has it. Then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it down there, soles flat. ") + BEHIND[command['axis'], sign] + " "
     walk = f"walk it {command['say']} for {command['seconds']:g} seconds, then let the stick go."
     if getattr(rig, "walk_told", False):                 # the whole of it was said before the first walk
         rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, let the stick go and take it by its body, then press the stop.")

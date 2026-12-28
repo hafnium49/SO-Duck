@@ -233,7 +233,7 @@ def test_a_fall_in_the_walking_program_takes_stage_2_back(tmp_path):
     progress = stage.Progress(rig.record, stage.program_digest())
     progress.ask("body")
     progress.set_fell(stage.WALK)
-    assert take(rig, 5) == 1 and "the robot fell in a walk" in rig.said[-1] and "But stage 1 comes first, while the arm is off" in rig.said[-1]
+    assert take(rig, 5) == 1 and "the robot fell in a walk" in rig.said[-1] and "Then stage 1 first, while the arm is off" in rig.said[-1]
 
 
 def test_where_nothing_was_touched_the_pass_stands(tmp_path):

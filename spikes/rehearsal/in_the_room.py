@@ -219,7 +219,7 @@ def stage_2(patch, given):
     powered(port, False)
     port.world = stage_rig.world()
     act, swing = test_armprep.swinger(port)
-    person = Person(port, {"Release the stop (its lever back in)": lambda p: powered(p, True)}, swing, act)
+    person = Person(port, {"Release the stop (its yellow lever in)": lambda p: powered(p, True)}, swing, act)
     rig = Room(port, person, given | {"scripts": "."})
     rig.robot = None                                     # nothing of the walking script on this PC
     patch.setattr(bus, "find_port", lambda: "the arm's own board")

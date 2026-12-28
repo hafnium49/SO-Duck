@@ -144,7 +144,7 @@ def test_a_fall_is_seen_though_a_foot_switch_stays_open(feet):
 
 # ------------------------------------------------------------------ 4: something in the jaws
 def test_a_park_with_something_in_the_jaws_can_still_be_done_once_it_is_out():
-    """'parking: waiting for the jaw to close (empty the gripper)': meanwhile the gripper pushes itself into its overload."""
+    """'parking: waiting for the jaw to close (press B first, then empty the gripper)': meanwhile the gripper pushes itself into its overload."""
     run = begun("jaw open", seconds=2.0)
     take_out = between_the_jaws(run, 9.0)
     run.go("park", seconds=6.0)
@@ -174,7 +174,7 @@ def off_the_pad_with_the_jaw_held():
     take_out = between_the_jaws(run, 4.0)
     run.go(seconds=0.5)
     run.c.pad.hold("Y", 1.2)
-    assert any("waiting for the jaw" in t and "hold B to stay" in t for t in run.said)
+    assert any("waiting for the jaw" in t and "hold B first" in t for t in run.said)
     return run, take_out
 
 
@@ -1744,7 +1744,7 @@ def test_what_acts_at_rest_gets_a_word_where_it_does_not(press):
     st = Status(present=m.hub.copy(), jaw=0.5, jaw_open=False, stance="study")       # something is in the gripper
     m.cycle([gp.Intent("go")], st)
     assert m.pending is not None
-    assert "it waits for the jaw still: empty the gripper, or B" in m.cycle([gp.Intent(*press)], st).messages
+    assert "it waits for the jaw still: B first, then empty the gripper" in m.cycle([gp.Intent(*press)], st).messages
     m, st = machine_at()
     step(m, st, [gp.Intent("park")], 3000)
     assert m.mode == "park" and any("that does nothing in Park" in t for t in step(m, st, [gp.Intent(*press)], 1))

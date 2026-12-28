@@ -563,7 +563,7 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     m.free.jaw, m.free.moving = 0.6, False
     m.cycle([], st)
     out = m.cycle([gp.Intent("park")], st)              # Park waits for the jaw to close
-    assert "parking: waiting for the jaw to close (empty the gripper)" in out.messages and out.jaw < 0.1
+    assert "parking: waiting for the jaw to close (press B first, then empty the gripper)" in out.messages and out.jaw < 0.1
     st.jaw = 0.3                                        # closing, when a trip comes: it keeps closing, never reopens
     assert m.cycle([gp.Intent("stop", why="watch")], st).jaw == pytest.approx(out.jaw)
     m, st = parking()
