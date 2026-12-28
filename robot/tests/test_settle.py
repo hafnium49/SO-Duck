@@ -946,3 +946,18 @@ def test_nothing_is_leant_against_while_an_imu_is_dead_or_the_robot_is_carried()
     feet[:] = False, False
     run.go(seconds=3.0)
     assert not run.c.upright.off.any() and run.c.upright.reference is None
+
+
+@pytest.mark.parametrize("ends", ("a fall", "the torque off"))
+def test_readings_are_plain_again_once_the_legs_are_not_held_so(ends):
+    """What the legs were moved by is taken off their readings wherever they are held against a posture: only while they are held."""
+    run = Run()
+    imu_of(run, tips=lambda: -2.0 if run.t > 6.0 else 0.0)
+    run.go("start", seconds=5.0)
+    run.go("go 13", seconds=21.0)
+    assert np.degrees(np.abs(run.c.lean_off())).max() > 0.5 and np.allclose(run.c.posture()[:10], run.c.machine.hold[:10], atol=math.radians(0.3))
+    if ends == "a fall":
+        run.c.machine.mode = "fallen"
+    else:
+        run.c._let_go(modes.Output())
+    assert not run.c.lean_off().any() and np.array_equal(run.c.posture(), run.c.hwi.posture16())

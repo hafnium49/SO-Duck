@@ -208,7 +208,7 @@ class Drive:
         self.type(f"go {self.machine.targets[self.machine.selected]}", self.resting, "the way back to the hub")
         self.settle("the hub")                           # with a weight in the jaws the arm trails its goal by some degrees as it arrives
         if not self.at_hub():
-            now, hold = self.controller.hwi.posture16(), self.machine.hold
+            now, hold = self.controller.posture(), self.machine.hold
             if now is None or hold is None:
                 raise Stop("the way back did not end at the hub")
             off = np.degrees(np.abs(now - np.r_[hold[:10], self.machine.hub[10:]]))
@@ -220,13 +220,13 @@ class Drive:
         from .modes import _near
         m = self.machine
         return self.resting() and m.hold is not None and np.allclose(m.hold[10:], m.hub[10:], atol=1e-4) and \
-            _near(self.controller.hwi.posture16(), np.r_[m.hold[:10], m.hub[10:]])
+            _near(self.controller.posture(), np.r_[m.hold[:10], m.hub[10:]])
 
     def at_pad(self):
         """Parked, and at rest there."""
         from .modes import _arm_near
         m = self.machine
-        present = self.controller.hwi.posture16()
+        present = self.controller.posture()
         return m.mode == "park" and m.pending is None and _arm_near(present, np.r_[np.zeros(10), m.park[10:]])
 
     def settle(self, what, seconds=3.0):
@@ -239,7 +239,7 @@ class Drive:
         return self.error_deg()
 
     def error_deg(self):
-        present = self.controller.hwi.posture16()
+        present = self.controller.posture()
         if present is None or self.controller.arm_targets is None:
             return float("nan")
         return float(np.degrees(np.abs(self.controller.arm_targets - present[10:]).max()))

@@ -35,7 +35,7 @@ import mujoco  # noqa: E402
 import sim  # noqa: E402
 from reach import LEAN_DEG, OFF, ROBOTS, heading  # noqa: E402
 from soduck import arm as armlib  # noqa: E402
-from soduck import cli, config, library, settle  # noqa: E402
+from soduck import cli, config, library, settle, watches  # noqa: E402
 
 
 def support(guard, q, jaw):
@@ -112,14 +112,15 @@ def jog(job):
                      if m.geom_bodyid[g] in s.feet and m.geom_contype[g] | m.geom_conaffinity[g])
     mujoco.mj_forward(m, d)
     s.settle_readings()
-    keeper, legs = settle.Settle.predicted(guard, cli.saturation_data()), settle.Legs(guard)
+    keeper, legs, upright, tilt = settle.Settle.predicted(guard, cli.saturation_data()), settle.Legs(guard), settle.Upright(guard), watches.FallWatch()
     seen = dict(start=name, draws_refused=refused, lean_deg=0.0, least_front_mm=1000.0, least_support_mm=1000.0, moved_deg=0.0, steps=0, refused=0)
 
     def hold(q, jaw):
         up = settle.up_in_trunk(guard, q[:10])
-        _, now, _, arm, _ = s.read()
+        imu, now, _, arm, _ = s.read()
+        tilt.update(config.LOOP_S, imu[3:], False, gyro=imu[:3])
         keeper.stand(q[:10])
-        s.write_legs(legs.goals(q[:10], now))
+        s.write_legs(legs.goals(q[:10] + upright.update(legs, q[:10], tilt.up), now))
         s.write_arm(keeper.goals(q[10:], arm[:6], jaw, 7.4), jaw)
         s.advance()
         lean = math.degrees(math.acos(float(np.clip(d.xmat[s.base].reshape(3, 3)[2] @ up, -1, 1))))
@@ -135,7 +136,9 @@ def jog(job):
             way += [((1 - k / steps) * motion.at(end) + k / steps * stopped_at, 0.0) for k in range(1, steps + 1)]
         way += [way[-1] if stopped_at is not None else (motion.at(end), jaw_of(motion, end))] * round(2.0 / config.LOOP_S)
     q0, jaw0 = way[-1]
-    for q, jaw in way:
+    for k, (q, jaw) in enumerate(way):
+        if k == round(2.0 / config.LOOP_S):
+            upright.stands(tilt.up, hub[:10])
         if hold(q, jaw):
             tipped = "before the jog"
             break

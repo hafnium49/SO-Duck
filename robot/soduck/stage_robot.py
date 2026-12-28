@@ -211,7 +211,7 @@ def jaw_closed(drive, do="Take out what is still between the jaws, and see that 
 
 def legs_reading(sheet, drive, what):
     """How far the leg joint is off that is furthest from where it is held, and which it is."""
-    present, hold = drive.controller.hwi.posture16(), drive.machine.hold
+    present, hold = drive.controller.posture(), drive.machine.hold
     off = np.full(10, math.nan) if present is None or hold is None else np.degrees(np.abs(present[:10] - hold[:10]))
     joint = config.STUDY_LEGS[int(off.argmax())]
     do = f"The furthest off is {joint}. {LEG_HELD}"
