@@ -81,7 +81,12 @@ case $* in
     *"soduck.boot off") cp ~/.bashrc ~/.bashrc.before-soduck; sed -i 's/^python v2/# &/' ~/.bashrc;;
     *"soduck.boot check") if [[ $FAULT == starts-again ]]; then echo "the seller's program still starts at boot"; exit 1; fi; echo "nothing walks after a restart, nor after a login";;
     *"soduck.boot look") if pgrep -f v2_rl_walk; then echo "the seller's program runs on the Duck"; exit 1; fi;;
-    *) exec python "$@";;
+    *) said=; [[ $* != - ]] || said=$(/bin/cat)
+        if [[ $said == *"computer is, before anything is taken apart"* ]]; then       # first_look.py asks what only a Linux has
+            echo "   a stand-in"; echo "- upstream's program is not in ~/Open_Duck_Mini_Runtime"; exit 3
+        fi
+        export USERPROFILE=$(cygpath -w "$HOME" 2> /dev/null || echo "$HOME") PYTHONUTF8=1
+        "THIS_PYTHON" "$@" <<<"$said" | tr -d '\\r'; exit ${PIPESTATUS[0]};;
 esac
 """
 VENV = """#!/bin/bash
@@ -124,7 +129,7 @@ def desk(tmp_path):
     write(tmp_path / "bin" / "scp", SCP)
     write(tmp_path / "bin" / "sleep", "#!/bin/bash\nexec /bin/sleep 0.1\n")
     for name, text in PI.items():
-        write(pi / "bin" / name, text)
+        write(pi / "bin" / name, text.replace("THIS_PYTHON", as_bash_has_it(sys.executable)) if "THIS_PYTHON" in text else text)      # `python` there is the login file's
     home = pi / "home"
     write(home / ".virtualenvs/open-duck-mini-runtime/bin/python", VENV)
     write(home / ".bashrc", BASHRC)
