@@ -537,6 +537,7 @@ def cmd_inspected(args, say=print, hands=None):
             hands = hands or armprep.Hands(say=say)
             line = ""
             try:
+                whether_it_fell(progress, hands)
                 while line not in ("y", "yes", "n", "no"):
                     line = hands.ask("\n>>> Is everything mended that the inspection found? y: yes, or it found nothing. n: something still waits, and the robot neither walks nor picks up before.\n    Type y or n, then press Enter.").strip().lower()
             except (armprep.Refused, KeyboardInterrupt, EOFError):
@@ -581,6 +582,8 @@ def what_changed(progress, keys, hands):
             continue
         if not yes(hands, stage.TOUCHED[key][1]):
             progress.changed(key)
+            if key in ("horn", "body"):                  # as a stage does that asks it (stage.run)
+                stage.nothing_left_out(HOME / "duck_config.json")
         progress.asked(key)
         progress.save()
 
@@ -591,18 +594,24 @@ def say_what_comes(progress, say):
     say("Nothing was changed, so every pass stands" if why is None else f"It does not walk yet: {why}." + (" The arm comes off for stage 1 (MAINTENANCE.md, Inside the body)" if not progress.passed(1) else ""))
 
 
+def whether_it_fell(progress, hands):
+    """A stop with the robot off its stand leaves the question open."""
+    from . import stage
+    if progress.floor() is not None and progress.fell() is None:
+        where = progress.floor()
+        if yes(hands, stage.UPRIGHT.format(stage.place(where))):
+            progress.off_floor()
+            progress.save()
+        else:
+            progress.set_fell(where)
+
+
 def cmd_asked(args, say=print, hands=None):
     """Before a walk: what a stop, a repair or a new servo left open is asked here, and not by a stage that is set up for it in vain."""
     from . import armprep, stage
     progress, hands = stage.Progress(stage.RECORD, stage.program_digest()), hands or armprep.Hands(say=say)
     try:
-        if progress.floor() is not None and progress.fell() is None:
-            where = progress.floor()
-            if yes(hands, stage.UPRIGHT.format(stage.place(where))):
-                progress.off_floor()
-                progress.save()
-            else:
-                progress.set_fell(where)
+        whether_it_fell(progress, hands)
         if progress.fell() is None:
             what_changed(progress, progress.asks(), hands)
     except (armprep.Refused, KeyboardInterrupt, EOFError):
@@ -657,6 +666,13 @@ def cmd_gamepad(args, say=print, rig=None):
 
 def cmd_changed(args, say=print):
     from .upkeep import Hours
+    if args.part == "cells":                             # no printed part, and no hours of their own
+        from . import stage
+        progress = stage.Progress(stage.RECORD, stage.program_digest())
+        if progress.passed(3) or progress.steps(3):
+            progress.changed("cells")
+        say("Now stage 3, which measures only what a walk needs of the new cells, and stages 4 and 5 after it." if progress.steps(3) else "Stage 3 measures them.")
+        return 0
     hours = Hours(args.file)
     try:
         limits = hours.changed(args.part, args.limit)
@@ -761,7 +777,7 @@ def parser():
     s = sub.add_parser("gamepad")
     s.add_argument("--scripts", default=str(HOME / "so_duck" / "runtime" / "scripts"), help="the fork's scripts folder")
     s = sub.add_parser("changed")
-    s.add_argument("part", choices=("all", *PARTS))
+    s.add_argument("part", choices=("all", "cells", *PARTS))
     s.add_argument("--limit", type=float, help="hours of walking until this one is changed too")
     s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
     return p

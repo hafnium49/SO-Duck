@@ -1063,6 +1063,23 @@ def test_a_command_that_ends_before_its_end_says_so(brought_up, what):
     assert code != 0 and "STOP: the command did not get to its end" in out, out
 
 
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+@pytest.mark.parametrize("what, half", [("1", ""), ("3", ""), ("4", ""), ("3", "contract")])
+def test_after_a_repair_too_the_duck_keeps_its_own_policy_until_the_new_one_is_here(brought_up, tmp_path, what, half):
+    """A repair takes the passes back that the question goes by: nothing was asked, stage 3 stopped at every try, and stage 1 threw the Duck's only policy away. A reviewer found it."""
+    import hashlib
+    shas = [hashlib.sha256(text).hexdigest() for text in (b"the first policy", b"the second policy")]
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": shas[1]}))
+    write(brought_up.pc / ".so-duck/policy.onnx", "the first policy")
+    write(brought_up.pc / ".so-duck/policy.found", shas[0] + "\n")
+    if half:                                             # its contract is still to come
+        write(brought_up.pc / "Downloads/new.onnx", "the second policy")
+    shutil.copytree(ROBOT / "soduck", brought_up.home / "so_duck/robot/soduck", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    code, out = brought_up(what, "\n\nn\nn\nn\n", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
+    assert code == 0 and "It goes on with the program and the policy that are on the Duck." in out, out
+    assert (brought_up.home / "so_duck/policy.onnx").read_text() == "as stage 5 passed with it" and not (brought_up.home / "so_duck.new").exists()
+
+
 @pytest.mark.parametrize("settled", [True, False])
 def test_a_walk_asks_what_is_open_and_goes_on_if_nothing_was_changed(brought_up, settled):
     write(brought_up.pi / "open", "")

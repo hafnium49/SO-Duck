@@ -1068,3 +1068,37 @@ def test_a_new_part_after_an_inspection_that_found_something_says_what_else_is_m
     kept.data["unmended"] = True
     kept.save()
     assert cli.cmd_changed(args, said.append) == 0 and any("now also bash robot/stage.sh inspected" in t for t in said)
+
+
+def test_new_cells_are_one_command_and_file_no_inspection(tmp_path, monkeypatch):
+    """The page sent to `inspected` for it, which began the inspection's hours anew although nobody had looked."""
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    up_to_5(tmp_path)
+    said, args = [], cli.parser().parse_args(["changed", "cells", "--file", str(tmp_path / "hours.json")])
+    assert cli.cmd_changed(args, said.append) == 0 and "measures only what a walk needs of the new cells" in said[-1]
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    assert kept.passed(2) and not kept.passed(3) and [s.key for s in stage_robot.STAGES[3] if s.key not in kept.steps(3)] == ["voltage"]
+    assert not (tmp_path / "hours.json").exists()
+
+
+def test_an_inspection_after_a_stop_on_the_floor_asks_whether_it_fell_first(tmp_path, monkeypatch):
+    """It ended in: walk asks whether it fell. And the walk is set up on the floor, with the arm that had just come off."""
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    up_to_5(tmp_path).set_floor(5)
+    left, questions, said = ["n", "y", "y", "n", "y", "y", "y"], [], []
+    hands = SimpleNamespace(ask=lambda text: (questions.append(text), left.pop(0))[1])
+    assert cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", str(tmp_path / "hours.json")]), said.append, hands) == 0
+    assert "Are you sure that the robot itself stayed without a fall" in questions[0] and "stage 2 has" in said[-1]
+    assert stage.Progress(tmp_path, stage.program_digest()).floor() is None
+
+
+@pytest.mark.parametrize("key, clears", [("horn", True), ("cells", False)])
+def test_a_repair_answered_before_a_walk_gives_every_reach_another_try_too(tmp_path, monkeypatch, key, clears):
+    from soduck import armprep, cli
+    monkeypatch.setattr(cli, "HOME", tmp_path)
+    armprep.merge_config(tmp_path / "duck_config.json", left_out={"study": ["92"]})
+    up_to_5(tmp_path).ask(key)
+    asked(monkeypatch, tmp_path, "n")
+    assert bool(json.loads((tmp_path / "duck_config.json").read_text())["left_out"]) != clears
