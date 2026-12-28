@@ -1,6 +1,6 @@
 # Spike: mount access, body shell order and the cable passage
 
-Written 2026-12-07 for packages 7.1 and 7.2 of [DESIGN.md](../../DESIGN.md). **Nothing has been built.** Shell, drivers, cable route and free space were run again on 2026-12-23 with the mount whose saddle reaches back over the trunk, and on 2026-12-25 with the 80.4 g mount, whose holder closes round the servo; the two runs agree to 0.5 mm. At the height of the roof the gaps are now 35 mm in front, 15 mm behind and 5 mm at the sides. The driver figures are the same, and the front cable route the same to 0.01 mm. The rear way still passes a ball of 8.75 mm radius into the body, so it stays the fallback for the arm's cable. The text below gives the figures of the mount before. Every result here comes from the repository's CAD and MuJoCo model, from geometry computed on them, or from public pages. No part was tested on a robot.
+Written 2026-12-07 for packages 7.1 and 7.2 of [DESIGN.md](../../DESIGN.md). **Nothing has been built.** Shell, drivers, cable route and free space were run again on 2026-12-23 with the mount whose saddle reaches back over the trunk, and on 2026-12-26 with the 91.2 g mount, whose holder closes round the servo; the two runs agree to 1.2 mm. At the height of the roof the gaps are now 35 mm in front, 14 mm behind and 5 mm at the sides. The driver figures are the same, and the front cable route the same to 0.01 mm. The rear way still passes a ball of 8.25 mm radius into the body, so it stays the fallback for the arm's cable. The text below gives the figures of the mount before. Every result here comes from the repository's CAD and MuJoCo model, from geometry computed on them, or from public pages. No part was tested on a robot.
 
 ## The question
 
@@ -233,7 +233,7 @@ The spike's advice of 2026-12-07, kept as written. What is still open is in the 
    - fit the mount first;
    - move the rear pair forward to about x ≥ -6.9 mm, which clears the hip yaw servo's front end at x -8.9 by the head's radius (not checked), then rerun `drivers.py`;
    - run `stiffness.py` and `test_neck_mount.py` with two screws to see whether the front pair is enough.
-3. **Cable: use the front route.** No cut in the mount is needed. Add fixing points on the upright's sloped top and front face. If the conversion finds the front of the body blocked once the shell is off, the cable takes the rear gap ([CONVERSION.md](../../CONVERSION.md) step 1). The rear gap (15 mm since 2026-12-23, ball radius up to 8.75 mm into the body) is the fallback.
+3. **Cable: use the front route.** No cut in the mount is needed. Add fixing points on the upright's sloped top and front face. If the conversion finds the front of the body blocked once the shell is off, the cable takes the rear gap ([CONVERSION.md](../../CONVERSION.md) step 1). The rear gap (14 mm since 2026-12-25, ball radius up to 8.25 mm into the body) is the fallback.
 4. **Plugs.** Either limit shoulder yaw to ±100°, which keeps the plug-box overlap to the 0.4 to 0.9 mm it has everywhere else, or let the build's first hand sweep show whether the real plugs touch at the yaw ends, and limit it only then ([OWNER_TASKS.md](../../OWNER_TASKS.md#only-if-something-is-found)).
 5. **Design the bus-out hop** across the yaw joint, with enough slack for the yaw range that is kept.
 
