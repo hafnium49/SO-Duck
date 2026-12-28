@@ -1782,8 +1782,8 @@
     },
     {
       "path": "robot/README.md",
-      "bytes": 42173,
-      "sha256": "80099fd81836524dc3f67c1bdb2a88ff889d7bfa398a99f3e4e4761f04c06008"
+      "bytes": 42341,
+      "sha256": "89da5e5e446303a7a9237e23e3b5bc837188fd62ec3a94fe07da4a9ef2ba9806"
     },
     {
       "path": "robot/duck_ssh.sh",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124437707
+  "total_bytes": 124437875
 }
