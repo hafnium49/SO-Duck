@@ -466,7 +466,7 @@ first_look() {  # before the program of this repository is on the Duck: whether 
     said=$(ssh "${opts[@]}" "$target" '[[ ! -e ~/so_duck/robot ]] || exit 5; timeout 40 python3 -' < "$here/first_look.py" 2> /dev/null) || code=$?
     case $code in
         0) printf "The Duck's computer, as the plan expects it:\n%s\n" "$said" ;;
-        1) printf "The Duck's computer differs from what the plan expects:\n%s\n   It goes off now as you asked. Before the Duck is taken apart, start a session on this repository and show it these lines.\n" "$said" ;;
+        1) printf "The Duck's computer differs from what the plan expects:\n%s\n   It goes off all the same. Before the Duck is taken apart, start a session on this repository and show it these lines.\n" "$said" ;;
     esac
 }
 switch_off() {
@@ -639,9 +639,9 @@ if [[ $what == inspect* || $what == changed ]]; then
     exit "$code"
 fi
 if [[ $what == off ]]; then
-    pause "The servos let go with it. If the robot hangs, stands or holds its arm up, hold it by its body and support the arm. Press the stop."
-    reach
+    reach                                                # it may ask for the address: nothing is typed with the robot in the other hand
     first_look
+    pause "The Pi goes off now, and the servos let go with it. If the robot hangs, stands or holds its arm up, hold it by its body and support the arm. Press the stop."
     switch_off
     exit 0
 fi
