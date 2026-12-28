@@ -1,0 +1,12 @@
+Walks at full stick with servo friction that grows with the load, eight seconds and the stop. Policy 1d051b88. Simulation only.
+Friction of a servo under 1 N m: 0.37 N m moving, 0.51 at rest; elsewhere here 0.07.
+
+| A servo's friction | SO-Duck, nominal | SO-Duck, every fault at once | Stock Duck, nominal | Where the SO-Duck fell |
+| --- | ---: | ---: | ---: | --- |
+| the same at every load, as elsewhere here | 0 in 160 | 0 in 640 | 0 in 160 | nowhere |
+| BAM's, the part at rest gone by 0.02 rad/s | 0 in 160 | 2 in 640 | 0 in 160 | forward, turn left 1, left, turn left 1 |
+| BAM's, gone by 0.1 rad/s | 0 in 160 | 1 in 640 | 0 in 160 | forward, left 1 |
+| BAM's, gone by 0.3 rad/s | 0 in 160 | 0 in 640 | 0 in 160 | nowhere |
+| BAM's at rest, at every speed | 14 in 160 | 12 in 640 | 0 in 160 | forward 8, forward, right 6, forward, turn right 4, forward, left 3, forward, turn left 3, left, turn left 1, all, left 1 |
+| BAM's at rest, at every speed, the sticks at 0.8 of their way | 0 in 160 | 1 in 640 | 0 in 160 | forward, turn right 1 |
+| BAM's at rest, at every speed, ahead and back 0.12 m/s at the most | 0 in 160 | 5 in 640 | 0 in 160 | forward, turn left 2, forward, right 1, forward, turn right 1, left, turn left 1 |

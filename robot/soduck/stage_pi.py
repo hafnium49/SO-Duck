@@ -17,6 +17,7 @@ import re
 import statistics
 import threading
 import time
+from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -27,21 +28,43 @@ from . import gamepad as gp
 from .stage import Step, Stop
 
 CLOSED = "Press the stop, so that no servo has power"
-IMU_DO = "With the battery disconnected, press the Pi's expansion board onto its header"
+IMU_DO = "With the battery disconnected, press the Pi's expansion board onto its header (MAINTENANCE.md, Inside the body)"
 MEMORY_MB = 60.0                        # (call) free with everything loaded, on a 512 MB Pi
 TELEMETRY_MB = 40                       # what the last two minutes of every reading take (controller.Recorder)
 HOTTEST_C = 80.0                        # the Pi slows itself down from here
 PACE = 50.0                             # (call) % of the minute's cycles, its loading included: less is no load test
 BUSY_S = 60.0
-WEAK = "Fit the 5 V regulator of the next rating that the builder names"
+WEAK = "Fit the 5 V regulator of the next rating that the builder names (MAINTENANCE.md, Inside the body)"
 STRAIN_S = 20.0                         # (call) every core busy: more than the program ever asks of the 5 V regulator
 TURN_MS, TURN_S = 18.0, 30.0            # what stage 5's 25 ms leaves beside reading and writing, 7 at most (spikes/bus_timing); s of the made-up robot's time
 GUARD_MS = 10.0                         # what a 20 ms loop leaves the guard beside the longest read and the write (spikes/bus_timing)
 LOST_S = 0.3                            # DESIGN 7.10
+STILL_S = 0.6                           # (call) and a stick that keeps one value: a radio has gaps of 0.3 to 0.4 s with nothing wrong, and 0.3 s more are 5 cm of walking
 LATEST_S = 4 * LOST_S                    # (call) a link that is noticed later than this: some 15 cm of walking, at the robot's full speed, before it stops
 REST_RAD_S = 0.1                         # (call) six degrees a second. The IMU's data sheet allows itself half of it; the policy is given it as it is
+MISREAD_RAD_S, MISREAD_MS2 = 0.1, 1.0        # (call) at rest, a single reading so far from the median is no motion
 TIP_MS2 = 1.7                           # 10 degrees of tilt
 NO_THROTTLE = 0xE | 0xE0000             # vcgencmd get_throttled: slowed now, or since the start (the under-voltage bits do not work here)
+
+
+# upstream's calibrate_imu.py, but for the compass: it waits for all four parts of the IMU, and beside the servos' magnets that one may never be
+# content. The program reads the gyro and the accelerometer alone, so after a minute those two are enough
+CALIBRATE = """
+import time
+import adafruit_bno055
+from mini_bdx_runtime.raw_imu import Imu
+
+begun = time.monotonic()
+
+
+def content(imu):
+    whole, gyro, accelerometer, compass = imu.calibration_status
+    return gyro == accelerometer == 3 and (whole == compass == 3 or time.monotonic() - begun > 60.0)
+
+
+adafruit_bno055.BNO055.calibrated = property(content)
+Imu(50, calibrate=True, upside_down=False)
+"""
 
 
 # ------------------------------------------------------------------ the devices
@@ -55,9 +78,13 @@ class Pad:
         pygame.joystick.init()
         self.pad = None
 
+    @property
+    def name(self):
+        return None if self.pad is None else self.pad.get_name()
+
     def read(self):
         pygame = self.pygame
-        if gp.gone(pygame, self.pad):
+        if gp.happened(pygame, self.pad)[0]:
             self.pad = None
         if not pygame.joystick.get_count():
             self.pad = None
@@ -99,7 +126,7 @@ def devices(rig):
     except Exception as exc:
         raise Stop(f"the IMU or the foot switches do not open ({type(exc).__name__}: {exc})", IMU_DO) from None
     rig.wait(1.0)
-    rig.devices = {"imu": lambda: imu_vector(imu.get_data()), "status": lambda: imu_status(imu),
+    rig.devices = {"dropped": lambda: imu.dropped, "imu": lambda: imu_vector(imu.get_data()), "status": lambda: imu_status(imu),
                    "feet": lambda: tuple(bool(v) for v in feet.get()), "pad": Pad()}
     return rig.devices
 
@@ -144,14 +171,34 @@ def start_checks(rig, sheet):
         sheet.check(what, ok, text.split(": ", 1)[1], "Run the same command again: it installs the program anew" if "file" in what or "data" in what else IMU_DO)
 
 
+def passed_before(rig):
+    """Which board the calibration on this card is of, or "" at the first stage 1: by its own record, or after a new card by the one that robot/stage.sh brings from the PC."""
+    if any('"verdict": "PASS"' in p.read_text(encoding="utf-8") for p in rig.folder.glob("stage1_*.json")):
+        return "of the last stage 1"
+    try:
+        known = json.loads((rig.record.parent / "so_duck_sitting" / "stages_from_pc.json").read_text(encoding="utf-8"))
+        return "that this Duck came with, never replaced since" if known.get("passed") or known.get("void") else ""         # the card is a copy from before, with the first board's calibration
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
 def imu_state(rig, sheet):
-    calibration = Path(rig.scripts) / "imu_calib_data.pkl"
+    calibration, another = Path(rig.scripts) / "imu_calib_data.pkl", rig.folder / "another_imu"
+    if calibration.exists() and "imu" not in rig.done and not another.exists() and (board := passed_before(rig)):
+        line = ""
+        while line not in ("y", "yes", "n", "no"):
+            line = rig.hold_ask(f"\n>>> Is the IMU's board still the one {board}? y: the same one. n: another one, or nobody knows: it is calibrated anew.\n    Type y or n, then press Enter.").strip().lower()
+        if line[0] == "n":
+            another.touch()              # until the new calibration is there: the program put on the Duck anew brings the old one back
+    if another.exists():
+        calibration.unlink(missing_ok=True)
     if not calibration.exists():
-        rig.say("   the seller left no calibration of the IMU: it is made now")
+        rig.say("   there is no calibration of this IMU: it is made now")
         rig.ask("After Enter lift the robot by its body, with both hands, the tail first, and turn it slowly, over every side and then in a figure of eight, until this goes on.")
-        code, text = rig.shell(*rig.python, "calibrate_imu.py", timeout=300, cwd=str(rig.scripts))
+        code, text = rig.shell(*rig.python, "-c", CALIBRATE, timeout=300, cwd=str(rig.scripts))
         sheet.check("the IMU calibrated itself", calibration.exists(), text.strip().splitlines()[-1] if text.strip() else code,
                     "Turn it slower, and once in a figure of eight")
+        another.unlink(missing_ok=True)
         rig.ask("Set it back on its stand.")
     ok, text = devices(rig)["status"]()
     sheet.check("the IMU works and reports no error", ok, text.replace("IMU status: ", ""), IMU_DO)
@@ -172,19 +219,20 @@ def tilt(rig, name, axis, sign, how, sheet):
     level = np.median(at_rest(rig, imu, 10), axis=0)
     rig.say(f"\n>>> {how}, by about 20 degrees, and hold it there. No Enter needed.")
     turned = [level[3:] / np.linalg.norm(level[3:]), rig.clock()]        # gravity in the trunk as the gyro alone tells it
+    last = deque(maxlen=10)                              # over a fifth of a second: upstream's reader gives its last reading again until there is a new one
 
     def over():
         v, now = imu(), rig.clock()
         if v is not None:
             turned[0] = turned[0] - (now - turned[1]) * np.cross(v[:3] - level[:3], turned[0])
             turned[1] = now
-        return None if v is None or not abs(v[3 + axis] - level[3 + axis]) > TIP_MS2 else v
+            last.append(v)
+        return True if len(last) == last.maxlen and abs(np.median(last, axis=0)[3 + axis] - level[3 + axis]) > TIP_MS2 else None
 
-    v = until(rig, over, 60.0)
-    if v is None:
+    if until(rig, over, 60.0) is None:
         raise Stop(f"{name}: the IMU showed no tilt", "Tip it further. If it repeats: " + IMU_DO.lower())
     until(rig, lambda: (over(), None)[1], 0.5)
-    v = np.median([imu() for _ in range(10)], axis=0)
+    v = np.median(last, axis=0)
     other = 1 - axis
     change = v[3:5] - level[3:5]
     sheet.check(f"{name} reads as {name}", bool(sign * change[axis] > TIP_MS2 and abs(change[axis]) > abs(change[other])),
@@ -196,9 +244,16 @@ def tilt(rig, name, axis, sign, how, sheet):
 
 def imu_frame(rig, sheet):
     """The accelerometer against the frame of the policy's simulation (legs/duck.xml, site imu): x forward, y left, z up."""
-    rig.ask("You tip the robot three times now, by its body, with both hands. It stays level on its stand until the first is asked.")
+    rig.ask("You tip the robot twice now and then turn it level, by its body, with both hands. It stays level on its stand until the first is asked.")
     imu = devices(rig)["imu"]
-    level = at_rest(rig, imu, 25)
+    dropped = devices(rig).get("dropped", lambda: 0)
+    before = dropped()
+    level = at_rest(rig, imu, 250)
+    odd = np.abs(level - np.median(level, axis=0)).reshape(-1, 2, 3).max(axis=2) > (MISREAD_RAD_S, MISREAD_MS2)
+    share = float(odd.any(axis=1).mean()) + (dropped() - before) / len(level)      # those that no robot can make never come so far (walk.quiet)
+                 # a median hides them, and the policy acts on each. The Duck walks as it is, so it stops nothing
+    sheet.note("at rest, readings that jump", round(share, 3), f"{100 * share:.0f} % of 250" + ("" if share <= 0.01 else
+               ". The Pi misreads the IMU so often. If the robot walks badly, show this line to a session: another builder's went away with I2C by software (dtoverlay=i2c-gpio, as bus 1 and the hardware's own switched off, or the program still reads by that)"))
     sheet.reading("gravity, level", float(np.median(level[:, 5])), "m/s2", 8.8, 10.8, IMU_DO)
     sheet.reading("at rest, the gyro's largest axis", float(np.abs(np.median(level[:, :3], axis=0)).max()), "rad/s", high=REST_RAD_S,
                   do="Take the hands off and let it stand still. If it repeats, its calibration is wrong: " + IMU_DO)
@@ -207,8 +262,16 @@ def imu_frame(rig, sheet):
     tilt(rig, "left side down", 1, -1, "Lift it off again and tip it onto its left side", sheet)
     rig.ask("Back to level, on its stand.")
     rig.say("\n>>> Lift it off again and turn it to its left, a quarter turn in about a second. No Enter needed.")
-    turned = until(rig, lambda: next((v for v in [imu()[2]] if abs(v) > 0.5), None), 60.0)
-    sheet.check("a turn to the left reads as one", turned is not None and turned > 0, "no turn seen" if turned is None else f"{turned:+.1f} rad/s",
+    rates = deque(maxlen=round(2.0 / config.LOOP_S))
+
+    def round_far_enough():
+        """The angle it went through in the last two seconds: a lift wobbles faster than half a radian a second, but not far."""
+        rates.append(imu()[2])
+        angle = sum(rates) * config.LOOP_S
+        return angle if abs(angle) > 0.5 else None
+
+    turned = until(rig, round_far_enough, 60.0)
+    sheet.check("a turn to the left reads as one", turned is not None and turned > 0, "no turn seen" if turned is None else f"{math.degrees(turned):+.0f} degrees",
                 "Turn it to its own left. If it repeats, keep the record")
     rig.ask("Set it back on its stand, the belly on the plate.")
 
@@ -237,10 +300,10 @@ def feet(rig, sheet):
     sheet.check("both foot switches read open", until(rig, lambda: True if read() == (False, False) else None, 20.0) is True, read(),
                 "See that nothing presses a sole")
     for name, want in (("left", (True, False)), ("right", (False, True))):
-        rig.say(f"\n>>> Press the {name} foot's sole with a finger. No Enter needed.")
+        rig.say(f"\n>>> Press the {name} foot's sole with a finger; the other hand lifts that foot a little, for it hangs a finger's width above the board. No Enter needed.")
         seen = until(rig, lambda: next((v for v in [read()] if any(v)), None), 60.0)
         sheet.check(f"the {name} foot switch reads as the {name} one", seen == want, "no switch closed" if seen is None else
-                    {(True, False): "left", (False, True): "right"}.get(seen, "both"), "With the power off, check that foot's plug at the Pi")
+                    {(True, False): "left", (False, True): "right"}.get(seen, "both"), "With the power off, check that foot's plug at the Pi (MAINTENANCE.md, Inside the body)")
         until(rig, lambda: True if read() == (False, False) else None, 20.0)
 
 
@@ -252,13 +315,52 @@ CONTROLS = (
     ("axes", "left_trigger", "Pull the left trigger, LT, all the way"), ("axes", "right_trigger", "Pull the right trigger, RT"),
     ("hat", None, "Press the d-pad up"))
 PAD_DO = "Switch the gamepad on and wait until its light stays on"
+NEW_PAD = ". One that the Duck does not know yet is made known to it by bash robot/stage.sh gamepad, before this stage"
+
+
+def pad_known(rig, sheet):
+    """For another gamepad, by itself (cli.cmd_gamepad). One that came with the Duck was made known to it by the seller."""
+    line = ""
+    while line not in ("y", "yes", "n", "no"):
+        line = rig.hold_ask("\n>>> The gamepad of before switched off. Has the new one worked with this Duck already, or does it come with a cable or a USB receiver, now plugged into the Pi?"
+                            "\n    Type y or n, then press Enter. n: it is made known to the Duck now, over Bluetooth.").strip().lower()
+    if line[0] == "y":
+        return
+    met, address = False, r"Device ((?:[0-9A-F]{2}:){5}[0-9A-F]{2})"
+
+    def info(pad):
+        text = rig.shell("bluetoothctl", "info", pad, timeout=10)[1]
+        return "input-gaming" in text, "Paired: yes" in text, "Connected: yes" in text
+
+    def pads():
+        return list(dict.fromkeys(re.findall(address, rig.shell("bluetoothctl", "devices", timeout=10)[1])))
+    if any(all(info(pad)) for pad in pads()):
+        raise Stop("a gamepad that the Duck knows is on", "If it is the one of before, switch it off. If it is the new one, the two know each other already: answer y")
+    rig.say("\n>>> Bring the gamepad beside the Duck and set it to pairing: on most, hold the small button at its top edge until its light blinks fast. No Enter needed.")
+    for _ in range(6):
+        _, scan = rig.shell("bluetoothctl", "--timeout", "12", "scan", "on", timeout=30)
+        for pad in pads():
+            gaming, known, _ = info(pad)
+            if not gaming or known and pad not in re.findall(address, scan):      # the one of before, switched off
+                continue
+            met = True
+            for what in ("trust", "connect", "connect") if known else ("pair", "trust", "connect", "connect"):
+                if what != "connect" or not info(pad)[2]:
+                    rig.shell("bluetoothctl", what, pad, timeout=40)
+            if all(info(pad)):           # a link alone is not enough: it is there for a moment too where the pairing is refused
+                sheet.note("the gamepad and the Duck know each other", True, "over Bluetooth")
+                return
+            if known:                    # it has joined another one since, and its key is gone: as a new one in the next turn
+                rig.shell("bluetoothctl", "remove", pad, timeout=10)
+    raise Stop("a new gamepad was heard over Bluetooth, and did not join" if met else "no new gamepad was heard over Bluetooth",
+               "See that its light blinks fast, which most end after a minute or two, and that it is not joined to a phone or a PC nearby. If it repeats, use one with a cable or its own USB receiver")
 
 
 def pad_map(rig, sheet):
     """Each control used once. The mapping the program loads is written only where this pad differs from the usual one."""
     pad = devices(rig)["pad"]
     rest = until(rig, pad.read, 60.0)
-    sheet.check("the gamepad is connected", rest is not None, do=PAD_DO)
+    sheet.check("the gamepad is connected", rest is not None, do=PAD_DO + NEW_PAD * (rig.record.name != "gamepad"))
     rig.say("   take the gamepad; each control once, no Enter needed")
     rig.wait(1.0)
     rest = pad.read()
@@ -297,10 +399,14 @@ def pad_map(rig, sheet):
             found[kind][name] = seen[1]
         until(rig, lambda: True if moved() is None else None, 20.0)
     if found != gp.DEFAULT_MAP:
-        rig.mapping.write_text(json.dumps(found, indent=1), encoding="utf-8")
+        with open(rig.mapping, "w", encoding="utf-8") as stream:
+            stream.write(json.dumps(found, indent=1))
+            stream.flush()
+            os.fsync(stream.fileno())                    # the pass is; an empty map after a power cut would end every walk
         rig.say(f"   this gamepad's own numbering is stored in {rig.mapping.name}")
     elif rig.mapping.exists():
         rig.mapping.unlink()
+    rig.file("gamepad.json", {"name": getattr(pad, "name", None)})       # the later stages hold theirs against it
     sheet.note("it can rumble", pad.rumble())
 
 
@@ -324,8 +430,9 @@ def pad_link(rig, sheet):
     rig.wait(0.5)
     longest = changes(rig, pad, 5.0, lambda now: 0.2 < max(abs(now[0][i]) for i in left) < 0.95)
     sheet.note("a stick held still keeps one value for at most", longest, f"{longest:.2f} s")
-    frozen_s = LOST_S if longest < LOST_S / 1.5 else None
-    rig.say("\n>>> Move the left stick round in circles without stopping, and meanwhile take the gamepad's batteries out. A gamepad with a "
+    # twice as long as this thumb held still: gamepads send only what changes, and a walk is longer than these five seconds
+    frozen_s = round(max(STILL_S, 2.0 * longest), 2) if 2.0 * longest <= LATEST_S else None
+    rig.say("\n>>> The lid off the gamepad's batteries first. Then move the left stick round in circles with one thumb, without stopping, and with the other hand take a battery out. A gamepad with a "
             "built-in battery: hold its middle button until it is off. No Enter needed.")
     last, seen = [rig.clock()], [pad.read()]
 
@@ -346,7 +453,7 @@ def pad_link(rig, sheet):
     sheet.reading("the program notices the lost gamepad after", told, "s", high=LATEST_S, do="Another gamepad, or this one with another receiver", redo="pad")
     # A stick against its rim reads one value with the link and without: there only the system's own report counts.
     rim = min(1.0, LOST_S / late)
-    sheet.note("and with the stick pushed against its rim", round(rim, 2), f"{100 * rim:.0f} % of full speed" + ("" if rim >= 0.8 else ": the policy may stand still on that. Walk with the stick nearly there, not against its rim"))
+    sheet.note("and with the stick pushed against its rim", round(rim, 2), f"{100 * rim:.0f} % of full speed" + ("" if rim >= 0.8 else ": the policy may stand still on that. When you walk later, push the stick almost to its end and not against it"))
     stage_1(rig, frozen_s=frozen_s, walk_share=1.0, rim_share=round(rim, 2))
 
 
@@ -378,7 +485,7 @@ def pad_back(rig, sheet):
         return conditioner(gp.Sample(rig.clock(), {k: now[0][i] for k, i in mapping["axes"].items()},
                                      {k: now[1][i] for k, i in mapping["buttons"].items()}, now[2][mapping["hat"]]))
 
-    rig.say("\n>>> Put the batteries back and switch the gamepad on. Then push the left stick over, hold it there, and press A.")
+    rig.say("\n>>> Put the batteries back and switch the gamepad on. Then push the left stick to any side, hold it there, and press A.")
     pressed = until(rig, lambda: next((c for c in [controls()] if c is not None and "A" in c.presses and not c.sticks_centred()), None), 180.0)
     sheet.check("A was pressed with a stick over", pressed is not None, do=PAD_DO)
     sheet.check("the link stays lost with a stick over", link.try_restore(pressed) is False)
@@ -485,9 +592,9 @@ def busy(rig):
 
     def work():
         try:
-            import onnxruntime
+            from .policy import session as opened
             seen["telemetry"] = np.ones(TELEMETRY_MB * 10 ** 6, np.uint8)            # the program keeps as much, two minutes after its start
-            session = onnxruntime.InferenceSession(str(rig.policy), providers=["CPUExecutionProvider"])
+            session = opened(rig.policy)
             name, zeros = session.get_inputs()[0].name, [np.zeros(101, np.float32)]
             guard = guard_steps() if on else itertools.repeat(None)
             while not stop.is_set():
@@ -520,11 +627,11 @@ def load(rig, sheet):
     seen = end()
     sheet.check("the policy ran meanwhile", seen["error"] is None and seen["ran"] > 0, seen["error"] or f"{seen['ran']} times")
     sheet.reading("free memory at least", min(seen["free_mb"], default=math.nan), "MB", low=MEMORY_MB, digits=0, do="Switch the robot off and on, then run it again")
-    sheet.reading("the Pi at its warmest", max(seen["temperature"], default=math.nan), "C", high=HOTTEST_C, digits=0, do="Stick the heatsink of WIRING.md's list on the Pi", redo="frame")
+    sheet.reading("the Pi at its warmest", max(seen["temperature"], default=math.nan), "C", high=HOTTEST_C, digits=0, do="Stick the heatsink of WIRING.md's list on the Pi (MAINTENANCE.md, Inside the body)", redo="frame")
     code, text = rig.shell("vcgencmd", "get_throttled")
     flags = re.search(r"0x([0-9a-fA-F]+)", text)
     sheet.check("the Pi did not slow itself down", code == 0 and flags is not None and not int(flags[1], 16) & NO_THROTTLE, text.strip(),
-                "Stick the heatsink of WIRING.md's list on the Pi, switch it off and on, and run it again", redo="frame")
+                "Stick the heatsink of WIRING.md's list on the Pi (MAINTENANCE.md, Inside the body), switch it off and on, and run it again", redo="frame")
     sheet.reading("of its 20 ms cycles it kept", 100 * seen["ran"] * config.LOOP_S / BUSY_S, "%", low=PACE, digits=0)
 
 

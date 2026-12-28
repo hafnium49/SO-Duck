@@ -11,31 +11,36 @@ import numpy as np
 
 from . import config
 from .controller import to_a_stand
-from .stage import ALL_SILENT, BUILDER, FELL, LEG_HELD, USB_CABLE, Stop
+from .stage import ALL_SILENT, BUILDER, FELL, LEG_HELD, OTHER_PAD, PLUGS, USB_CABLE, Stop
 
 TURNS_RAD_S = 0.2                    # 11 degrees a second
-TRIPS = re.compile(r"^(servo \d+: |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|no servo answers|the servo board's USB)")
+# Each ends the stage at once, one hot reading too: there a person decides. In a run of its own the program waits a second and takes the arm to its pad itself
+TRIPS = re.compile(r"^(servo \d+: |something holds servo |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|no servo answers|the servo board's USB|another gamepad, |the .* reads \d+ C: let the legs cool)")
 WHAT_TO_DO = (                              # the first that matches the message
     (r"servo board's USB", USB_CABLE),
-    (r"too hot", "Let it cool for ten minutes with the power off"),
+    (r"let the legs cool", "Hold the robot by its body, support the arm and press the stop. Then ten minutes on its stand with the power off: nothing is wrong, the legs warm as they walk"),
+    (r"too hot", "Let it cool for ten minutes with the power off. If the same joint alone gets hot again, turn it by hand, the stop pressed: one that goes harder than its neighbours rubs somewhere: see that no cable or print touches it"),
     (r"keep it until the arm is on its pad|goes back to its hub", "The arm goes no further, for the stage has ended: hold the robot by its body, support the arm and press the stop. Then see whether something held "
      "that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
     (r"stands \d+ deg off its goal|leg stands far off", "Hold the robot by its body and press the stop. Then see whether something held that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
+    (r"^something holds servo", "If something of yours is caught there, press the stop. Then see what held that joint, a cable, a block or the stand: it has to turn freely by hand, the stop pressed"),
+    (r"^neither foot switch", "Set the robot on both feet. If it stands on them, a foot switch or its plug is at fault: stage 1 names it"),
     (r"feet are off their place", LEG_HELD),
     (r"torque off by itself.*Take hold|no torque in servo [12]\d", "Hold the robot by its body, support the arm and press the stop. Then clear what blocked that servo and let it cool for ten minutes"),
     (r"no torque in servo|torque off by itself", "If the robot stands, hold it by its body. Support the arm, press the stop, then clear what blocked that servo and let it cool for ten minutes"),
     (r"no servo answers", ALL_SILENT),
-    (r"d(id|oes) not answer|servos not answering|not read from", "Check that servo's plugs with the power off"),
+    (r"d(id|oes) not answer|servos not answering|not read from", PLUGS),
+    (r"^another gamepad", OTHER_PAD),
     (r"link lost", "Switch the gamepad on, or put fresh batteries in it"),
     (r"IMU", "Press the Pi's expansion board onto its header (MAINTENANCE.md, Inside the body)"),
-    (r"battery critical|the battery reads", "Charge the battery"),
+    (r"battery critical|the battery reads", "Charge the battery (MAINTENANCE.md, Charging)"),
     (r"battery low", "Charge the battery; in stage 2, where the Duck is off, check the 7.5 V supply's plugs"),
     (r"harms 7.4 V servos", "Pull the supply's mains plug now. The arm takes the 7.5 V supply of WIRING.md"),
     (r"V at the servos", "See that it is the 7.5 V supply of WIRING.md, and check its plugs"),
     (r"supply below", "Check the 7.5 V supply's plugs"),
     (r"^fallen", FELL),
     (r"close the jaw by hand", "If the robot stands, hold it by its body. Support the arm, press the stop, take out what is between the jaws and press its tips together. If they touch already, the jaw's zero is off: take stage 2 again"),
-    (r"on its pad by hand", "If the robot stands, hold it by its body. Support the arm, press the stop and lay the arm on its pad"),
+    (r"on its pad by hand", "If the robot stands, hold it by its body. Support the arm, press the stop and lay the arm on its pad, the joint that it names turned back by so much. If the joint stands right to the eye and reads more than some 5 degrees off, its zero has moved: take stage 2 again"),
     (r"torque limit|behind its target|held back", "See that nothing touches the arm"),
 )
 MOTION_TIMEOUT_S = 90.0

@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from soduck import arm, bench, cli, config, controller, library, watches
+from soduck import arm, bench, cli, config, controller, library, stage_arm, watches
 from soduck.bus import Bus
 from soduck.simbus import duck
 
@@ -35,6 +35,7 @@ def test_stage_2_reference_loads():
     for i in (0, len(loads) // 2, -1):
         torque, name = loads[i]
         assert f"{name.removeprefix('hub_to_')} ({torque:.3f} N m)" in CHECKLIST
+    assert [f"hub_to_{t}" for t in stage_arm.LOAD_TARGETS] == [loads[i][1] for i in (0, len(loads) // 2, -1)], "the stage loads others than the page says"
     assert "hub_to_66" not in fixed.library
     assert "hub_to_66" in sets["study"].library
 

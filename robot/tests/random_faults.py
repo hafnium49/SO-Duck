@@ -145,7 +145,7 @@ class Story:
         elif k == 8:
             self.press("B", r.choice([0.2, 1.2]))
         elif k == 9:
-            self.press("A", 0.2)
+            self.press("A", r.choice([0.2, 0.2, 1.2]))
         elif k == 10:
             self.press(r.choice(["X", "RB", "LB"]), 0.2)
         else:

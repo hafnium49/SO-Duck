@@ -93,6 +93,8 @@ class Terminal:
         return self
 
     def _run(self):
+        if hasattr(self.stream, "reconfigure"):      # a byte that is no letter, as half of a Japanese one, would end the reading, `stop` included
+            self.stream.reconfigure(errors="replace")
         for line in self.stream:
             self.lines.put(line)
 

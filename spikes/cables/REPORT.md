@@ -20,7 +20,7 @@ BUILD_PLAN section 4 asks for each of the six hops between the arm's servos: its
   - from 7 g a metre (11.2 g in all), target 66 does too;
   - at 12 g a metre (19.2 g), target 90 drops below the 5 mm support margin.
 
-  Three 26 AWG wires weigh about 5 g a metre and three 24 AWG about 7, so the gauge decides it. So the six are bought at 26 AWG, about 5 g a metre, and no kit cable needs weighing ([OWNER_TASKS.md](../../OWNER_TASKS.md#taken-off-on-2026-12-10)). Over 6.5 g a metre, the next search of the stored postures (BUILD_PLAN section 4) would include the cables and search target 66 again, or count them as not covered.
+  Three 26 AWG wires weigh about 5 g a metre and three 24 AWG about 7, so the gauge decides it. So they are bought at 26 AWG, about 5 g a metre (one of the six is the follower's own; were it 24 AWG, the six would weigh 0.3 g more), and no kit cable needs weighing ([OWNER_TASKS.md](../../OWNER_TASKS.md#taken-off-on-2026-12-10)). Over 6.5 g a metre, the next search of the stored postures (BUILD_PLAN section 4) would include the cables and search target 66 again, or count them as not covered.
 
 ## Method
 
@@ -41,7 +41,7 @@ BUILD_PLAN section 4 asks for each of the six hops between the arm's servos: its
 ## Not done
 
 - **Collisions of the cable itself.** No check that a cable clears every part over the whole range, or that a tie sits where the next link cannot reach it. Stage 2 sweeps every joint through its range with the cables fitted, and stops at any pull on a plug or any pinch (BRINGUP).
-- **The model itself.** `hollow/robot.xml` is not changed. The cables' weight goes into the walking model's hand-off and into this recheck. The model takes it when the stored postures are searched again (BUILD_PLAN section 4). No cable is weighed: all six are bought at 26 AWG.
+- **The model itself.** `hollow/robot.xml` is not changed. The cables' weight goes into the walking model's hand-off and into this recheck. The model takes it when the stored postures are searched again (BUILD_PLAN section 4). No cable is weighed: they are bought at 26 AWG.
 
 ## Files
 

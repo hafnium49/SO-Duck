@@ -81,10 +81,17 @@ def off(home=HOME, say=print):
 
 def on(home=HOME, say=print):
     for name in LOGIN:
-        kept = home / (name + KEPT)
-        if kept.exists():
-            kept.replace(home / name)
-            say(f"~/{name} is as it was")
+        path, kept = home / name, home / (name + KEPT)
+        if not kept.exists():
+            continue
+        text = path.read_text(encoding="utf-8", errors="surrogateescape") if path.is_file() else ""
+        if path.is_file() and text != switched_off(kept.read_text(encoding="utf-8", errors="surrogateescape"))[0]:
+            path.write_text(text.replace(OFF, ""), encoding="utf-8", errors="surrogateescape")
+            say(f"~/{name} starts what it started before, and what was written into it since stays. "
+                f"The file as it was before is ~/{kept.name}")
+            continue
+        kept.replace(path)
+        say(f"~/{name} is as it was")
     return True
 
 
@@ -135,4 +142,5 @@ def look(say=print, walking=walking, wait=time.sleep, uptime=up_for):
 
 
 if __name__ == "__main__":
-    sys.exit(0 if {"off": off, "on": on, "check": check, "look": look}[sys.argv[1]]() else 1)
+    what = {"off": off, "on": on, "check": check, "look": look}.get(sys.argv[1] if len(sys.argv) == 2 else None)
+    sys.exit("python -m soduck.boot off | on | check | look" if what is None else 0 if what() else 1)

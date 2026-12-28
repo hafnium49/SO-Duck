@@ -1,6 +1,6 @@
 # The stand, the feet's blocks and the tether
 
-What holds the robot at bring-up stages 1 to 3, how the legs get the ten angles that stage 2 assumes, and where the tether of stages 4 and 5 goes. Checked on the model on 2026-12-26, with the stored motions and the printed parts of that day. **Simulation only: nothing has been built.** The figures are in [`stand.txt`](stand.txt), from [`stand.py`](stand.py).
+What holds the robot at bring-up stages 1 to 3, how the legs get the ten angles that stage 2 assumes, and where the tether of stages 4 and 5 goes. Checked on the model on 2026-12-27, with the stored motions and the printed parts of that day. **Simulation only: nothing has been built.** The figures are in [`stand.txt`](stand.txt), from [`stand.py`](stand.py).
 
 ## What it is
 
@@ -40,22 +40,24 @@ Print [`print_a3.pdf`](print_a3.pdf) at 100 %. Page 2 is the stand's sheet, and 
 | Feet's blocks | four of 120 mm, in two pairs | 2×4 |
 | Beam | 308 mm | 2×2 timber (38 × 38 mm) |
 
-Wood glue goes in every joint, and every screw head below the surface. Drill 4 mm holes where a screw passes through, and 2.5 mm ones where it bites, so that nothing splits. A 2.5 mm bit is too short to go through the beam into the wood under it: mark through the hole with a nail, take the piece off, and drill there.
+**For the home centre:** one sheet of 12 mm plywood or MDF, 910 × 300 mm, cut into 390, 420 and 84 mm (the last one then to 70 mm wide): the 420 mm piece is the board under the feet at stages 4 to 6, not a part of the stand. One 2×4 of 910 mm: 150, 60 and four of 120 mm; the rest becomes the stop's handle. One 2×2 of 910 mm: 308 mm.
+
+Wood glue goes in every joint, and every screw head below the surface. Drill 4 mm holes where a screw passes through, and 2.5 mm ones where it bites, so that nothing splits. A 2.5 mm bit is too short to go through the beam into the wood under it: mark through the hole with a nail, take the piece off, and drill there. **Glasses on, and every piece clamped to the table while you drill it, never held by hand:** the small plate would spin with the bit.
 
 One person can build it:
 
 - **First dry.** Fit steps 2 to 5 together once without glue, screws only just tight, and take it apart again. Then every hole is drilled before the glue is open.
 - **The board on the table's edge.** For steps 2 to 5 clamp the board's front half to the table, with its back 110 mm over the table's edge. The post then stands in its outline in plain sight, and the nail and the four screws come from below while the other hand holds the post.
 
-1. Cut the sheet along the board's front and back edge lines, and lay it on the board with the front cut on the board's front edge. A board cut to size by post may be some millimetres longer or shorter: then the back does not meet, which does no harm. The sheet is 3 mm narrower than the board, 1.5 mm on each side. Stick it down with a glue stick, spray glue or double-sided tape, since wet wood glue wrinkles the paper. Cut out its two foot rectangles first, and stick each on a pair of blocks, one block on the other.
+1. **No glue yet:** set one foot of the Duck, switched off, on its outline on the paper. If the sole does not fill it, send a photograph, and the blocks wait. Then cut out the two foot rectangles. Then cut the sheet along the board's front and back edge lines, and lay it on the board with the front cut on the board's front edge. A board cut to size by post may be some millimetres longer or shorter: then the back does not meet, which does no harm. The sheet is 3 mm narrower than the board, 1.5 mm on each side. Stick it down with a glue stick, spray glue or double-sided tape, since wet wood glue wrinkles the paper. Stick each foot rectangle on a pair of blocks, one block on the other.
 2. Drill the board at the four crosses, then cut the paper out inside the post's rectangle, so that the post is glued to the wood. Four 55 mm screws from below hold it. [Stand it upright](#an-ordinary-saw-cut-is-good-enough) before the glue sets.
 3. Lay the beam on the post, flush with its back and its sides. Four 75 mm screws from above hold it, 15 and 75 mm from the beam's back end and 10 mm in from its sides.
 4. Put the plate on the beam's front end, flush with it, 16 mm over on each side, with two 38 mm screws on its centreline, 15 mm from each end. [Level it](#an-ordinary-saw-cut-is-good-enough) before the glue sets, and tighten all four screws between the beam and the post: the shelf covers two of them.
-5. Put the shelf on the beam, 11 mm over on each side, its back edge 42 mm from the beam's back end, with two 55 mm screws on its centreline, 15 and 65 mm from its front edge. Draw that line across its whole top, front to back: stage 2 hangs a thread over it.
+5. Put the shelf on the beam, 11 mm over on each side, its back edge 42 mm from the beam's back end, with two 55 mm screws on its centreline, 15 and 65 mm from its front edge. Draw that line across its whole top, front to back: stage 2 hangs a thread over it. The glue then sets for as long as its bottle says, mostly a night, before the robot goes on.
 6. The tape, in 25 mm strips across, hooks and loops pressed together to about 4 mm. One pair goes on the plate's front end and one on its back end. Their upper sides stick to the belly when the robot is first set down. On the shelf's front edge goes a strip of the loops alone, about 2 mm.
 7. Four 38 mm screws for the hold-down's cord, two on each side of the shelf: 27 and 78 mm behind its front edge, clear of the two on its centreline, 19 mm above its underside. Drill 2.5 mm, since this is end grain, and let them stand out by 12 mm. Cut 1.5 m of the 5 mm cord, and tie one end to the two screws on the left.
 8. Four rubber feet under the board, their middles 15 mm in from both edges at each corner.
-9. Clamp the board to the table at its two back corners whenever the robot is on it, each clamp over a rubber foot.
+9. Clamp the board to the table at its two back corners whenever the robot is on it there (from stage 4 on the stand is on the floor, unclamped, [why](../../BRINGUP.md)), each clamp over a rubber foot.
 
 A length that is 1 to 2 mm off does no harm (below): stage 2's paths stay clear, and before the arm moves at stage 3 the legs go the last degrees by themselves.
 
@@ -98,16 +100,16 @@ The stand held the robot by its weight and by two strips of tape whose pull is a
 | A push forward at the gripper | 3.0 N | 33.0 N | 18.0 N |
 | A hand of 1 kg knocks the gripper sideways at 0.5 m/s | tips by 10.0° | tips by 1.5° | tips by 2.2° |
 | The same at 1 m/s | goes over | tips by 5.0° | tips by 7.2° |
-| The power is cut and the arm lands at its fastest | goes over | tips by 3.5° | tips by 5.0° |
+| The power is cut and the arm lands at its fastest | goes over | tips by 3.5° | tips by 5.2° |
 
-- **The arm's own motions ask for almost nothing more than the arm at rest.** The program moves a joint at 30° a second at most, and speeds up slowly. But at the pickup the arm reaches so far to the right that the weight alone no longer holds the robot: 562 N mm are missing, and 884 if the arm stops dead there. The cord gives about 2,800, 1,400 once it has crept to half, and the tape 1,400 if it holds what is assumed.
+- **The arm's own motions ask for almost nothing more than the arm at rest.** The program moves a joint at 30° a second at most, and speeds up slowly. But at the pickup the arm reaches so far to the right that the weight alone no longer holds the robot: 562 N mm are missing, and 903 if the arm stops dead there. The cord gives about 2,800, 1,400 once it has crept to half, and the tape 1,400 if it holds what is assumed.
 - **Its place.** The cord is the tether's, on the purchase list already. It lies on the roof beside the mount and comes down behind the tail, where no leg comes within 54 mm. The turning arm stays 17 mm from it. Only the parked gripper lies closer, 0.8 mm beside the left run: it may touch the cord, which is soft, but the cord never lies on the parking pad.
 - **Assumed:** a hand pulls it to 40 N, and it stretches by 1 % at 15 N, for the listed cord is a soft one of polypropylene whose page gives neither strength nor stretch. Such a cord creeps, so the last column has half the pull left. It is taken to slide freely round its corners, which holds least. The mount carries two such pulls at its foot, far less than in a fall.
 - **It is no permission to lean on the arm.** A steady 10 N sideways at the gripper, the weight of 1 kg, tilts the robot by about 11°, and by 20° once the cord has crept.
 
 ## Clear of the legs and the arm
 
-Over every stored motion of both stances and the moves between them, 28,773 postures, with the feet free:
+Over every stored motion of both stances and the moves between them, 28,959 postures, with the feet free:
 
 | Piece | Nearest leg | Nearest arm |
 | --- | ---: | ---: |
@@ -123,8 +125,8 @@ Every posture is looked at. The run of 2026-12-23 took one in twelve. The figure
 
 | Off its place | Nearest leg |
 | --- | ---: |
-| in one way | 10.5 mm |
-| in two ways at once | 9.3 mm |
+| in one way | 10.6 mm |
+| in two ways at once | 9.4 mm |
 | in three ways at once | 7.5 mm |
 | in all five ways at once | 2.1 mm |
 
@@ -136,7 +138,7 @@ Every posture is looked at. The run of 2026-12-23 took one in twelve. The figure
 
 **It does not tip by itself, but a hand can tip it.** The robot's weight stays at least 86 mm inside the lines through the board's rubber feet at every posture. With the stand's own 1.4 kg, estimated, it tips at 26° in the least posture, or when something pushes sideways with 12 N at the robot's centre of mass. A hand at the gripper has a longer lever: with the arm upright, 6.4 N sideways or 7.8 N forward tip a loose stand. That is why the board is clamped.
 
-**The tape holds the robot on the plate.** Each strip is assumed to hold 20 N; nothing has been pulled. The weight passes the plate's side edge by up to 14 mm when the arm reaches far to one side: 4 N at the other edge, and 8 N with stage 3's 100 g in the gripper. Forward, the centre of mass stays behind the plate's front edge, also with those 100 g (x 33 of 44 mm). A hand that pushes the upright gripper forward tips the robot over that edge with 3.5 N if only the front strip holds, and with 6.1 N with both. So both strips stick to the belly. That is still little, so a [cord](#a-cord-holds-it-down) holds the robot down as soon as the arm is on it, and the other hand stays on the trunk while a hand moves the arm. While the arm is built on the robot, with both strips a sideways push of 5.4 N at the elbow lifts the belly off the plate, and a driver there pushes sideways. So the other hand holds the part from behind the screw, or the arm is put together on the table first.
+**The tape holds the robot on the plate.** Each strip is assumed to hold 20 N; nothing has been pulled. The weight passes the plate's side edge by up to 14 mm when the arm reaches far to one side: 4 N at the other edge, and 8 N with stage 3's 100 g in the gripper. Forward, the centre of mass stays behind the plate's front edge, also with those 100 g (x 30 of 44 mm). A hand that pushes the upright gripper forward tips the robot over that edge with 3.5 N if only the front strip holds, and with 6.1 N with both. So both strips stick to the belly. That is still little, so a [cord](#a-cord-holds-it-down) holds the robot down as soon as the arm is on it, and the other hand stays on the trunk while a hand moves the arm. While the arm is built on the robot, with both strips a sideways push of 5.4 N at the elbow lifts the belly off the plate, and a driver there pushes sideways. So the other hand holds the part from behind the screw, or the arm is put together on the table first.
 
 **One post is enough.** Worked out by hand formulas, from stiffnesses assumed on the low side and with tight joints:
 
@@ -157,14 +159,16 @@ Stage 3 checks the ten zeros on this stand. How far the trunk's place spoils tha
 | The trunk off its place by | A leg joint against the model | Against its twin in the other leg |
 | --- | ---: | ---: |
 | 5 mm high | 6.3° | 0.0° |
-| 5 mm forward | 2.7° | 0.0° |
-| 2° nose down | 2.6° | 0.0° |
+| 5 mm forward | 2.7° | 0.4° |
+| 2° nose down | 2.6° | 0.7° |
 | 3 mm to the left | 1.1° | 2.1° |
-| 2° leaning | 2.0° | 3.9° |
-| 3 mm high, 5 back, 3 left, 1° up and 1° right | 4.6° | 3.5° |
-| 5 mm high, 5 forward, 5 left, 2° down and 2° right | 7.4° | 6.4° |
+| 2° leaning | 2.0° | 2.7° |
+| 3 mm high, 5 back, 3 left, 1° up and 1° right | 4.6° | 1.2° |
+| 5 mm high, 5 forward, 5 left, 2° down and 2° right | 7.4° | 1.9° |
 
-So the stand cannot give a zero better than some degrees, and the stage stores none. It holds each joint against its twin, within 4°, and against the model within 8°. A trunk as crooked as the last row is stopped by that too: then the robot is set down once more. One joint that is 6° off shows; two that are off alike by less than 8° do not.
+So the stand cannot give a zero better than some degrees, and as long as the two legs agree the stage stores none. It holds each joint against its twin, within 4°, and against the model within 8°. Yaw and roll turn both legs about the same axes, so a trunk that leans or turns moves them alike, and twins read the same there (the other three joints of a trunk turned by 2° differ by 1.6° at the most); the pitches are mirrored. Until 2026-12-27 all ten were held as mirrored: a lean then counted twice, and two hips off in opposite ways, 7° between the soles, passed as twins. One joint that is 6° off shows; two that are off alike by less than 8° do not, for that would be the trunk. Off alike sideways the robot leans on the floor, and the slope that its soles read there stops it (stage 4); off alike in yaw nothing later shows it, so both feet turned the same way by more than 4° stop stage 3.
+
+**Legs that were never trimmed** read further apart than that. A horn goes on by teeth of 14.4°, all 14 zeros in the owner's configuration are 0, and what each servo holds has not been read, so each joint may sit up to half a tooth off. If the legs read so at two seatings alike, within 2.5° a joint and between the soles, stage 3 offers to set all ten zeros from the stand, as the second seating reads them. A stand that leans reads as such legs too: with the post's foot 2 mm out a sound Duck's knees would take 6° each, and nothing later would show it, since the robot leans on the floor as it did there. So the offer first has you type what the gauge reads on the post and on the plate, and asks whether the belly lies down on the tape and the trunk 20 mm over the plate on each side: a trunk 5 mm too high would be stored as two knees 5° crooked. More than 8° alike in both legs is such a trunk, and nothing is stored. Where both feet read turned alike, how the trunk lies along the plate's edge. Then a quarter of what both legs read alike is taken for the trunk's place, the rest for the horns' (call: the trunk lies within some 2° and 2 mm, a horn within some 3°). What is left of it stays, alike in both. With the new zeros the two legs have to agree at one more seating, within 2.5° and sideways within 2°. If they do not, or the run stops before it, the zeros from before go back. The record has each zero before and after. Tried on simulated legs with zeros up to 6° off. Counted on 400 made-up Ducks with every horn up to 7.2° off and the trunk up to 2° and 2 mm off its place in every direction: 94 of 100 have their zeros after one run of the stage, 97 after two, and the joint left furthest off is by 2.4° in the middle case and by 4.2° in 19 of 20. The others stop, most of them with "a horn is a tooth off" or a trunk to be looked at. Where the trunk is up to 3 mm off and lies a little otherwise at each seating, 84 pass at once and 96 after two runs, and in 2 of 100 a pair is left over 4° off alike. With zeros 2.5° off alike the simulated sound robot fell in 1 of 400 walks, with 4° in 13 of 240 ([walks](../walking/REPORT.md#leg-zeros-off-alike-in-both-legs)); one joint over 3.5° off alike reads as a floor that slopes, and the program does not walk on it.
 
 ## The tether of stages 4 and 5
 

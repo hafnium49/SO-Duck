@@ -48,6 +48,8 @@ def make_fork(clone, branch="soduck", base=BASE):
         raise SystemExit(f"{clone} has changes of its own; the fork is made only in a clean clone")
     if git(clone, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}", check=False).returncode == 0:
         raise SystemExit(f"branch {branch} exists already in {clone}; nothing changed")
+    if git(clone, "var", "GIT_COMMITTER_IDENT", check=False).returncode != 0:
+        raise SystemExit("git does not know who commits here: git config --global user.name and user.email first; nothing changed")
     git(clone, "switch", "--quiet", "-c", branch, base)
     target = clone / "scripts" / LAUNCHER.name
     if target.exists():

@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from soduck import arm as armlib
-from soduck import cli, config, controller, guard, library, settle
+from soduck import cli, config, controller, guard, library, modes, settle
 from soduck import feetech as ft
 from soduck import gamepad as gp
 from soduck.hwi import HWI
@@ -163,10 +163,10 @@ def test_without_it_the_arm_sags_and_goes_back_from_its_goals_and_with_it_it_doe
     for settled in (False, True):
         run = Run(settled)
         run.go("start", seconds=2)
-        run.go(f"go {heavy}", seconds=25, until=lambda: run.c.machine.mode == "arm")
+        run.go(f"go {heavy}", seconds=40, until=lambda: run.c.machine.mode == "arm")
         run.go(seconds=3)
         off[settled] = np.degrees(np.abs(run.joints() - STUDY.library["hub_to_" + heavy].postures[-1]))[10:].max()
-        run.go("go " + heavy, seconds=25, until=lambda: run.c.machine.mode == "arm" and run.t > 30)
+        run.go("go " + heavy, seconds=40, until=lambda: run.c.machine.mode == "arm" and run.t > 40)
         run.go(seconds=2)
         back = np.degrees(np.abs(run.joints() - STUDY.hub))[10:].max()
         assert run.c.machine.mode == "arm" and back < (0.5 if settled else 4), run.said
@@ -405,7 +405,7 @@ def test_a_typed_jog_does_not_wait_for_a_stick_to_come_back():
 
     def status(*args):
         made = real(*args)
-        made.sticks_centred = centred[0]
+        made.sticks_centred = made.hands_off = centred[0]
         return made
     run.c._status = status
     run.c.inject.append(gp.Intent("stop"))
@@ -800,6 +800,29 @@ def test_one_leg_against_the_other_stays_soft():
     legs, now = held(against, seconds=20.0)
     assert np.allclose(now - STUDY.hub[:10], against / (1 + settle.STIFFER), atol=1e-4)
     assert np.allclose(legs.trim, -against * settle.STIFFER / (1 + settle.STIFFER), atol=1e-4)
+
+
+def test_a_knee_that_stays_at_its_end_is_not_run_ahead_of_as_it_straightens_up():
+    """The policy stands with a knee pressed against its end, and there it reads the same for a while as its goal goes on. Two of 50 simulated robots fell."""
+    def ahead(straightens):
+        legs, start = settle.Legs(armlib.load_arm()), STUDY.hub[:10] + 0.0
+        for k in range(50):                                             # a second at the settle's speed
+            target = start - np.eye(10)[3] * modes.SETTLE_SPEED * k * config.LOOP_S
+            goals = legs.goals(target, start, straightens=straightens)
+        return math.degrees(np.abs(goals - target).max())
+    assert ahead(False) > 1.0 and ahead(True) < ahead(False) / 2
+
+
+@pytest.mark.parametrize("name, gently", (("settle at the hub", True), ("hub_to_27", False)))
+def test_the_legs_are_trimmed_gently_only_on_the_way_up_from_a_walk(name, gently, monkeypatch):
+    run, seen = Run(), []
+    run.go("start", seconds=3)
+    monkeypatch.setattr(run.c.legs, "goals", lambda target, now, trim=True, straightens=False: seen.append(straightens) or np.asarray(target))
+    motion = type(STUDY.library["hub_to_27"])([STUDY.hub, STUDY.library["hub_to_27"].postures[1]], name=name)
+    run.c.machine.player.start(motion, STUDY.hub)
+    run.c.machine.mode = "moving"
+    run.go(seconds=0.1)
+    assert seen and set(seen) == {gently}
 
 
 def test_the_leg_trim_has_a_bound_and_nothing_jumps_when_the_legs_are_taken_over():

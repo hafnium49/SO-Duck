@@ -156,5 +156,6 @@ def test_stage_5_waits_for_the_policy_that_is_cleared():
     cleared = json.loads((policy.CLEARED / f"{gate['policy_sha256']}.json").read_text(encoding="utf-8"))
     ways = {(c["axis"], c["sign"]) for c in gate["commands"]}
     assert all(gate[k] == cleared[k] for k in ("model_sha256", "contract_sha256"))        # walked with the parts and the contract it was cleared with
+    assert gate["walked_at"] == {k: cleared[k] for k in ("x", "y", "yaw", "gait")}         # another range or gait wants the walks again
     assert gate["policy_sha256"] == FIRST_WALK and ways == {(a, s) for a in ("x", "y", "yaw") for s in (-1, 1)}
     assert cleared["policy_sha256"] == FIRST_WALK and gate["delay_ms_max"] <= 60      # the trials' 60 ms, REPORT.md

@@ -68,6 +68,7 @@ COMMON = {
     "Response_Status_Level": 1,   # answer reads and pings, not sync writes
     "Operating_Mode": 0,          # position
     "Baud_Rate": 0,               # 1 Mbaud
+    "Maximum_Acceleration": 0,    # no limit, as in the Duck's legs. A builder found 50 in new ones, and 0.2 s behind the goal for it instead of 0.08 (jyxddd/open-duck-mini-notes)
 }
 # The protection registers, written explicitly so that a used follower's servo and a new one protect themselves alike.
 # Meanings, units and the standard values: Waveshare's ST servo memory table. Two values are this project's own:
@@ -118,6 +119,12 @@ def arm_settings(joint, torque_limit, offset_steps, limits_steps):
         table |= GRIPPER_LIMITS
     table["_offset_steps"] = offset_steps   # kept in ~/duck_config.json, not in the servo
     return table
+
+
+# What upstream's configure_motor.py writes to a leg's servo at c1876c5, the return delay that stage 3 writes to every leg, the places that a servo from elsewhere may have been given, and a voltage
+# limit above a full battery's 8.4 V: new ones have been seen with 8.0
+NEW_LEG_SERVO = {"Operating_Mode": 0, "Homing_Offset": 0, "Min_Position_Limit": 0, "Max_Position_Limit": 4095, "Maximum_Acceleration": 0, "P_Coefficient": 32, "Max_Voltage_Limit": 90,
+                 "I_Coefficient": 0, "D_Coefficient": 0, "Return_Delay_Time": 0}
 
 
 def leg_settings():

@@ -1,0 +1,8 @@
+One grip for every lift: how near the legs and the arm come to two hands high on the trunk's sides over the centre of mass.
+
+study, arm on its pad: centre of mass x -37 y 11; hand to the legs 14, to the arm 47; thumb to the legs 49, to the arm 14
+study, arm at its hub: centre of mass x -29 y 2; hand to the legs 16, to the arm 55; thumb to the legs 49, to the arm 26
+study, every leg joint up to 10 deg off, 25 tries: a hand to the legs 6
+walking, arm on its pad: centre of mass x -37 y 12; hand to the legs 17, to the arm 47; thumb to the legs 49, to the arm 14
+walking, arm at its hub: centre of mass x -26 y 2; hand to the legs 17, to the arm 55; thumb to the legs 49, to the arm 26
+walking, every leg joint up to 10 deg off, 25 tries: a hand to the legs 14

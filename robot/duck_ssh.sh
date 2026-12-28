@@ -28,19 +28,38 @@ opts=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAl
 reach() {  # sets target: the first address that answers, within two minutes
     if [[ -n ${SODUCK_KEY:-} && -z ${SODUCK_DRY:-} && ! -r ${SODUCK_KEY/#\~/$HOME} ]]; then   # else ssh says "Permission denied", which sounds like the Duck's doing
         echo "STOP: no key file can be read at $SODUCK_KEY. $env_file should give its path in full after SODUCK_KEY=, in quotes and with nothing behind them." >&2
-        exit 2
+        ended=yes; exit 2
     fi
     [[ -n ${SODUCK_TARGET:-} ]] || first_contact
     target=
-    deadline=$((SECONDS + ${SODUCK_WAIT:-120}))
+    local said other="" shut="" met="" deadline=$((SECONDS + ${SODUCK_WAIT:-120}))
     while [[ -z $target ]]; do
         for t in $SODUCK_TARGET; do
-            if [[ -n ${SODUCK_DRY:-} ]] || ssh -n "${opts[@]}" "$t" true 2>/dev/null; then target=$t; break; fi
+            if [[ -n ${SODUCK_DRY:-} ]] || said=$(LC_ALL=C ssh -n "${opts[@]}" "$t" true 2>&1 > /dev/null); then target=$t; break; fi
+            case $said in
+                *"IDENTIFICATION HAS CHANGED"*) other=$t ;;
+                *"Host key verification failed"*)   # an address that this PC has not met. ssh asks about it, once, and only where a person can answer
+                    if [[ " $met " != *" $t "* ]]; then
+                        met+=" $t"
+                        echo "This PC has not met the Duck at $t yet. If you changed the address, or wrote the Duck's card anew, type yes; else no."
+                        if ssh -o BatchMode=no -o PreferredAuthentications=publickey "${opts[@]}" "$t" true < /dev/null; then target=$t; break; fi
+                        other=$t
+                    fi ;;
+                *"Permission denied"*) shut=$t ;;
+            esac
         done
         [[ -n $target ]] && break
         if ((SECONDS >= deadline)); then
+            if [[ -n $other ]]; then
+                echo "STOP: what answers at $other is not the Duck that this PC knows. If you wrote the Duck's card anew, type: ssh-keygen -R ${other#*@}   and run this again. If not, another device has that address now: look the Duck's up in your router's list, and change it in $env_file." >&2
+                ended=yes; exit 1
+            fi
+            if [[ -n $shut ]]; then
+                echo "STOP: the Duck at $shut answers, and does not know this PC's key. Type: ssh-copy-id ${SODUCK_KEY:+-i \"${SODUCK_KEY/#\~/$HOME}\" }$shut   and run this again. If you have done that and the key has a passphrase, type first, in this window: eval \"\$(ssh-agent -s)\" && ssh-add ${SODUCK_KEY:+\"${SODUCK_KEY/#\~/$HOME}\"}" >&2
+                ended=yes; exit 1
+            fi
             echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? If its address has changed, change it in that file." >&2
-            exit 1
+            ended=yes; exit 1
         fi
         echo "waiting for the Duck to start..."
         sleep 10
@@ -103,6 +122,7 @@ backup_card() (  # each step says what a failure does: the shell ignores set -e 
             rmdir "$stage"
         fi
     ' EXIT
+    opts=("${opts[@]:0:4}" -o ServerAliveCountMax=24 "${opts[@]:4}")            # a gap of two minutes in the Wi-Fi does not throw an hour's copy away
     if remote <<<"sudo -n true" 2>/dev/null; then
         while sleep 60 < /dev/null > /dev/null 2>&1 && kill -0 $$ 2> /dev/null; do echo "   $(($(wc -c < "$stage/sd_card.img.gz") / 1000000)) MB so far"; done &          # a sign of life: it takes up to an hour
         told=$!

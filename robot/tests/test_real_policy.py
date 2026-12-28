@@ -41,3 +41,10 @@ def test_a_policy_file_that_is_none_is_said(rig):
     seen = rig.busy()
     time.sleep(0.5)
     assert "InvalidProtobuf" in seen()["error"] or "Protobuf parsing failed" in seen()["error"]
+
+
+def test_the_policy_runs_on_one_core(rig):
+    """Left alone the library keeps a core spinning for each of its threads, and the owner's Pi reached 82 degrees with it."""
+    from soduck import policy
+    options = policy.session(rig.policy).get_session_options()
+    assert options.intra_op_num_threads == options.inter_op_num_threads == 1

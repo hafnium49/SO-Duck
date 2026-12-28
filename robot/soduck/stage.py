@@ -17,41 +17,100 @@ The rules, and where they are kept:
 The steps themselves: stage_pi.py (stage 1), stage_arm.py (stage 2), stage_robot.py (stages 3 to 6).
 """
 
+import contextlib
 import copy
 import errno
 import hashlib
 import json
 import math
+import os
+import platform
 import re
+import shutil
 import sys
 import time
 import traceback
 import zipfile
+from collections import Counter, deque
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
-from . import config
+from . import config, settle
+from . import feetech as ft
 from .armprep import Hands, Refused
 from .bus import BusError, PortError
 from .controller import deaf, steady
+from .files import stored
 
 HOME = Path.home()
 RECORD = HOME / "so_duck_record"
 LEG_HELD = ("The stop pressed and the robot on its stand, see whether something holds a leg joint: the stand, a cable, a sole that touches. If nothing does, look for a horn that turns "
             "on its servo, and tighten its screw (MAINTENANCE.md)")
 ALL_SILENT = ("If the stop is pressed, release it when the command asks for it. If it was not, check with the power off the plugs of the battery, or at stage 2 of the 7.5 V supply, "
-              "of the stop, and of the lead to the first servo")
+              "of the stop, and of the lead to the first servo, and at the legs' fuse, in the body")
 USB_CABLE = "See that the USB cable from the Pi, or from this PC at stage 2, sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
 BY_HAND, LAST = "ended by hand", "until_the_stop.jsonl.gz"
 HANDED, HANDED_MB = "for_a_session.zip", 12              # what a stop leaves for the session that looks into it; an app takes 30 MB at once
 # No "it goes on from here" after this one (run): the look takes the arm off its horn, and what the fall did to a joint shows in stages 2 and 3
 FELL = ("Press the stop. The robot goes back onto its stand and is looked over before anything else, the neck mount first, then the forearm link: MAINTENANCE.md, \"After any fall\". "
-        "The arm comes off for that, so stage 2 comes next, then stage 3 and the stages after it")
+        "The arm comes off for that. Before it goes on again: was the Pi, its board, the IMU or a foot switch's plug touched, or the mount taken out? Then stage 1 first, "
+        "while the arm is off. After that stage 2, stage 3 and the stages after it")
+WALK = "walk"                               # where it fell: a stage's number, or the walking program
 # Asked at the next command, of a stop with the robot off its stand: a stop pressed in the fall, a dead IMU and a lost supply leave no fall in the readings
-UPRIGHT = ("Stage {} stopped with the robot on the floor, or on its way there. Set it back on its stand first. Has the robot itself been without a fall or a drop, "
-           "then and since? The arm that goes limp at the stop does not count.")
+UPRIGHT = ("{} stopped with the robot on the floor, or on its way there. Set it back on its stand first. Are you sure that the robot itself stayed without a fall or a drop, "
+           "then and since? The arm that goes limp at the stop does not count. y: sure, it did not fall. n: it fell or was dropped, or nobody knows.")
+# What a repair may have changed: the question that the next command asks, and the stage that measures it, with all after it
+SAME = " y: nothing was changed. n: something was, or nobody knows: the stages that measure it come again."
+TOUCHED = {
+    "horn": (3, "Since stage 3 measured them, are the legs' servos and horns as they were: no servo replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
+    "arm": (2, "Since stage 2 measured it, has the arm not been taken off the robot, and are its servos and horns as they were: none replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
+    "lead": (3, "Since stage 3 measured it, is the arm's lead as it was: no wire, plug or fuse holder of it made anew?" + SAME),
+    "cells": (3, "Since stage 3 measured it, is the battery as it was: the same cells, the same holder and protection board?" + SAME),
+    "body": (1, "Since stage 1 measured it, is the inside of the body as it was: the IMU not moved, no plug of a foot switch pulled, nothing there replaced? A board or a plug pressed home does not count." + SAME),
+    "mount": (1, "Has stage 1 been taken since the new neck mount went on? n: it comes now, and those after it."),
+    "forearm": (2, "Has stage 2 been taken since the arm went back on with the new forearm link? n: it comes now, and those after it."),
+    "shoulder": (2, "Has stage 2 been taken since the arm went back on with the new shoulder part? n: it comes now, and those after it."),
+}
+SENT_TO = (("horn", re.compile("horn slips on the servo|horn that turns on its servo")), ("lead", re.compile("lead anew")),
+           ("body", re.compile("expansion board|IMU's board has come loose, and press|plug at the Pi|USB cable from the Pi")),
+           ("arm", re.compile("nside the body")))              # for that the arm comes off (MAINTENANCE.md)
+
+
+def nothing_left_out(config):
+    from .armprep import load_config, merge_config       # which imports from here
+    if load_config(config).get("left_out"):
+        merge_config(config, left_out={})
+
+
+def sent_to(stop, stage=5):
+    """What the person of this stop may take apart or replace: keys of TOUCHED. The servos by their numbers in what the stop says, and both
+    arm and legs where it sends to a servo's plugs or blames its torque without a number."""
+    out, hips = {key for key, words in SENT_TO if words.search(stop.do)}, set()
+    if joint := re.search(r"stage\.sh prepare \w+_(hip_yaw|hip_roll|hip_pitch|knee|ankle)", stop.do) if stage != 2 else None:      # taken out once more
+        hip = joint[1] in ("hip_yaw", "hip_roll")
+        out |= {"horn"} | ({"arm"} if "hip" in joint[1] else set())
+        hips = {"body"} if hip else set()
+    if stop.do.startswith(PLUGS) or re.search(r"(their|those servos'|that servo's) plugs|the plugs of servo \d+", stop.do) or re.search("torque off by itself|no torque in servo", stop.what) or "it gets a new one" in stop.do:
+        named = " ".join(re.findall(r"servos? \d+|\[[\d, ]+\]", stop.what))
+        arm, legs = set(config.ARM_IDS.values()), set(config.LEG_IDS.values())
+        ids = {int(i) for i in re.findall(r"\d+", named)} & (arm | legs) or arm | legs
+        out -= {"arm"}                                   # PLUGS names the body for the servos inside it
+        out |= ({"horn"} if ids & legs else set()) | ({"arm"} if ids & arm or ids & legs and (stop.do.startswith(PLUGS) or re.search("(its|servo's) plugs home", stop.do)) else set()) | ({"lead"} if ids >= arm and not ids & legs else set())
+        inner = {config.ARM_IDS["shoulder_yaw"], *(i for j, i in config.LEG_IDS.items() if j.endswith(("hip_yaw", "hip_roll")))}
+        hips = {"body"} if ids & inner and ids != arm | legs and ids != arm and "a new" in stop.do.lower() else set()                 # a new one of these goes in with the hips out, so with the foot switches unplugged
+    if stage == 2:
+        out &= {"arm"}                                   # the Duck is off, and the arm on its horn or not
+    return out | hips
+
+
+OTHER_PAD = ("Switch the other gamepad on again, and this one off. Or keep this one: end here, and bash robot/stage.sh gamepad learns its controls, a few minutes with the robot on its stand. No stage comes again for it. "
+             "The same gamepad on its cable and without it may count as two")
+PLUGS = ("Check the plugs of that servo and the one before it, the Duck switched off. If the arm's seven are all silent, or the legs' ten, their fuse has blown: find the bare cable first. "
+         "For one inside the body: MAINTENANCE.md, Inside the body. A new servo is prepared first, off the robot (MAINTENANCE.md, Changing a servo), and has another zero: the next command asks")
+NOISE = ("No one servo stands out, so it is what they all share: the Duck switched off, press home the servo board's USB plug and the first plugs at that board, and see that no servo cable "
+         "runs along a power cable (MAINTENANCE.md, Inside the body)")
 BUILDER = "Keep the record. Start a session on this repository, name the stage and give it for_a_session.zip out of the stage's results"
 
 
@@ -78,12 +137,16 @@ class Step:
 class Sheet:
     """What was read, in order, and the comparison of each reading with its limits."""
 
-    def __init__(self, say):
-        self.say, self.rows, self.step = say, [], None
+    def __init__(self, say, clock=None):
+        self.say, self.rows, self.step, self.clock = say, [], None, clock
+
+    def _add(self, **row):
+        """clock: the recordings' own, so that a session finds the reading's place in them."""
+        self.rows.append({"step": self.step, **row} | ({} if self.clock is None else {"at": round(self.clock(), 2)}))
 
     def note(self, name, value, text=None):
         """A reading that has no criterion."""
-        self.rows.append({"step": self.step, "name": name, "value": value})
+        self._add(name=name, value=value)
         self.say(f"   {name}: {value if text is None else text}")
 
     def reading(self, name, value, unit="", low=None, high=None, do=BUILDER, digits=2, redo=None):
@@ -94,8 +157,7 @@ class Sheet:
         ok = number and (low is None or value >= low) and (high is None or value <= high)
         limits = " and ".join(t for t in (None if low is None else f"at least {low:g}", None if high is None else f"at most {high:g}") if t)
         shown = f"{value:.{digits}f}" if number else str(value)
-        self.rows.append({"step": self.step, "name": name, "value": value if number else None, "unit": unit, "low": low, "high": high,
-                          "ok": bool(ok)})
+        self._add(name=name, value=value if number else None, unit=unit, low=low, high=high, ok=bool(ok))
         text = f"{name}: {shown}{' ' + unit if unit else ''} ({limits} wanted)"
         self.say(f"   {text}{'' if ok else '   <-- outside'}")
         if not ok:
@@ -105,7 +167,7 @@ class Sheet:
     def check(self, name, ok, seen="", do=BUILDER, redo=None):
         """A yes or no. Only True passes: not a number, not a text, not a list."""
         ok = isinstance(ok, (bool, np.bool_)) and bool(ok)
-        self.rows.append({"step": self.step, "name": name, "seen": str(seen), "ok": ok})
+        self._add(name=name, seen=str(seen), ok=ok)
         self.say(f"   {name}: {'yes' if ok else 'NO'}{f' ({seen})' if str(seen) else ''}")
         if not ok:
             raise Stop(f"{name}: no{f' ({seen})' if str(seen) else ''}", do, redo)
@@ -123,6 +185,52 @@ def program_digest(folder=None):
     return f"{program.hexdigest()[:16]}-{gate.hexdigest()[:8]}"
 
 
+UNMENDED = ("something that the last inspection found is not mended", "Mend it, then bash robot/stage.sh inspected (MAINTENANCE.md, Inspection)")
+
+
+def place(where):
+    return "The walking program" if where == WALK else f"Stage {where}"
+
+
+def not_brought_up(record):
+    """Why the walking program may not walk yet, or None: stage 5 has not passed, or something has happened since that takes it back."""
+    kept = Progress(record, program_digest())
+    if kept.fell() is not None:
+        return f"{kept.where_it_fell()}, and stage 2 has not been passed since. {FELL}"
+    if kept.floor() is not None:
+        return f"{place(kept.floor()).lower()} stopped with the robot on the floor. Run stage 5: it asks whether the robot fell, and says what comes next"
+    if kept.data.get("unmended"):
+        return f"{UNMENDED[0]}. {UNMENDED[1]}"
+    missing = [n for n in range(1, 6) if not kept.passed(n)]
+    if missing:
+        return (f"stage {missing[0]} passed with another version of the program or its motions. Run it again, and those after it to stage 5 (BRINGUP.md)" if str(missing[0]) in kept.data["passed"] else
+                f"stage {missing[0]} has not passed, or has been taken back since. Run it, and those after it to stage 5 (BRINGUP.md)")
+    if kept.asks():
+        return "after a stop or a new part some stages may have to come again. Run stage 5: it asks, and says which"
+    if sent := kept.sent():
+        return (f"stage {sent['at']} stopped and named stage {sent['to']}. Do what it said, and run stage {sent['at']} again: once it passes, or stage {sent['to']} and those after it to stage 5, it walks" if sent.get("at") else
+                f"in the last walk the soles read otherwise than the bring-up left them. Run stage {sent['to']} again: it reads them on the blocks")
+    return None
+
+
+def undone_by_this(record, instead_of):
+    """Asked of a newer program before it takes the place of the one in the folder `instead_of`: the stages whose pass it would end, and the one whose steps so far, or ""."""
+    kept = Progress(record, program_digest())
+    if program_digest(instead_of) == kept.digest:
+        return ""
+    ended = [str(n) for n in range(3, 7) if str(n) in kept.data["passed"] and not kept.passed(n)]
+    begun = [n for n, s in sorted(kept.data["steps"].items()) if n in "3456" and isinstance(s, dict) and (s.get("done") or s.get("parts")) and s.get("digest") != kept.digest]
+    return "; ".join([f"passed: {', '.join(ended)}"] * bool(ended) + [f"begun: {', '.join(begun)}"] * bool(begun))
+
+
+def learned_pad(record):
+    """The gamepad whose controls stage 1 learned, by the name that it gives itself, or None."""
+    try:
+        return json.loads((Path(record) / "stage1" / "gamepad.json").read_text(encoding="utf-8"))["name"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 class Progress:
     """stages.json in the record folder: the steps passed since a stage was begun, and the stages passed."""
 
@@ -132,16 +240,15 @@ class Progress:
         if self.path.exists():
             try:
                 data = json.loads(self.path.read_text(encoding="utf-8"))
-                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | ({"floor": data["floor"]} if "floor" in data else {}) | (
+                self.data = {"steps": dict(data["steps"]), "passed": dict(data["passed"]), "stopped": s if isinstance(s := data.get("stopped"), dict) else {}} | {k: data[k] for k in ("unmended", "floor", "asks", "void", "known_asks", "known_floor", "saved", "sent", "lost") if k in data} | {"taken": [*t] for t in [data.get("taken")] if isinstance(t, list)} | (
                     {"fell": {k: data["fell"][k] for k in ("stage", "two")}} if "fell" in data else {})
             except (ValueError, KeyError, TypeError):
                 pass                    # not readable: nothing has passed
 
     def save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        draft = self.path.with_suffix(".new")
-        draft.write_text(json.dumps(self.data, indent=1), encoding="utf-8")
-        draft.replace(self.path)
+        self.data["saved"] = self.data.get("saved", 0) + 1           # an SD card that is written back from an older copy counts less than the PC has seen (stage.sh, older_card)
+        stored(self.path, json.dumps(self.data, indent=1))           # or a hard cut of the power, soon after a fall, leaves the file of before it
 
     def steps(self, stage):
         kept = self.data["steps"].get(str(stage), {})
@@ -175,6 +282,8 @@ class Progress:
         self.data["passed"][str(stage)] = {"at": when, "digest": self.digest}
         self.data["steps"][str(stage)] = {"digest": self.digest, "done": [], "parts": []}
         self.stopped_at(stage)
+        if self.sent().get("at") == stage:              # it stopped here, and now it did not
+            del self.data["sent"]
         self._forget(stage)                 # what came after rested on the earlier pass
         try:
             if hand_on is not None:
@@ -186,16 +295,39 @@ class Progress:
 
     def withdraw(self, stage, steps_too=False):
         """A stage begun again has not passed, nor has any after it, until it passes anew. Its own steps stay, unless asked."""
+        self.asked(*(k for k in self.asks() if TOUCHED[k][0] >= stage))      # measured again from here on
+        if stage <= 2 and "2" in self.data["passed"]:
+            self.data["void"] = self.data["passed"]["2"]        # the PC still has it in a file (handover)
+        if stage <= self.sent().get("to", 0):
+            del self.data["sent"]
         self.data["passed"].pop(str(stage), None)
         if steps_too:
             self.data["steps"].pop(str(stage), None)
         self._forget(stage)
         self.save()
 
+    def changed(self, key):
+        """Something of TOUCHED is not as it was: the stage that measures it comes again, for cells and a lead with the one step that does."""
+        first = TOUCHED[key][0]
+        whole = self.sent().get("to", 9) <= first          # a stop told to take all of it
+        known, only, horn = self.steps(first), key in ("lead", "cells") and not whole, "horn" in self.asks()
+        if only and self.passed(first):
+            from .stage_robot import STAGES
+            known = [s.key for s in STAGES[first]]
+        self.withdraw(first, steps_too=True)
+        if only and known:
+            self.set_steps(first, [k for k in known if k != "voltage"])
+        if only and horn:                                # that step says nothing of the legs' zeros
+            self.ask("horn")
+
     def set_fell(self, stage):
         self.data["fell"] = {"stage": stage, "two": self.data["passed"].get("2")}
+        self.data["asks"] = sorted({*self.asks(), "body"})      # the look after it may take the mount out, and the foot switches' plugs with it
         self.data.pop("floor", None)             # answered
         self.save()
+
+    def where_it_fell(self):
+        return "the robot fell in a walk" if self.fell() == WALK else f"the robot fell in stage {self.fell()}"
 
     def set_floor(self, stage):
         """Written before the robot is set down, so that a fall which nothing records is asked about."""
@@ -214,6 +346,24 @@ class Progress:
     def floor(self):
         """The stage that set the robot on the floor and did not see it back on its stand."""
         return self.data.get("floor")
+
+    def ask(self, *keys):
+        """At the next command: TOUCHED."""
+        if keys:
+            self.data["asks"] = sorted({*self.asks(), *keys})
+            self.save()
+
+    def asks(self):
+        kept = self.data.get("asks")
+        return [k for k in kept if k in TOUCHED] if isinstance(kept, list) else []
+
+    def asked(self, *keys):
+        self.data["asks"] = [k for k in self.asks() if k not in keys]
+
+    def sent(self):
+        """{"at": the stage that stopped (None: a walk), "to": the one that it told to take again}, until one of the two is, or passes. {}: nothing told so."""
+        kept = self.data.get("sent")
+        return kept if isinstance(kept, dict) and isinstance(kept.get("to"), int) else {}
 
     def stopped_at(self, stage, name=None):
         """The reading at which this stage stopped the last time. name: at which it stopped now. Kept here, for a Pi without a network has no dates to go by."""
@@ -236,10 +386,11 @@ class Rig:
 
     def __init__(self, port=None, config=None, record=None, hands=None, say=print, wait=time.sleep, clock=time.monotonic,
                  policy=None, scripts=None, seller=None, mapping=None):
-        self._port, self.say, self.wait, self.clock = port, say, wait, clock
+        self.log = deque(maxlen=5000)       # (when, by the recordings' clock; what), for a session that was not there
+        self._port, self._say, self.wait, self.clock = port, say, wait, clock
         self.config = Path(config or HOME / "duck_config.json").expanduser()
         self.record = Path(record or RECORD)
-        self.hands = hands or Hands(say=say)
+        self.hands = hands or Hands(say=self.say)
         self.policy, self.scripts, self.seller = policy, scripts, seller
         self.mapping = Path(mapping or HOME / "soduck_gamepad.json")
         self.i2c, self.python = "/dev/i2c-1", (sys.executable,)
@@ -251,6 +402,10 @@ class Rig:
         self.done = []                      # the steps passed before, and in this run
         self.gate = {}                      # what the walking simulation cleared (stage_robot.gate), once read
         self.devices = None                 # stage 1's: the IMU, the foot switches, the raw gamepad
+
+    def say(self, text):
+        self.log.append((self.clock(), text))
+        self._say(text)
 
     @property
     def port(self):
@@ -319,8 +474,8 @@ class Rig:
 
     def infer(self):
         """The policy on a made-up observation, as a function."""
-        import onnxruntime
-        session = onnxruntime.InferenceSession(str(self.policy), providers=["CPUExecutionProvider"])
+        from .policy import session as opened
+        session = opened(self.policy)
         feed = {session.get_inputs()[0].name: [np.zeros(101, np.float32)]}
         return lambda: session.run(None, feed)
 
@@ -343,10 +498,7 @@ class Rig:
 
     def ask(self, text):
         """By hand, then Enter. With the arm under power the controller keeps running meanwhile."""
-        text = f"\n>>> {text}\n    Then press Enter."
-        if self.held is not None:
-            return self.held.ask(text)
-        return self.hands.ask(text)
+        return self.hold_ask(f"\n>>> {text}\n    Then press Enter.")
 
     def yes(self, question, sheet, do=BUILDER, redo=None):
         """A question that a look or a touch answers. Asked until it is y or n; n is a stop."""
@@ -356,7 +508,9 @@ class Rig:
                 return sheet.check(question, line[0] == "y", do=do, redo=redo)
 
     def hold_ask(self, text):
-        return self.held.ask(text) if self.held is not None else self.hands.ask(text)
+        line = self.held.ask(text) if self.held is not None else self.hands.ask(text)
+        self.log.append((self.clock(), f"[typed: {line}]"))
+        return line
 
     def file(self, name, data):
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -369,7 +523,7 @@ class Rig:
 AT_STOP = {                                 # what to do with the robot itself when a stage stops half way
     1: "The robot is safe as it stands: its servos have no power.",
     2: "If the arm holds itself, support it with one hand, then press the stop.",
-    3: "If anything holds itself, support the arm with one hand, then press the stop.",
+    3: "The stand holds the body. If anything holds itself, support the arm with one hand, then press the stop.",
     4: "Hold the robot by its body, then press the stop. The arm drops.",
     5: "Hold the robot by its body, then press the stop. The arm drops.",
     6: "Hold the robot by its body, then press the stop. The arm drops.",
@@ -398,6 +552,22 @@ def failed_at(rows):
     return rows[-1]["name"] if rows and rows[-1].get("ok") is False else None
 
 
+ADDRESS = re.compile(r"(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}")
+
+
+def scrubbed(path):
+    """A small file's text without the home folder's name and hardware addresses: they say whose computer it is."""
+    home = re.compile(r"[\\/]+".join(map(re.escape, re.split(r"[\\/]+", str(Path.home())))), re.I)          # Windows' own strokes come doubled, once for each time they were quoted
+    return ADDRESS.sub("<address>", home.sub("~", Path(path).read_text(encoding="utf-8", errors="replace")))
+
+
+def extras(rig):
+    if getattr(rig, "log", None):
+        (rig.folder / "said.txt").write_text("\n".join(f"{at:.2f} {text}" for at, text in rig.log), encoding="utf-8")
+    if getattr(rig, "stage", 2) != 2:                    # that one runs on a PC, which is none of a session's business
+        rig.file("pi.json", computer_now(rig))
+
+
 def hand_in(rig, drive=None):
     """What led to the stop, which no step has filed yet, and one file with what a session needs to find why a stage stopped: every small file of the record, the configuration, and the newest
     recordings as far as there is room. robot/tools/read_record.py reads it. The whole record would be too large to send."""
@@ -406,18 +576,119 @@ def hand_in(rig, drive=None):
     if drive is not None and drive.controller is not None and drive.rows:
         drive.controller.recorder.save(rig.folder / f"new_{LAST}")
         (rig.folder / f"new_{LAST}").replace(last)
+    try:
+        extras(rig)
+    except Exception as exc:                             # they are a help, and the file is more
+        with contextlib.suppress(OSError):               # said nowhere: the STOP and what to do are the last lines that the person reads
+            (rig.folder / "pi.json").write_text(json.dumps({"kernel": [], "failed": f"{type(exc).__name__}: {exc}"}), encoding="utf-8")
     new, left = rig.folder / f"new_{HANDED}", HANDED_MB * 1_000_000
     files = [p for p in sorted(rig.record.rglob("*")) if p.is_file() and not p.name.startswith("new_") and p.name != HANDED]
-    recordings = sorted((p for p in files if p.name.endswith(".jsonl.gz")), key=lambda p: -p.stat().st_mtime)
+    recordings = sorted((p for p in files if p.name.endswith(".jsonl.gz")), key=lambda p: (p != last, -p.stat().st_mtime))         # the stop's own first: a Pi without a network has no clock to sort by
     with zipfile.ZipFile(new, "w", zipfile.ZIP_DEFLATED, compresslevel=1, strict_timestamps=False) as pack:      # a Pi without a network starts in 1970
         for path in [p for p in files if p not in recordings] + recordings:
             size = path.stat().st_size
             if size <= left:
                 left -= size
-                pack.write(path, path.relative_to(rig.record).as_posix(), zipfile.ZIP_STORED if path.suffix == ".gz" else None)
+                name = path.relative_to(rig.record).as_posix()
+                if path.suffix in (".json", ".txt"):
+                    info = zipfile.ZipInfo.from_file(path, name, strict_timestamps=False)
+                    info.compress_type = zipfile.ZIP_DEFLATED
+                    pack.writestr(info, scrubbed(path))
+                else:
+                    pack.write(path, name, zipfile.ZIP_STORED if path.suffix == ".gz" else None)
         if Path(rig.config).is_file() and Path(rig.config).resolve() not in {p.resolve() for p in files}:       # stage 2's lies in the record
-            pack.write(rig.config, "duck_config.json")
+            pack.writestr("duck_config.json", scrubbed(rig.config))
     new.replace(pack_of)
+
+
+ARM_PLACE = {config.ARM_IDS[j]: k for k, j in enumerate(config.ARM)}          # in a cycle's arm_goal, and behind the legs in its present
+AT_THE_STOP = ("Torque_Enable", "Goal_Position", "Torque_Limit", "P_Coefficient", "Lock", "Status", "Present_Voltage", "Present_Temperature")
+
+
+def servos_now(rig, stage):
+    """What every servo's registers say as a stage stops, into at_stop.json: which has let go, and which answers again. Nothing here may stand in the stop's way."""
+    try:
+        (rig.folder / "at_stop.json").unlink(missing_ok=True)            # an earlier stop's
+        bus = getattr(rig, "_bus", None)
+        if bus is None or getattr(bus, "port_error", None):
+            return
+        ids = list((config.ARM_IDS if stage == 2 else config.ALL_IDS).values())
+        rows = {name: bus.sync_read(ids, *ft.REGISTERS[name])[0] for name in AT_THE_STOP}
+        servos = {i: {name: ft.decode(name, found[i]) if i in found else None for name, found in rows.items()} for i in ids}
+        rig.file("at_stop.json", servos)
+        return servos
+    except Exception as exc:
+        rig.say(f"   the servos' registers were not kept ({type(exc).__name__}: {exc})")
+
+
+def spread(asked, ids, least=30):
+    """Do the lost answers of a run come from the wire that all share? asked: for each cycle, the servos asked twice. At least so many, from many servos, both legs and the arm
+    (behind one bad plug sit those of one cable only), and none has more than a third."""
+    one = Counter(i for some in asked if some and len(some) <= len(ids) // 2 for i in some)
+    lost = sum(one.values())
+    return lost >= max(least, 0.01 * len(asked)) and {i // 10 for i in one} >= {1, 2, 4} and len(one) >= min(len(ids), lost) // 2 and 3 * max(one.values()) <= lost
+
+
+def by_evidence(stop, drive, servos, progress):
+    """What to do, where the readings before the stop speak against what its words alone suggest. None: they do not, or they do not settle it."""
+    rows = list(drive.rows) if drive is not None and drive.controller is not None else []
+    named = [int(i) for i in re.findall(r"servo (\d+)|\[([\d, ]+)\]", stop.what) for i in re.findall(r"\d+", " ".join(i))]
+    if not servos or len(set(named)) != 1 or named[0] not in servos:
+        return None
+    i, now = named[0], servos[named[0]]
+    if re.search(r"servos not answering: \[", stop.what):
+        lost = progress.data.get("lost")
+        lost = lost if isinstance(lost, list) else []
+        if now["Torque_Enable"] == 1 and spread([r.get("asked_again") for r in rows], servos):
+            return NOISE
+        # Its torque still on: it had its supply all the time. One that started anew reads 0, and its plug is loose. A second silence on the same cable is no chance any more
+        if now["Torque_Enable"] == 1 and not any(n // 10 == i // 10 for n in lost):
+            progress.data["lost"] = [*lost, i]
+            return "Nothing at the plugs yet: it answers again and kept its torque, so an answer was lost on its way. If it, or another on the same cable, is silent once more, the plugs are next"
+        progress.data["lost"] = [n for n in lost if n // 10 != i // 10]                 # the plugs are looked at now
+        return None
+    limit, warm = now["Torque_Limit"], now["Present_Temperature"]
+    seen = [r for r in rows if i in (r.get("load") or {})]
+    if not limit or warm is None or warm >= 55 or now["Status"] or any((r.get("errors") or {}).get(i) for r in seen[-10 * config.LOOP_HZ:]):
+        return None
+    if "torque off by itself" in stop.what:
+        while seen and not seen[-1]["load"][i]:                                         # after it let go: a leg's is noticed only seconds later
+            seen.pop()
+        if seen and max(abs(r["load"][i]) for r in seen[-3 * config.LOOP_HZ:]) < 0.25 * limit:
+            return ("If the robot stands, hold it by its body. Support the arm, press the stop. Nothing blocked that servo: it was cool and hardly loaded. So push its plugs home at both ends, the Duck switched off, "
+                    "and look along its cable. For one inside the body: MAINTENANCE.md, Inside the body. If it lets go once more without a load, it gets a new one, prepared first, off the robot (MAINTENANCE.md, Changing a servo)")
+    if "behind its target" in stop.what and i in ARM_PLACE:
+        # Its load register is the drive that its P makes of its distance to the goal as sent, which is not the target: the sag's correction lies between
+        k, seen = ARM_PLACE[i], [r for r in seen[-config.LOOP_HZ // 2:] if r.get("arm_goal") is not None and r.get("present") is not None]
+        apart = min((abs(float(r["arm_goal"][k]) - float(r["present"][len(config.LEG_IDS) + k])) for r in seen), default=0.0)
+        if apart > math.radians(3.0) and max(abs(r["load"][i]) for r in seen) < 0.5 * min(limit, 1000 * settle.DUTY_PER_RAD_P * (now["P_Coefficient"] or 0) * apart):
+            return ("See that nothing touches the arm. But that servo hardly pushed, so more likely nothing held it: hold the robot by its body, support the arm and press the stop. The stop starts the servo anew. "
+                    "If it stays behind once more, it gets a new one, prepared first, off the robot (MAINTENANCE.md, Changing a servo)")
+    return None
+
+
+def computer_now(rig):
+    """The Pi as a stage stops: its warmth, whether it slowed itself down, its memory and card, and what its kernel said of the USB, the card and the I2C."""
+    def text(path):
+        try:
+            return Path(path).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return ""
+
+    def said(*command):
+        try:
+            return rig.shell(*command, timeout=5)[1]
+        except Exception as exc:                         # a help and no more
+            return f"{type(exc).__name__}"
+
+    disk, calibration = shutil.disk_usage(rig.record), Path(rig.scripts or ".") / "imu_calib_data.pkl"
+    kernel = [t for t in said("sudo", "-n", "dmesg").splitlines() if re.search(r"usb|tty|mmc|i2c|voltage|thrott|ext4", t, re.I) and not re.search("serial ?number", t, re.I)]
+    return {"throttled": said("vcgencmd", "get_throttled").strip(), "temperature": text("/sys/class/thermal/thermal_zone0/temp").strip(),
+            "clock_khz": text("/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq").strip(), "load": text("/proc/loadavg").strip(),
+            "memory": [t for t in text("/proc/meminfo").splitlines() if t.startswith(("MemTotal", "MemAvailable", "SwapFree"))],
+            "up_s": text("/proc/uptime").split(" ")[0], "card_free_mb": disk.free // 1_000_000, "system": text("/etc/os-release").split("\n")[0], "machine": platform.release(),
+            "python": sys.version.split(" ")[0], "calibration_sha256": hashlib.sha256(calibration.read_bytes()).hexdigest() if calibration.is_file() else None,
+            "kernel": kernel[-40:]}
 
 
 def heard_from_none(rig, stage):
@@ -436,34 +707,62 @@ def heard_from_none(rig, stage):
 
 
 @steady()
-def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%M:%S"), digest=None, hand_on=None):
-    """Take the steps of one stage. Returns 0 for PASS and 1 for STOP. hand_on(progress): what a pass has to write besides, before it counts."""
-    say = rig.say
+def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%M:%S"), digest=None, hand_on=None, name=None):
+    """Take the steps of one stage. Returns 0 for PASS and 1 for STOP. hand_on(progress): what a pass has to write besides, before it counts.
+    name: of some steps taken by themselves, with a record of their own (cli.cmd_gamepad)."""
+    say, called = rig.say, name or f"stage {stage}"
     progress = Progress(rig.record, digest or program_digest())
     rig.folder = rig.record / f"stage{stage}"
     rig.progress, rig.stage = progress, stage
-    sheet = Sheet(say)
+    sheet = Sheet(say, rig.clock)
     done = [] if again else [k for k in progress.steps(stage) if any(s.key == k for s in steps)]
     began = now()
     verdict, stop, begun = "STOP", None, False
+    stands, sent = False, progress.sent().get("to") == stage             # the last stop told to take this one again: its pass does not stand
     try:
         rig.folder.mkdir(parents=True, exist_ok=True)
-        if stage > 2 and progress.fell() is None and progress.floor() is not None:
+        if stage != 2 and progress.fell() is None and progress.floor() is not None:
             on_floor = progress.floor()
             try:
-                rig.yes(UPRIGHT.format(on_floor), sheet)
+                rig.yes(UPRIGHT.format(place(on_floor)), sheet)
             except Stop:
                 progress.set_fell(on_floor)
+                if stage == 1:                           # the look comes before it, and it goes on at the next run
+                    raise Stop(progress.where_it_fell(), FELL) from None
             else:
                 progress.off_floor()
+                stands = stage > 2 and not again and not sent and progress.passed(stage)       # a later stage stopped there, and nothing fell: this one's pass is as good as before
         if stage > 2 and progress.fell() is not None:
-            raise Stop(f"the robot fell in stage {progress.fell()}, and stage 2 has not been passed since", FELL)
+            raise Stop(f"{progress.where_it_fell()}, and stage 2 has not been passed since", FELL)
+        if stage > 3 and progress.data.get("unmended"):      # a repair needs the stages before
+            raise Stop(*UNMENDED)
+        if stage == 2 and "offsets" in done:                 # the PC does not know what happened to the arm since: it would go on with the zeros of before
+            progress.ask("arm")
+        stands = stands or stage > 2 and not again and not sent and progress.asks() and progress.passed(stage)
+        for key in progress.asks() if stage > 1 else ():     # in yaw and sideways a hip's moved zero, say, shows in nothing that is read later
+            if key in progress.asks() and (key not in ("horn", "lead", "cells") or stage > 2):       # an answer before it may have settled it
+                first, question = TOUCHED[key]
+                try:
+                    rig.yes(question, Sheet(say))        # an answer, and no reading of this stage
+                except Stop:
+                    progress.changed(key)
+                    if key in ("horn", "body"):          # mended or built anew: what tipped it before may stand now (stage_robot.leave_out)
+                        nothing_left_out(rig.config)
+                    done = done if first > stage else [] if again else progress.steps(stage)
+                progress.asked(key)
+                progress.save()
+        if stands and progress.passed(stage):
+            say(f"\nNothing was touched, so stage {stage}'s pass stands: nothing to measure again. To take it all the same, run the same command once more.")
+            return 0
         if stage > 1 and not progress.passed(stage - 1):
             for n in range(3, stage):
                 if str(n) in progress.data["passed"] and not progress.passed(n):
                     raise Stop(f"stage {n} passed with another version of the program or its motions", f"Run stage {n} again first")
-            raise Stop(f"stage {stage - 1} has not passed", f"Run stage {stage - 1} first")
+            first = next(n for n in range(1, stage) if not progress.passed(n))
+            raise Stop(f"stage {first} has not passed", f"Run stage {first} first")
         begun = True
+        if stage > 1:
+            say("\nLines that begin with a dot are the program talking to itself: nothing to do for them.")
         progress.withdraw(stage)
         if again:                           # broken off, it goes on in this run and not in the one before
             progress.set_steps(stage, [])
@@ -491,7 +790,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     except BusError as exc:
         stop = Stop(f"the servos: {exc}", "Check the servo leads' plugs with the power off")
     except (KeyboardInterrupt, EOFError):
-        stop = Stop(BY_HAND, "Nothing: it goes on from here")
+        stop = Stop(BY_HAND, "What the line above says, first" if stage > 1 else "Nothing needs to be done first")
     except Exception as exc:                # a fault of this program is a STOP too, never a pass
         text = traceback.format_exc()
         full = isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EROFS, errno.EDQUOT)       # or one that the system has made read-only
@@ -501,7 +800,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         with deaf():                                     # a second Ctrl-C here would leave the servos holding, and nobody told
             none = heard_from_none(rig, stage)
         if none is not None:
-            none.redo = stop.redo
+            none.redo, none.first = stop.redo, stop.what
             stop = none
     if stop is not None and stop.redo is not None:
         keys = [s.key for s in steps]
@@ -520,39 +819,69 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     except (Exception, KeyboardInterrupt) as exc:
         say(f"the recording was not saved ({exc})")
     drive, rig.held = rig.held, None
+    if stop is not None and stage > 1 and stop.what != BY_HAND:
+        with deaf():                                     # now, for the next thing that the person does is to press the stop
+            servos = servos_now(rig, stage)
+            try:
+                stop.do = by_evidence(stop, drive, servos, progress) or stop.do
+            except Exception as exc:                     # the advice for its words stands
+                say(f"   the readings before it were not looked at ({type(exc).__name__}: {exc})")
     if stop is not None and stage > 2 and (stop.what.startswith("fallen") or getattr(getattr(getattr(drive, "controller", None), "fall", None), "fallen", False)):
         stop = Stop(stop.what if "fallen" in stop.what else f"{stop.what}; and the robot fell", FELL)
         kept(say, lambda: progress.set_fell(stage))
     here = failed_at(sheet.rows) if stop is not None else None
     if begun and stop is not None:
         before = progress.stopped_at(stage, here)
+        if told := [int(n) for n in re.findall(r"tage (\d) again", stop.do)]:
+            progress.data["sent"] = {"at": stage, "to": min(told)}
         kept(say, progress.save)
-    if begun and here is not None and here == before and stop.do != FELL and "session on this repository" not in stop.do:
+    if begun and here is not None and here == before and not stop.do.startswith(FELL) and "session on this repository" not in stop.do:
         stop.do += f". It stopped at the same reading the last time. If you had done this then, {BUILDER[0].lower()}{BUILDER[1:]}"
     if stop is None and verdict != "PASS":
         stop = Stop("a step was taken back and not taken again")
-    record = {"stage": stage, "verdict": "PASS", "began": began, "ended": now(), "program": progress.digest, "readings": sheet.rows}
+    record = {"stage": stage, "verdict": "PASS", "began": began, "ended": now(), "program": progress.digest, "count": progress.data.get("saved", 0),
+              "readings": sheet.rows}
     name = f"stage{stage}_{began.replace(':', '').replace(' ', '_')}.json"
     if stop is None:                        # a pass that is not written down is none: all of it is there before the last name is given
         try:
             draft = rig.file(name + ".new", record)
             progress.set_passed(stage, record["ended"], hand_on)
             draft.replace(rig.folder / name)
-            for old in (HANDED, LAST):                   # an earlier stop's. Until then they stay: the same command may be run again before they are looked at
+            for old in (HANDED, LAST, "said.txt", "pi.json", "at_stop.json"):                   # an earlier stop's. Until then they stay: the same command may be run again before they are looked at
                 (rig.folder / old).unlink(missing_ok=True)
         except OSError as exc:
             stop = Stop(*unwritten(exc))
     if stop is not None:
-        record |= {"verdict": "STOP", "stopped_at": sheet.step, "what": stop.what, "do": stop.do}
+        record |= {"verdict": "STOP", "stopped_at": sheet.step, "what": stop.what, "do": stop.do} | ({"first": stop.first} if getattr(stop, "first", None) else {})
         kept(say, lambda: rig.file(name, record))
     if stop is None:
-        say(f"\nPASS: stage {stage}. Every reading was inside its limit.")
+        say(f"\nPASS: {called}. Every reading was inside its limit.")
         return 0
     if held or stage == 1:
         say(f"\n{AT_STOP[stage]}" + (f" {rig.leave}" if rig.leave else ""))
-    then = "" if stop.do == FELL else (" If the arm came off for it, take stages 2 and 3 first." if stage > 2 and "nside the body" in stop.do else "") + \
-        " Then run the same command again: it goes on from here."
-    say(f"\nSTOP: stage {stage}, {stop.what}\nWhat to do: {stop.do}.{then}")
+    if stop is not None and stage > 1:
+        kept(say, lambda: progress.ask(*sent_to(stop, stage)))
+    first = next((n for n in range(1, stage) if not progress.passed(n)), stage)
+    goes_on = " Then run the same command again: it goes on from here."
+    if stop.do.startswith(FELL):
+        then = ""
+    elif stage > 2 and "take stage 2 again" in stop.do:
+        then = " After a new stage 2 come stage 3 and those after it. Without one, run the same command again: it goes on from here."
+    elif not begun and re.match(r"Run stage \d", stop.do):
+        then = f" Then the stages after it, up to stage {stage}."
+    elif begun and first < stage:
+        then = f" Then take stage {first} again, and those after it."
+    elif stage > 2 and re.search("expansion board|IMU's board has come loose, and press|plug at the Pi", stop.do):
+        then = " If the Pi, its board, the IMU or a foot switch's plug was touched for it, take stage 1 before the arm goes back on, and then stages 2 and 3. If only the arm came off, stages 2 and 3." + goes_on
+    elif "stage.sh prepare" in stop.do:
+        then = " Then the stages that this command names at its end, and this one after them."
+    elif stage > 2 and "nside the body" in stop.do:
+        then = " If the arm came off for it, take stages 2 and 3 first." + goes_on
+    else:
+        then = goes_on if name is None else " Then run the same command again."
+    if begun and progress.floor() is not None and then:
+        then = " If the robot fell, look it over before anything else (MAINTENANCE.md, After any fall)." + then
+    say(f"\nSTOP: {called}, {stop.what}\nWhat to do: {stop.do}.{then}")
     if begun and stop.what != BY_HAND:         # a command that did not begin has nothing to add to what the stop before it left. Last: the person has been told by now, and it takes the Pi some seconds
         try:
             hand_in(rig, drive)

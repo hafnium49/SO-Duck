@@ -16,7 +16,7 @@ import pytest
 from soduck import config, library, policy
 from soduck import feetech as ft
 from soduck import gamepad as gp
-from soduck.controller import Controller
+from soduck.controller import ZERO_READS, Controller
 from soduck.modes import HOLD_AFTER_S, ModeMachine, Status
 from soduck.motions import Motion
 from soduck.watches import ImuWatch
@@ -229,6 +229,10 @@ def test_standing_still_is_read_from_the_legs_through_noise_and_missed_readings(
     assert not any(stands(lambda t: 0.1 * math.sin(2 * math.pi * t / 0.54)))          # a stride
     assert not any(stands(lambda t: 0.1 * math.sin(2 * math.pi * t * 10)))            # shaking
     assert not any(stands(lambda t: 0.15 * t))                                        # sinking
+    for hz in (0.5, 1.0, 2.0, 4.0):
+        assert stands(lambda t: math.radians(1.3) * math.sin(2 * math.pi * t * hz), noise=0.002).count(True) >= 25, hz      # worn gears hunt
+    for hz in (2.0, 4.0):                                                                    # and one that hunts while it gives way does not stand
+        assert not any(stands(lambda t: 0.19 * t + math.radians(0.6) * math.sin(2 * math.pi * t * hz), noise=0.002)), hz
     assert not any(stands(lambda t: 0.0, misses=1))                                   # no legs read
 
 
@@ -246,7 +250,7 @@ def test_the_policy_is_told_how_the_robot_stood_once_the_imu_is_dead(tmp_path):
             raise OSError("no answer")
         return np.r_[0.01 * np.sin(n[0] + np.arange(3)), lean]
 
-    for how, cycles in (("zero", 1), ("gone", 1), ("frozen", 6)):
+    for how, cycles in (("zero", ZERO_READS + 1), ("gone", 1), ("frozen", 6)):
         n[0], dead[0] = 0, None
         c, port, _ = controller(tmp_path, imu)
         t = 0.0
@@ -260,6 +264,8 @@ def test_the_policy_is_told_how_the_robot_stood_once_the_imu_is_dead(tmp_path):
         for _ in range(cycles):
             steps.append(c.cycle(now=t))
             t += config.LOOP_S
+        if how == "zero":                                            # never the zeros themselves, from the first on: the last reading, then the stance
+            assert all(s.imu is not None and np.allclose(s.imu[3:], lean, atol=0.05) for s in steps)
         assert steps[-1].policy and steps[-1].commands[:3] == [0.0, 0.0, 0.0]
         assert steps[-1].imu is not None and np.allclose(steps[-1].imu[:3], 0) and np.allclose(steps[-1].imu[3:], lean, atol=0.05)
 
@@ -298,16 +304,16 @@ def test_a_policy_not_cleared_in_the_simulation_is_refused(tmp_path):
         policy.load_cleared(file, contract)
     cleared(tmp_path, policy.digest(file))
     found = policy.load_cleared(file, contract)
-    assert found.x == (-0.1, 0.15) and found.fast_gait
+    assert found.x == (-0.1, 0.15) and found.fast_gait and found.gait == 1.0
     for bad in (dict(x=[-0.1, 0.3]), dict(x=None), dict(yaw=[0.2, 1.0]), dict(y=[-0.1, float("nan")]), dict(y=[-0.1]),
-                dict(fast_gait="no"), dict(carry="overhead"), dict(carry=None), dict(falls=1), dict(falls=None), dict(trials=0),
+                dict(fast_gait="no"), dict(gait=0.9), dict(gait=1.4), dict(gait=True), dict(gait="fast"), dict(gait=float("nan")), dict(carry="overhead"), dict(carry=None), dict(falls=1), dict(falls=None), dict(trials=0),
                 dict(trials=True), dict(contract_sha256=None), dict(stand={"legs": [0.6] + [0.0] * 9}), dict(stand={"legs": [0.0] * 9}),
                 dict(stand={"legs": [0.0, 0.0, 0.6] + [0.0] * 7})):          # hip yaw and hip pitch past their ranges
         cleared(tmp_path, policy.digest(file), **bad)
         with pytest.raises(policy.Refused):
             policy.load_cleared(file, contract)
-    cleared(tmp_path, policy.digest(file))
-    assert policy.load_cleared(file, contract)
+    cleared(tmp_path, policy.digest(file), gait=1.2)
+    assert policy.load_cleared(file, contract).gait == 1.2
     with pytest.raises(policy.Refused, match="another contract"):    # the same policy, run in another way
         policy.load_cleared(file, dataclasses.replace(contract, file_sha256="d" * 64))
     with pytest.raises(TypeError):                                    # which contract is never left open
@@ -564,8 +570,12 @@ def test_a_robot_carried_to_another_floor_does_not_walk_on_what_it_read_before(t
     assert c.floor is not None and c.raw is not None
     c.feet = lambda: (False, False)
     go(150)
+    assert c.machine.paused                      # in somebody's hands it does not go on
     up[0], c.feet = on_a_slope(level, 0.0, 8.0), lambda: feet
+    go(5)
+    c.inject.append(gp.Intent("pause"))
     go(after)
+    assert not c.machine.paused
     c.inject.append(STICK)
     step = c.cycle(now=t[0] * config.LOOP_S)
     assert step.commands[0] == 0.0 and any("not walking" in s for s in step.messages), step.messages
@@ -725,6 +735,7 @@ def test_a_twist_that_the_legs_read_under_the_policy_goes_out_of_the_ankles_zero
     assert done == ({} if not moved else {"left_ankle": pytest.approx(moved, abs=0.2), "right_ankle": pytest.approx(-moved, abs=0.2)})
     assert max(moves) <= math.radians(0.5) * config.LOOP_S * 1.001   # no jump under a robot that stands
     assert any("moved by" in s for s in said) == bool(moved)
+    assert c.horn_moved == (abs(twist) > 2.5 and mode == "walk")
     if moved:
         assert abs(c.soles[0] - c.soles[1]) < 0.3
         assert c.raw[0] - c.raw[1] == pytest.approx(twist, abs=0.3)      # what is judged is what the zeros said
@@ -806,7 +817,7 @@ def test_held_legs_that_give_way_after_a_pause_are_not_read_as_a_twist(tmp_path)
     c, port, _ = controller(tmp_path, imu)
     up, c.feet = gravity(c.arm, HUB[:10]), lambda: (True, True)
     said = []
-    for k in range(700):
+    for k in range(850):
         if k == 200:
             assert c.raw is not None and not c.was_held
             c.inject.append(gp.Intent("pause"))
@@ -869,11 +880,11 @@ def test_a_dead_imu_gives_the_policy_the_turning_of_the_legs(tmp_path):
         c.cycle(now=k * config.LOOP_S)
     dead[0], c.still.update = True, lambda *a: False
     turned = []
-    for k in range(20, 26):
+    for k in range(20, 26 + ZERO_READS):                             # the first few are taken for a slip of the wire
         servo = port.servos[config.LEG_IDS["left_ankle"]]
         servo.set("Present_Position", servo.get("Present_Position") + 8)                  # 0.7 deg a cycle: 0.61 rad/s
         turned.append(c.cycle(now=k * config.LOOP_S).imu)
-    assert not turned[0][:3].any() and np.linalg.norm(turned[-1][:3]) == pytest.approx(0.3 * 0.61, abs=0.02)
+    assert not turned[ZERO_READS][:3].any() and np.linalg.norm(turned[-1][:3]) == pytest.approx(0.3 * 0.61, abs=0.02)
     assert np.allclose(turned[-1][3:], (0, 0, 9.81), atol=0.1)
 
 
@@ -1001,7 +1012,7 @@ def test_the_end_of_the_steps_is_told(tmp_path):
     for then, words in ((lambda k: ["left_knee", "right_knee"] if k >= 60 else ["left_knee"], "stops now: hold it"), (lambda k: [] if k >= 60 else ["left_knee"], "answers again")):
         c, port, _ = controller(tmp_path, rocking)
         said, tell = [], c._tell
-        c._tell = lambda text: (said.append(text), tell(text))
+        c._tell = lambda text, *shake: (said.append(text), tell(text, *shake))
         seen = silence(c, port, lambda k: then(k) if k >= 5 else [], cycles=200)
         assert seen[50] == pytest.approx(0.08) and seen[-1] == 0.0
         assert sum(words in s for s in said) == 1, said
@@ -1114,3 +1125,29 @@ def test_a_robot_carried_with_held_legs_is_not_read_on_them(tmp_path):
     c.feet = lambda: (True, True)
     list(cycles_of(c, t, 250))
     assert c.was_held and c.raw is None and c.floor is None
+
+
+def test_an_empty_reading_between_the_controllers_and_the_policys_is_not_given_to_it():
+    from soduck.walk import StandInImu
+    readings = [{"gyro": np.full(3, 0.1 * k), "accelero": np.array([0.0, 0.0, g])} for k, g in enumerate((9.81, 0.0, 9.7))]
+    imu = StandInImu(types.SimpleNamespace(get_data=lambda: readings.pop(0)))
+    assert [imu.get_data()["accelero"][2] for _ in range(3)] == [9.81, 9.81, 9.7]
+    imu.instead = [0.0, 0.0, 0.0, 1.0, 0.0, 9.6]
+    assert imu.get_data()["accelero"].tolist() == [1.0, 0.0, 9.6]
+
+
+def test_what_the_imu_read_before_it_was_gone_is_not_its_reading_afterwards(tmp_path):
+    reads = [None]
+
+    def imu():
+        if reads[0] is None:
+            raise OSError("no answer")
+        return reads[0]
+
+    c, port, _ = controller(tmp_path, imu)
+    good = np.r_[0.01, 0.02, 0.03, 0.0, 0.0, 9.81]
+    seen = []
+    for k, reads[0] in enumerate((good, np.zeros(6), good + 0.001, None, np.zeros(6))):
+        c.cycle(now=k * config.LOOP_S)
+        seen.append(None if c.last_imu is None or not any(c.last_imu[3:]) else c.last_imu[5])
+    assert seen == [9.81, 9.81, pytest.approx(9.811), None, None]

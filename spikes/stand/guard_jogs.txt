@@ -1,4 +1,4 @@
-Ran on the stored motions, the model and its meshes, and the guard's data with the checksum 71709c887666bc20.
+Ran on the stored motions, the model and its meshes, and the guard's data with the checksum 87d442d5eae73206.
 The jogs of stages 2 and 3 up to the guard's limits, from the study hub. Nearest approach of the arm to the stand and the foot blocks, mm
   forward         169.9  belly plate           802 postures; refused: shoulder load ahead
   back            169.9  belly plate           695 postures; refused: support margin

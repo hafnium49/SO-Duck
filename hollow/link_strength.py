@@ -1,6 +1,6 @@
 """The forearm link and the shoulder part Rotation_Pitch_SO101 in falls and in walking: the record is LINK_STRENGTH.md, the figures link_strength.txt.
 
-    python spikes/walking/mount_loads.py <Open_Duck_Playground> <policy.onnx> --limits 0.15,0.15,0.8 --out loads.npz
+    python spikes/walking/mount_loads.py <Open_Duck_Playground> <policy.onnx> --limits 0.12,0.15,0.8 --out loads.npz
     python hollow/link_strength.py loads.npz            # about half an hour; without the file the falls alone
     python hollow/link_strength.py --part elbow_to_forearm_roll --element 0.5
 
@@ -166,6 +166,12 @@ def read_walks(path):
     if not out:
         raise ValueError(f"{path} holds no loads of the arm's joints")
     return out
+
+
+def steps_of(path):
+    """{robot: rows of a foot's step in its walks}, fewer at a quicker gait, as mount_loads.py says beside each walk."""
+    data = np.load(path)
+    return {key[6:].split(",")[0]: int(data[key][0]) for key in data.files if key.startswith("walk; ") and key.endswith("|step")}
 
 
 # --- the parts ---------------------------------------------------------------------------------------------------------
@@ -357,24 +363,25 @@ def walk_lines(found, walks):
     return lines
 
 
-def judge_walks(link, walks):
-    """{(robot, curve): (hours, its place)}."""
+def judge_walks(link, walks, step):
+    """{(robot, curve): (hours, its place)}. step: {robot: rows of a foot's step}."""
     lives = {}
     for robot, its in walks.items():
         rows = [each[:, link.body_index] for each in its]
-        read = walk.places(link.judge, rows)
-        lives.update({(robot, curve): walk.hours(rows, *read, curve) for curve in walk.CURVES})
+        of_a_step = step.get(robot, walk.STEP)
+        read = walk.places(link.judge, rows, of_a_step)
+        lives.update({(robot, curve): walk.hours(rows, *read, curve, of_a_step) for curve in walk.CURVES})
     return lives
 
 
-def study(name, h, histories, walks, first):
+def study(name, h, histories, walks, step, first):
     """All that is asked of one part on one size of cubes: (its line or None, its falls, its walks). Nothing of the solve is kept."""
     link = Link(name, h)
     line = None
     if first:
         line = (f"{name}: {link.grams:.1f} g by its cubes, turns {', '.join(f'{v:.3f}' for v in link.give)} degrees per N m about its x, y and z. "
                 "Its round ends open by 1 mm in all under {:.0f} N, at {:.2f} of its strength.".format(*link.opened()))
-    return line, judge_falls(link, histories), judge_walks(link, walks)
+    return line, judge_falls(link, histories), judge_walks(link, walks, step)
 
 
 def report(found, walks, rigid=False):
@@ -398,7 +405,8 @@ def main():
     args = ap.parse_args()
     names, sizes = args.part or list(LINKS), args.element or CUBES_MM
     histories, walks = fall_loads(0.0 if args.rigid else 1.0), read_walks(args.loads) if args.loads else {}
-    found = {(name, h): study(name, h, histories, walks, h == sizes[0]) for name in names for h in sizes}
+    step = steps_of(args.loads) if args.loads else {}
+    found = {(name, h): study(name, h, histories, walks, step, h == sizes[0]) for name in names for h in sizes}
     walk.write(args.out, report(found, walks, args.rigid))
 
 

@@ -27,7 +27,7 @@ The whole robot in one drawing: the Duck's body and legs, the three new printed 
 | 40 screws of the new parts | [`hollow/cad/parts.py`](../hollow/cad/parts.py), with each head's seat found on the printed mesh | Place, thread and length. The heads are not drawn |
 | Cells, holder, protection board, charger, switch, servo board, IMU | Upstream's CAD, in [`stock/robot.xml`](../stock/robot.xml) | **Not confirmed.** The robot was bought and differs from upstream's in places |
 | Pi with its expansion board | [WIRING.md](../WIRING.md#the-pis-place) | **Provisional.** The box is the pocket kept free for them, not the boards |
-| Speaker, regulator, foot switches, lever connectors, XT60 plug | [WIRING.md](../WIRING.md) and the [mass model](../spikes/handoff/handoff.json) | **Approximate.** Markers: the repository has no sizes, and some places are only points of the mass model |
+| Speaker, regulator, foot switches, lever connectors, XT60 plug | [WIRING.md](../WIRING.md) and the [mass model](../spikes/handoff/handoff.json) | **Approximate.** Markers: the repository has no sizes. The regulator and the speaker are drawn beside the Pi, their exact places not settled |
 | Independent stop | [WIRING.md](../WIRING.md#the-independent-stop) | **Approximate.** Its 81 × 48 mm outline, drawn closer than its 2 m lead lets it be |
 | Arm cables, the arm's lead | [cable spike](../spikes/cables/REPORT.md), [mount spike](../spikes/mount_access/REPORT.md) | The plugs and the lead's first 111 mm are computed. The rest of each path is only drawn |
 | Stand and foot blocks | [`stand.txt`](../spikes/stand/stand.txt) | The checked pieces. Tape, the cord, screws and rubber feet are left out |
@@ -36,7 +36,7 @@ The whole robot in one drawing: the Duck's body and legs, the three new printed 
 
 ## Two things the drawing showed
 
-- **The Pi's pocket is free in upstream's CAD too.** The [search that found it](../spikes/ready-to-build/pi_space.py) had no cells or boards in its model. With upstream's seven electronics parts in place, none comes nearer to the pocket than 20 mm. The robot itself decides at the conversion's step 5.
+- **The Pi's pocket is free in upstream's CAD too.** The [search that found it](../spikes/ready-to-build/pi_space.py) had no cells or boards in its model. With upstream's seven electronics parts in place, none comes nearer to the pocket than 20 mm. The robot itself decides at the conversion's step 3.
 - **The cable study has two servos in an old place.** [`cable_hops.py`](../spikes/cables/cable_hops.py) puts servos 43 and 44 where they sat before the arm was shortened. With the places of `hollow/robot.xml`, the least lengths of hops 42 → 43, 43 → 44 and 44 → 45 are 120, 150 and 70 mm, not 150, 150 and 80 mm. The 150 mm cables of the [purchase list](../WIRING.md#purchase-list) are long enough for either. The blueprint draws the plugs at the model's places, and the study's own files are unchanged.
 
 ## Building it again
@@ -49,7 +49,7 @@ python blueprint/build.py            # about half a minute
 python blueprint/build.py --check
 ```
 
-[`hollow/tests/test_blueprint.py`](../hollow/tests/test_blueprint.py) fails when a printed part, the model, a posture or a figure in the documents has moved on and the blueprint has not. It also holds the drawing to MuJoCo's own placement of every body, to the bus map and to the screw table of [BUILD.md](../hollow/BUILD.md#screws-for-the-printed-parts).
+[`hollow/tests/test_blueprint.py`](../hollow/tests/test_blueprint.py) fails when a printed part, the model, a posture or a figure in the documents has moved on and the blueprint, or the picture in the [README](../README.md) that it draws too, has not. It also holds the drawing to MuJoCo's own placement of every body, to the bus map and to the screw table of [BUILD.md](../hollow/BUILD.md#screws-for-the-printed-parts).
 
 `bp_scene.py` reads the parts and their places, `bp_sheets.py` and `bp_set.py` draw the sheets, and `template.html` is the page without its data.
 

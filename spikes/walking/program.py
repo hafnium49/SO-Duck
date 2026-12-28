@@ -45,7 +45,7 @@ import shutil
 import sys
 import tempfile
 import types
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from multiprocessing import get_context
 from pathlib import Path
 
@@ -53,6 +53,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mujoco  # noqa: E402
+import play as gears  # noqa: E402
 import sim  # noqa: E402
 from soduck import arm as armlib  # noqa: E402
 from soduck import config, settle  # noqa: E402
@@ -228,7 +229,7 @@ class Run:
         os.chdir(scripts)
         self.stored, _, self.data = library.load(motions)
         walking = self.stored["walking"]
-        self.robot = sim.Sim(playground, robot, walking.park[10:], 0.0)
+        self.robot = gears.make_sim(playground, robot, walking.park[10:], 0.0)
         self.robot.reset(walking.park[10:], 0.0, legs=walking.hub[:10])
         self.robot.d.qpos[2] -= self.lowest()
         if self.robot.mat is not None:
@@ -237,7 +238,7 @@ class Run:
         from soduck.hwi import HWI
         angles = dict(zip(config.STUDY_LEGS, walking.hub[:10])) | dict(zip(config.ARM, walking.park[10:])) | {config.JAW: 0.0}
         self.port = Servos(self.robot, HWI(bus=types.SimpleNamespace(sync_write=lambda *a: None)), angles)
-        for name, attributes in (("rustypot", dict(feetech=Hardware)), ("mini_bdx_runtime.raw_imu", dict(Imu=lambda *a, **k: Imu(self.port))),
+        for name, attributes in (("rustypot", dict(feetech=Hardware)), ("mini_bdx_runtime.raw_imu", dict(Imu=type("Imu", (Imu,), {"__init__": lambda imu, *a, **k: Imu.__init__(imu, self.port)}))),
                                  ("mini_bdx_runtime.feet_contacts", dict(FeetContacts=lambda *a, **k: types.SimpleNamespace(
                                      get=lambda: self.robot.contacts().astype(bool)))),
                                  *((f"mini_bdx_runtime.{n}", {c: Hardware}) for n, c in (
@@ -459,7 +460,7 @@ def session(run):
     yield from run.until("Park", lambda: machine.mode == "park")
     yield from run.hold(1.0)
     notes["tilt parked, deg"] = round(run.robot.tilt_deg(), 1)
-    if notes["forward"][0] < 0.2 or notes["forward again"][0] < 0.2:
+    if min(notes["forward"][0], notes["forward again"][0]) < 0.2 * run.walker.controller.limits.x[1] / 0.15:      # half of what upstream's 0.15 m/s would give
         raise Failed(f"walked too little: {notes}")
     yield from run.hold(1.3, B=1)
     if run.robot.contacts().all():                             # it stands on its feet: the program asks for a hand on it, and for B again
@@ -681,13 +682,14 @@ def limits(seen, spec):
     def up(values, step):
         return round(math.ceil(max(values) / step - 1e-9) * step, 3)
     from soduck import policy as policylib
+    cleared = policylib.load_cleared(spec[2], policylib.load(spec[2]))
     return dict(policy_sha256=hashlib.sha256(Path(spec[2]).read_bytes()).hexdigest(), contract_sha256=policylib.load(spec[2]).file_sha256,
                 model_sha256=policylib.digest(sim.MODEL),
                 tilt_deg_max=up([s["tilt_deg"] for s in seen], 1.0) + TILT_MORE_DEG,
                 look_ahead_deg_max=up([1.5 * s["look_ahead_deg"] for s in seen], 1.0),
                 arm_error_deg_max={j: up([s["arm_error_deg"][j] for s in seen], 0.5) + ARM_MORE_DEG for j in config.ARM},
                 seconds_at_limit_max=max(0.1, up([t for s in seen for t in s["at_limit_s"].values()], 0.1)),
-                delay_ms_max=DELAY_MS, stop_s_max=round(up([s["stop_s"] for s in seen], 0.1) + STOP_MORE_S, 3), commands=GATE_WALKS,
+                walked_at={k: getattr(cleared, k) for k in ("x", "y", "yaw", "gait")}, delay_ms_max=DELAY_MS, stop_s_max=round(up([s["stop_s"] for s in seen], 0.1) + STOP_MORE_S, 3), commands=GATE_WALKS,
                 source=f"spikes/walking/program.py --gate: the largest figures of {len(seen)} walks, {TILT_MORE_DEG:g} deg more for the tilt, {ARM_MORE_DEG:g} deg for the arm, {STOP_MORE_S:g} s for the stop and half as much again for the look ahead. Simulation only")
 
 
@@ -728,6 +730,8 @@ def main():
     p.add_argument("--only", default="session,settle,pause,park,link,imu")
     p.add_argument("--worst", action="store_true", help="on four robots with every fault at once (reach.py's), not the nominal one")
     p.add_argument("--twisted", action="store_true", help="on the two of them with twice the twist between the ankles")
+    p.add_argument("--play", type=float, default=0.0, help="degrees of play in every servo's gears (play.py)")
+    p.add_argument("--seed", type=int, help="of the noise in the readings, in place of each robot's own")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--out", type=Path)
     p.add_argument("--gate", type=Path)
@@ -741,6 +745,7 @@ def main():
     if args.worst or args.twisted:
         import reach as reaches
         robots = reaches.OFF if args.twisted else {n: r for n, r in reaches.ROBOTS.items() if n.startswith("all together")}
+    robots = {n: gears.loosened(r if args.seed is None else replace(r, seed=args.seed), args.play) for n, r in robots.items()}
     todo = [(f, f"{name}; {r}", (spec, robot, what)) for r, robot in robots.items() for f, name, what in scenarios(args.only.split(","))]
     out = {}
     with get_context("spawn").Pool(args.jobs, maxtasksperchild=1) as pool:      # the program's modules are patched: a process each

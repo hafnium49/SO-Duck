@@ -1,9 +1,11 @@
 """The set of drawing sheets: what each shows, where its views lie, and its dimensions, worked out from the scene."""
 
+import hashlib
+
 import numpy as np
 
 import bp_scene as bp
-from bp_sheets import APPROX, LINE, SOFT, VIEWS, Sheet, isometric, picture
+from bp_sheets import APPROX, LINE, SOFT, VIEWS, Sheet, isometric, picture, raster, rgb_png, shaded
 
 FOOT = "Nothing has been built. Every figure is from CAD and simulation, in millimetres. Coral and dashed: approximate or provisional."
 ISO = isometric()
@@ -46,6 +48,27 @@ class Posed:
     def middle(self, id):
         v = self.mesh(self.parts[id])[0]
         return (v.min(0) + v.max(0)) / 2
+
+
+def drawn_from(scene):
+    """What the README's picture hangs on, as one checksum: the model, the posture and the meshes of the printed parts."""
+    names = {bp.MODEL, "hollow/overhead.csv", "robot/soduck/data/motions.json", *(m["file"] for p in scene["items"] if bp.of_robot(p) for m in p["meshes"] if m.get("file", "").startswith(("hollow/parts/", "crosswise/")))}
+    return hashlib.sha256("".join(bp.sha(n) for n in sorted(names)).encode()).hexdigest()
+
+
+def look(scene, posture="overhead"):
+    """The whole robot in its colours, from its front right: the README's picture. Green: printed new, the shoulder part too."""
+    green = next(m["colour"] for p in scene["items"] if p["id"] == "shoulder-mount" for m in p["meshes"])
+    k = next(i for i, p in enumerate(scene["postures"]) if p["id"] == posture)
+    pose, meshes, colours = Posed(scene, None, k), [], []
+    for part in filter(bp.of_robot, scene["items"]):
+        T = pose.place(part)
+        for v, f, colour in bp.geometry(part):
+            meshes.append((np.asarray(v) @ T[:3, :3].T + T[:3, 3], np.asarray(f)))
+            colours.append(green if part["number"] == "Rotation_Pitch_SO101" else colour or (0.7, 0.7, 0.7))
+    view = isometric(-40.0, 14.0)
+    _, part, normal, depth = raster(meshes, view, 1.0, 3.4, 30.0)
+    return rgb_png(shaded(part, normal, depth, colours, 3.4)[::-1], drawn_from(scene))
 
 
 def mm(value):
@@ -108,7 +131,7 @@ def general(scene, light, draw):
     grams = sum(b["grams"] for b in scene["robot"].bodies)
     s.text(316, 114, "Robot", 5, weight=700)
     for k, (a, b) in enumerate((("Mass in the model", f"{grams / 1000:.3f} kg"), ("Actuators", "17, on one bus"), ("Legs", "10: IDs 10 to 14, 20 to 24"), ("Arm and gripper", "7: IDs 40 to 46"),
-                                ("Supply", "2 cells in series, 7.4 V"), ("New printed parts", "3 and a parking pad"))):
+                                ("Supply", "2 cells in series, 7.4 V"), ("Printed", "3 parts, 2 brackets, shoulder, pad"))):
         s.text(316, 121 + 6 * k, a, 3.6, SOFT)
         s.text(402, 121 + 6 * k, b, 3.6, anchor="end")
     s.text(316, 163, "The mass leaves out screws, cables and the moved electronics.", 3, SOFT)
@@ -233,9 +256,10 @@ def on_stand(scene, light, draw):
 def inside(scene, light, draw):
     pose = Posed(scene, light)
     s, scale = Sheet(5, "Inside the body", "Shell, legs and arm taken away; the lower mount stays. Scale 1:2 on A3", FOOT + " Boards and cells: upstream's CAD."), 0.5
-    keep = lambda p: (p["group"] == "electronics" and not p["approx"]) or p["id"] in ("trunk-top", "trunk-bottom", "shoulder-mount", "servo-10", "servo-20", "servo-40", "roll-bearing", "roll-bearing-2")  # noqa: E731
+    keep = lambda p: (p["group"] == "electronics" and not p["approx"]) or p["id"] in ("trunk-top", "trunk-bottom", "shoulder-mount", "servo-10", "servo-20", "servo-40", "roll-bearing", "roll-bearing-2",
+                                                                                      "trunk-bracket-left", "trunk-bracket-right")  # noqa: E731
     meshes = pose.meshes(keep)
-    top_keep = pose.meshes(lambda p: keep(p) and p["id"] not in ("trunk-top", "shoulder-mount", "servo-40"))
+    top_keep = pose.meshes(lambda p: keep(p) and p["id"] not in ("trunk-top", "shoulder-mount", "servo-40", "trunk-bracket-left", "trunk-bracket-right"))
     outline = np.vstack([pose.mesh(pose.parts[i])[0] for i in ("body-front", "body-back", "body-middle-bottom", "body-middle-top", "battery-pack-lid")])
     origin = pose.base[:3, 3]
     side = s.view(draw(meshes, VIEWS["side"], scale, 8), VIEWS["side"], scale, (origin, (122, 157)))
@@ -263,34 +287,34 @@ def inside(scene, light, draw):
     right = 214
     for id, y, words, colour, to in (
             ("servo-40", 60, "Shoulder yaw servo, ID 40", LINE, side), ("shoulder-mount", 72, "Neck socket mount: plug in the socket,\nsaddle on the block behind it", LINE, side),
-            (None, 88, "The arm's lead: 111 mm computed from the\nservo's plug to 38 mm over the trunk's origin", LINE, side), ("trunk-top", 108, "Trunk frame, upper", LINE, side),
-            ("regulator", 122, "5 V regulator: optional place in front,\nor in the pocket with the Pi", APPROX, side), ("connectors", 140, "Lever connectors: within 40 mm fore and aft\nof the neck socket", APPROX, side),
+            (None, 88, "The arm's lead: 111 mm computed from the\nservo's plug to 38 mm over the trunk's origin", LINE, side), ("trunk-bracket-right", 101, "Trunk brackets, one a side:\n4 screws down, 2 into the mount", LINE, side), ("trunk-top", 113, "Trunk frame, upper", LINE, side),
+            ("speaker", 122, "Beside the Pi, 5 V regulator, speaker\nand its amplifier", APPROX, side), ("connectors", 140, "Lever connectors: within 40 mm fore and aft\nof the neck socket", APPROX, side),
             ("pi", 158, "Pi and expansion board: the pocket kept free,\n32 × 67 × 12 mm, provisional", APPROX, side)):
         at = to(m(id)) if id else to(world(scene["lead"][2]))
         s.call(at, (right, y), words, colour)
     for id, y, words, colour, to in (("xt60", 62, "XT60 plug of the stop,\nover the roof", APPROX, side), ("power-switch", 82, "Power switch", LINE, side), ("board", 100, "Servo board", LINE, side),
                                      ("bno055", 118, "IMU", LINE, side), ("usb-c-charger", 134, "USB-C charger", LINE, side), ("cell", 150, "Two 18650 cells", LINE, side)):
         s.call(to(m(id)), (46, y), words, colour)
-    for id, y, words, colour in (("servo-20", 206, "Left hip yaw servo, ID 20", LINE), ("board", 216, "Servo board, over the IMU", LINE), ("servo-10", 262, "Right hip yaw servo, ID 10", LINE), ("bms", 272, "2S protection board", LINE)):
+    for id, y, words, colour in (("servo-20", 206, "Left hip yaw servo, ID 20", LINE), ("board", 216, "Servo board, over the IMU", LINE), ("pi", 232, "The Pi's pocket, the regulator and the speaker beside it", APPROX), ("connectors", 246, "Lever connectors", APPROX), ("servo-10", 262, "Right hip yaw servo, ID 10", LINE), ("bms", 272, "2S protection board", LINE)):
         s.call(top(m(id)), (right, y), words, colour)
     lo, hi = outline.min(0), outline.max(0)
     s.across(top((lo[0], lo[1], 0)), top((hi[0], lo[1], 0)), 276, mm(hi[0] - lo[0]))
     s.upright(top((lo[0], lo[1], 0)), top((lo[0], hi[1], 0)), 34, mm(hi[1] - lo[1]))
     s.text(300, 48, "What is wired to what", 5, weight=700)
-    rows = ("Cells, protection board, power switch", "  to the stop, then the lever connectors", "    to the servo board: legs 10 to 14, 20 to 24", "    to the arm, on a lead with a 5 A fuse: 40 to 46", "  to the 5 V regulator, before the stop", "    to the Pi and the speaker's amplifier",
-            "Pi to the servo board: USB", "Pi to the IMU: I2C", "Pi to the two foot switches: GPIO")
+    rows = ("Cells, protection board, power switch", "  to the stop, then the lever connectors", "    to the servo board, a 10 A fuse: legs 10 to 24", "    to the arm, on a lead with a 5 A fuse: 40 to 46", "  to the 5 V regulator, before the stop", "    to the Pi",
+            "Servo board to the arm: signal, by one leg's cable", "Pi to the servo board: USB", "Pi to the IMU: I2C", "Pi to the two foot switches: GPIO", "Pi to the speaker's amplifier: its own five wires")
     for k, words in enumerate(rows):
         s.text(300 + 3.2 * (len(words) - len(words.lstrip())) / 2, 55 + 5.2 * k, words.strip(), 3.5)
     s.text(300, 112, "The stop cuts all 17 servos and nothing else.", 3.4, SOFT)
     s.text(300, 126, "Not confirmed on the owner's Duck", 5, APPROX, weight=700)
-    for k, words in enumerate(("The places of the cells and boards are upstream's.", "The Duck was bought and differs from upstream", "in places. Whether the Pi fits its pocket is", "tried at step 5 of the conversion.")):
+    for k, words in enumerate(("The places of the cells and boards are upstream's.", "The Duck was bought and differs from upstream", "in places. Whether the Pi fits its pocket is", "tried at step 3 of the conversion.")):
         s.text(300, 133 + 5 * k, words, 3.5)
     return s
 
 
 def printed(scene, light, draw):
     pose = Posed(scene, light)
-    s, scale = Sheet(6, "The new printed parts", "Scale 1:2 on A3, the bracket 1:1. Print settings are in hollow/parts/print_project.3mf", FOOT), 0.5
+    s, scale = Sheet(6, "The new printed parts", "Scale 1:2 on A3, the bracket 1:1. Printed anew too, not drawn: Rotation_Pitch_SO101. Settings: hollow/parts/print_project.3mf, print_second.3mf", FOOT), 0.5
     for row, id in enumerate(("shoulder-mount", "forearm-roll-link", "wrist-flex-link", "trunk-bracket-left")):
         scale = 1.0 if row == 3 else 0.5
         part = pose.parts[id]

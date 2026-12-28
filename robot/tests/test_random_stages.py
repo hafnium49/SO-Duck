@@ -52,3 +52,20 @@ def test_each_rule_can_be_broken(tmp_path, quick, monkeypatch, rule, words):
         story.repair = lambda: None
     with pytest.raises(stages.Broken, match=words):
         story.run()
+
+
+@pytest.mark.parametrize("keeps", [None, 200])
+def test_a_servo_that_let_go_starts_whole_after_its_power_was_off(tmp_path, keeps):
+    """Its overload is told in the status, and that is not kept without power: else every repaired robot of these stories stops once more."""
+    servo = stages.Story(3, tmp_path, 5, "a servo lets go").port.servos[42]
+    servo.set("Torque_Enable", 1)
+    servo.let_go(keeps=keeps)
+    assert servo.get("Status") and (servo.get("Torque_Limit") == 200 if keeps else not servo.get("Torque_Enable"))
+    servo.power_cycle()
+    assert not servo.get("Status") and not servo.get("Torque_Enable") and servo.get("Torque_Limit") == servo.get("Max_Torque_Limit")
+
+
+def test_the_stop_and_what_to_do_are_the_last_lines_on_a_full_card_too():
+    """Found by seed 9113: what a stopped stage keeps for a session could not be written, and that was said below the STOP."""
+    came, story = stages.tell(9120, 4, "the card is full")
+    assert story is None, story

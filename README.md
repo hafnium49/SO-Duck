@@ -2,13 +2,13 @@
 
 An update of an Open Duck Mini V2 biped: its head comes off, and an SO-101 arm goes on the original neck socket, with six positioning axes and the gripper. The robot has 17 actuators. **Nothing has been built.** Every figure here comes from simulation, CAD or reading code.
 
-![SO-Duck in simulation, standing, with the arm raised forward at the front_mid posture](docs/soduck_front_mid.png)
+<img src="docs/so_duck.png" height="640" alt="SO-Duck from its front right: the Duck's body and legs, and on its neck socket the arm, raised forward">
 
-*The current design in MuJoCo, with the arm at the `front_mid` posture, standing under a walking policy from the owner's walking repository. Simulation only; not built.*
+*The current design, drawn by [`blueprint/build.py`](blueprint/build.py) from the model, the arm at its highest reach forward; the green parts are printed new. Nothing of it is built. The [blueprint](blueprint/README.md) has the rest.*
 
 ## Where it stands
 
-**One item is open before the build, in simulation: the walks on the newest parts.** [ROADMAP.md](ROADMAP.md) is the one roadmap, and its gates go from printing and buying to the first pickup. The [seven engineering reviews](HANDOFF.md#the-seven-offline-reviews) cover CAD, simulation and code. None of the [six physical stages](docs/STAGE_REVIEW.md) has been run.
+**Building it? Begin with [what the owner does](OWNER_TASKS.md): print, buy, convert, bring up.** Nothing is open before the build. [ROADMAP.md](ROADMAP.md) is the one roadmap, and its gates go from printing and buying to the first pickup. The [seven engineering reviews](HANDOFF.md#the-seven-offline-reviews) cover CAD, simulation and code. None of the [six physical stages](docs/STAGE_REVIEW.md) has been run.
 
 [HANDOFF.md](HANDOFF.md) says where the work stands, and [what each pull request did](docs/PULL_REQUESTS.md). [BUILD_PLAN.md](BUILD_PLAN.md) has the detail of each step from the owner's Duck and an SO-101 follower to a working robot, with the decisions they need. [BRINGUP.md](BRINGUP.md) is the checklist for first powering it, stage by stage, with one command for each. [CONVERSION.md](CONVERSION.md) says what comes off the Duck, what moves into its body and what stays, and [MAINTENANCE.md](MAINTENANCE.md) what to check and keep as spares.
 

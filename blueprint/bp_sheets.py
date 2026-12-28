@@ -103,6 +103,29 @@ def lines(part, normal, depth, px, soft=None):
     return out
 
 
+def shaded(part, normal, depth, colours, px):
+    """The picture in the parts' colours, twice as fine as it comes out: lit from above on the left, outlines dark, white where nothing is."""
+    light = 0.45 + 0.6 * np.clip(normal @ np.array([-0.35, 0.55, 0.76]), 0, 1)
+    out = np.where(part[..., None] >= 0, np.asarray(colours, float)[part] * light[..., None], 1.0)
+    edge = lines(part, normal, depth, px)
+    out[edge == 1.0] *= 0.35
+    out[(edge == 0.55) & (part >= 0)] *= 0.75
+    out = np.clip(out[:out.shape[0] // 2 * 2, :out.shape[1] // 2 * 2], 0, 1)
+    out = (out[::2, ::2] + out[1::2, ::2] + out[::2, 1::2] + out[1::2, 1::2]) / 4
+    return np.rint(255 * out).astype(np.uint8)
+
+
+def rgb_png(pixels, words):
+    """words: kept in the picture, as its text "Drawn from"."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    up = pixels.astype(np.int16)                                     # each row as its difference from the one above: a third of the size
+    rows = np.vstack([up[:1], np.diff(up, axis=0)]).astype(np.uint8).reshape(len(pixels), -1)
+    data = np.hstack([np.full((len(rows), 1), 2, np.uint8), rows]).tobytes()
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", pixels.shape[1], pixels.shape[0], 8, 2, 0, 0, 0)) + chunk(b"tEXt", b"Drawn from\0" + words.encode()) + chunk(b"IDAT", zlib.compress(data, 9)) + chunk(b"IEND", b"")
+
+
 def png(values, levels=24):
     """An indexed PNG, white over nothing, from brightness 0 to 1."""
     index = np.rint(np.clip(values, 0, 1) * (levels - 1)).astype(np.uint8)

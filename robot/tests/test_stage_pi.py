@@ -156,8 +156,8 @@ def test_stage_1_passes(tmp_path):
     last, record = rig.verdict(1)
     assert last.startswith("PASS: stage 1") and record["verdict"] == "PASS"
     found = json.loads(rig.config.read_text())
-    assert found["stage_1"] == {"frozen_s": 0.3, "walk_share": 1.0, "rim_share": pytest.approx(0.15, abs=0.02), "free_control": True}
-    assert any("not against its rim" in t for t in rig.said)                       # 15 % of the speed is a command that the policy stands still on
+    assert found["stage_1"] == {"frozen_s": 0.6, "walk_share": 1.0, "rim_share": pytest.approx(0.15, abs=0.02), "free_control": True}
+    assert any("almost to its end and not against it" in t for t in rig.said)                       # 15 % of the speed is a command that the policy stands still on
     assert found["joints_offsets"] == {} and not rig.mapping.exists()              # the usual numbering: no file of its own
     assert not any("servo" in str(k) for k in rig.sim.log)
     assert sum(t.count("press Enter") for t in rig.hands.asked) <= 6               # the rest goes on by itself
@@ -173,6 +173,41 @@ def test_a_steady_thumb_and_a_late_radio_do_not_slow_the_walk_and_a_later_one_st
     slow.duck.jitter, slow.duck.late_s = 0.0, 3.0
     assert stage.run(1, stage_pi.STEPS, slow) == 1
     stopped(slow, 1, "notices the lost gamepad")
+
+
+@pytest.mark.parametrize("still_s, frozen_s", [(0.1, 0.6), (0.4, 0.8), (0.7, None)])
+def test_a_thumb_that_holds_still_for_a_moment_is_no_lost_link(tmp_path, still_s, frozen_s):
+    """Gamepads send only what changes, so a stick held over keeps one value now and then: in a walk that must not read as a gamepad that is gone."""
+    rig = pi(tmp_path)
+    rig.duck.late_s = 1.0
+    longest = lambda *a: still_s                         # noqa: E731
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(stage_pi, "changes", longest)
+        assert stage.run(1, stage_pi.STEPS, rig) == 0, "\n".join(rig.said[-20:])
+    assert json.loads(rig.config.read_text())["stage_1"]["frozen_s"] == frozen_s
+
+
+@pytest.mark.parametrize("status, waits", [((3, 3, 3, 3), 0), ((1, 3, 3, 0), 60), ((0, 3, 1, 3), math.inf), ((3, 0, 3, 3), math.inf)])
+def test_the_imus_calibration_waits_a_minute_for_its_compass_and_for_the_rest_until_they_are_content(monkeypatch, status, waits):
+    import sys
+    import types
+    now, seen = [0.0], []
+
+    class BNO055:
+        calibration_status = status
+
+    class Imu:                                           # as upstream's: it asks until the sensor says so
+        def __init__(self, rate, calibrate, upside_down):
+            sensor = BNO055()
+            while not sensor.calibrated and now[0] < 300:
+                now[0] += 0.1
+            seen.append((sensor.calibrated, upside_down))
+    monkeypatch.setitem(sys.modules, "adafruit_bno055", types.SimpleNamespace(BNO055=BNO055))
+    monkeypatch.setitem(sys.modules, "mini_bdx_runtime", types.ModuleType("mini_bdx_runtime"))
+    monkeypatch.setitem(sys.modules, "mini_bdx_runtime.raw_imu", types.SimpleNamespace(Imu=Imu))
+    monkeypatch.setattr("time.monotonic", lambda: now[0])
+    exec(stage_pi.CALIBRATE, {})
+    assert seen == [(waits < 300, False)] and (waits > 300 or now[0] == pytest.approx(waits, abs=0.2))
 
 
 def test_a_gamepad_with_other_numbers_gets_its_own_mapping(tmp_path):
@@ -317,7 +352,7 @@ def test_the_guard_runs_beside_the_policy_for_the_whole_minute(tmp_path, monkeyp
     from types import SimpleNamespace
     from soduck.arm import FreeControl
     session = SimpleNamespace(get_inputs=lambda: [SimpleNamespace(name="obs")], run=lambda *a: None)
-    monkeypatch.setitem(sys.modules, "onnxruntime", SimpleNamespace(InferenceSession=lambda *a, **k: session))
+    monkeypatch.setitem(sys.modules, "onnxruntime", SimpleNamespace(InferenceSession=lambda *a, **k: session, SessionOptions=SimpleNamespace))
     steps, step = [], FreeControl.step
     monkeypatch.setattr(FreeControl, "step", lambda self, *a: (steps.append(1), step(self, *a))[1])
     rig = pi(tmp_path)
@@ -328,6 +363,34 @@ def test_the_guard_runs_beside_the_policy_for_the_whole_minute(tmp_path, monkeyp
     seen = end()
     assert seen["error"] is None and len(steps) >= seen["ran"] >= 20, (seen["error"], seen["ran"], len(steps))
     assert seen["telemetry"].nbytes == stage_pi.TELEMETRY_MB * 10 ** 6 and seen["telemetry"].all()      # written, so that the Pi has to find it
+
+
+@pytest.mark.parametrize("at", range(7))
+def test_one_wild_reading_does_not_decide_which_way_is_down(tmp_path, at):
+    """Upstream's Imu gives its last reading again until there is a new one, 20 ms later: ten calls in a row are one reading."""
+    rig = pi(tmp_path)
+
+    def imu():
+        v = rig.duck.imu()
+        if round(rig.now / config.LOOP_S) % 7 == at:                             # a knock on the body, one cycle long
+            v[3:] = 0.0, 9.0, 9.8
+        return v
+    rig.devices["imu"] = imu
+    assert stage.run(1, only("frame"), rig) == 0, rig.verdict(1)
+
+
+def test_a_lift_that_wobbles_the_other_way_is_not_the_turn(tmp_path):
+    rig = pi(tmp_path)
+    since = []
+
+    def imu():
+        v = rig.duck.imu()
+        if rig.duck.turn:
+            since.append(rig.now)
+            v[2] = -1.2 if rig.now < since[0] + 0.25 else v[2]                    # 17 degrees to the right as it leaves its stand
+        return v
+    rig.devices["imu"] = imu
+    assert stage.run(1, only("frame"), rig) == 0, rig.verdict(1)
 
 
 def test_an_imu_that_only_repeats_its_last_reading_is_missed(tmp_path):
@@ -380,7 +443,7 @@ def test_the_load_is_the_robots_own(tmp_path, monkeypatch, on):
     import time
     from types import SimpleNamespace
     session = SimpleNamespace(get_inputs=lambda: [SimpleNamespace(name="obs")], run=lambda *a: None)
-    monkeypatch.setitem(sys.modules, "onnxruntime", SimpleNamespace(InferenceSession=lambda *a, **k: session))
+    monkeypatch.setitem(sys.modules, "onnxruntime", SimpleNamespace(InferenceSession=lambda *a, **k: session, SessionOptions=SimpleNamespace))
     steps = []
     monkeypatch.setattr(stage_pi, "guard_steps", lambda: iter(lambda: steps.append(1), 0))
     rig = pi(tmp_path)
@@ -415,7 +478,7 @@ def test_an_imu_without_a_calibration_makes_its_own_or_stops(tmp_path, works):
     shell = rig.shell
 
     def calibrates(*command, **kw):
-        if "calibrate_imu.py" not in command:
+        if stage_pi.CALIBRATE not in command:
             return shell(*command, **kw)
         if works:
             made.write_bytes(b"x")
@@ -424,6 +487,177 @@ def test_an_imu_without_a_calibration_makes_its_own_or_stops(tmp_path, works):
     assert stage.run(1, stage_pi.STEPS, rig) == (0 if works else 1), "\n".join(rig.said[-20:])
     if not works:
         stopped(rig, 1, "the IMU calibrated itself", "3 0 1", "figure of eight")
+
+
+@pytest.mark.parametrize("answer", ["y", "n"])
+def test_another_imu_does_not_keep_the_calibration_of_the_old_one(tmp_path, answer):
+    """The file of the old board was written into the new one's chip, and "its calibration is wrong" had no way out."""
+    rig = pi(tmp_path)
+    assert stage.run(1, stage_pi.STEPS, rig) == 0 and not any("board still the one" in t for t in rig.hands.asked)
+    made, works = Path(rig.scripts) / "imu_calib_data.pkl", []
+
+    def again():
+        """The program is put on the Duck anew each time, with the seller's file."""
+        rig = pi(tmp_path)
+        shell = rig.shell
+
+        def calibrates(*command, **kw):
+            if stage_pi.CALIBRATE not in command:
+                return shell(*command, **kw)
+            if works:
+                made.write_bytes(b"new")
+            return 0, "Calibration status: 3 0 1"
+        rig.shell, rig.hands.answers["board still the one"] = calibrates, answer
+        return stage.run(1, stage_pi.STEPS, rig), sum("board still the one" in t for t in rig.hands.asked), rig
+    code, asked, rig = again()
+    assert (code, asked) == ((0, 1) if answer == "y" else (1, 1)), rig.said[-3:]
+    if answer == "n":
+        works.append(1)
+        code, asked, rig = again()
+        assert (code, asked) == (0, 0) and made.read_bytes() == b"new", rig.said[-3:]
+    assert not (rig.folder / "another_imu").exists()
+
+
+def test_after_a_new_card_the_imu_is_asked_for_too(tmp_path):
+    """The card's copy is from before the first stage 1, with the seller's calibration of the first board."""
+    (tmp_path / "so_duck_sitting").mkdir()
+    (tmp_path / "so_duck_sitting" / "stages_from_pc.json").write_text(json.dumps({"passed": {"1": {"at": "x"}}}))
+    rig = pi(tmp_path)
+    rig.record = tmp_path / "so_duck_record"
+    assert stage.run(1, only("imu"), rig) == 0 and sum("still the one that this Duck came with, never replaced since" in t for t in rig.hands.asked) == 1
+
+
+HEADSET, ONE_PAD = (":".join(["AA"] * 5 + [last]) for last in ("01", "02"))          # written so, for no hardware address stands in this repository
+
+
+def another_pad(rig):
+    from soduck import cli
+    said = rig.say
+    return cli.cmd_gamepad(cli.parser().parse_args(["gamepad"]), said, rig)
+
+
+def bluetooth(rig, finds=True, pairs=True):
+    """A made-up bluetoothctl: a headset that is known, and a gamepad that is not."""
+    asked, shell = [], rig.shell
+
+    def answers(*command, **kw):
+        if command[0] != "bluetoothctl":
+            return shell(*command, **kw)
+        asked.append(command[1:])
+        there = ONE_PAD if finds else None
+        if command[1] == "devices":
+            return 0, f"Device {HEADSET} Headset" + (f"\nDevice {there} Controller" if there else "")
+        joined = pairs and ("connect", there) in asked
+        return 0, "Icon: audio-headset\nPaired: no" if command[-1].endswith("01") else f"Icon: input-gaming\nPaired: {'yes' if joined else 'no'}\nConnected: {'yes' if joined else 'no'}"
+    rig.shell = answers
+    return asked
+
+
+def test_another_gamepad_is_learned_and_no_stage_comes_again(tmp_path):
+    """It cost stage 1 with the arm off, and every stage after it."""
+    rig = pi(tmp_path)
+    record, own = rig.record, rig.config
+    rig.hands.answers["Has the new one worked"] = "n"
+    asked = bluetooth(rig)
+    assert another_pad(rig) == 0 and "bash robot/stage.sh 1" in rig.said[-1] and ("pair", ONE_PAD) in asked       # only made known: stage 1 learns it
+    assert stage.learned_pad(record) is None and not (record / "stages.json").exists()
+    rig = pi(tmp_path)
+    assert stage.run(1, stage_pi.STEPS, rig) == 0
+    kept = stage.Progress(record, stage.program_digest())
+    for n in range(2, 7):
+        kept.set_passed(n, "a day")
+    free = json.loads(own.read_text())["stage_1"]["free_control"]
+    before, mapping = (record / "stages.json").read_bytes(), rig.mapping
+
+    rig = pi(tmp_path)                                           # broken off: the one of before counts
+    rig.duck.act["Press X"] = lambda d: d.press("Y")
+    rig.duck.act["Press Y"] = lambda d: d.press("X")
+    rig.duck.act["Put the batteries back"] = lambda d: None
+    assert another_pad(rig) == 1 and not mapping.exists() and "the gamepad of before counts" in rig.said[-1]
+
+    rig = pi(tmp_path)
+    rig.duck.act["Press X"] = lambda d: d.press("Y")
+    rig.duck.act["Press Y"] = lambda d: d.press("X")
+    rig.devices["pad"].name = "Another Pad"
+    rig.hands.answers["Has the new one worked"] = "n"
+    asked = bluetooth(rig)
+    assert another_pad(rig) == 0, rig.said[-5:]
+    assert stage.learned_pad(record) == "Another Pad" and gp.Device.load_map(mapping)["buttons"]["X"] == gp.DEFAULT_MAP["buttons"]["Y"]
+    assert (record / "stages.json").read_bytes() == before and json.loads(own.read_text())["stage_1"]["free_control"] == free
+    assert [a[0] for a in asked if a[-1].endswith("02") and a[0] != "info"] == ["pair", "trust", "connect"]
+
+
+def test_a_new_gamepads_controls_half_written_leave_no_gamepad_and_say_so(tmp_path, monkeypatch):
+    from soduck import armprep
+    rig = pi(tmp_path)
+    assert stage.run(1, stage_pi.STEPS, rig) == 0
+    record, real = rig.record, armprep.merge_config
+
+    def full(path, **keys):
+        if Path(path).parent.name != "gamepad":
+            raise OSError(28, "No space left on device")
+        return real(path, **keys)
+    monkeypatch.setattr(armprep, "merge_config", full)
+    rig = pi(tmp_path)
+    assert another_pad(rig) == 1 and "listens to no gamepad" in rig.said[-1] and "none" in stage.learned_pad(record)
+    monkeypatch.undo()
+    rig = pi(tmp_path)
+    assert another_pad(rig) == 0 and stage.learned_pad(record) != "none: another one was being learned"
+
+
+@pytest.mark.parametrize("case", ["connects late", "its key is gone", "the old one lies there"])
+def test_a_gamepad_that_was_paired_before_joins_too(tmp_path, case):
+    """Paired and not joined, it was passed over at every later try."""
+    rig = pi(tmp_path)
+    pad, state, asked = ONE_PAD, {"paired": case != "connects late", "joined": False, "tries": 0}, []
+
+    def shell(*command, **kw):
+        what = command[1]
+        asked.append(what)
+        if what == "--timeout":
+            return 0, "Discovery started" + ("" if case == "the old one lies there" else f"\n[CHG] Device {pad} RSSI: -50")
+        if what == "devices":
+            return 0, f"Device {pad} Controller"
+        if what == "info":
+            return 0, f"Icon: input-gaming\nPaired: {'yes' if state['paired'] else 'no'}\nConnected: {'yes' if state['joined'] else 'no'}"
+        if what == "pair":
+            state["paired"], state["fresh"] = True, True
+        if what == "remove":
+            state["paired"] = False
+        if what == "connect":
+            state["tries"] += 1
+            state["joined"] = state["tries"] >= 3 if case == "connects late" else state.get("fresh", False)
+        return 0, ""
+    rig.shell, rig.hands.answers["Has the new one worked"] = shell, "n"
+    if case == "the old one lies there":
+        with pytest.raises(stage.Stop, match="no new gamepad was heard"):
+            stage_pi.pad_known(rig, stage.Sheet(rig.say))
+        assert not {"pair", "remove", "connect"} & set(asked)
+    else:
+        stage_pi.pad_known(rig, stage.Sheet(rig.say))
+        assert state["joined"] and ("remove" in asked) == (case == "its key is gone")
+
+
+@pytest.mark.parametrize("paired, joined, words", [("yes", "yes", "a gamepad that the Duck knows is on"), ("no", "yes", "did not join")])
+def test_neither_the_gamepad_of_before_nor_a_link_alone_counts_as_joined(tmp_path, paired, joined, words):
+    """The old one left on passed for the new one; and a link is there for a moment too where the pairing was refused."""
+    rig = pi(tmp_path)
+    asked = []
+    rig.shell = lambda *command, **kw: (asked.append(command[1]), (0, f"Device {ONE_PAD} Controller" if command[1] == "devices" else f"Icon: input-gaming\nPaired: {paired}\nConnected: {joined}"))[1]
+    rig.hands.answers["Has the new one worked"] = "n"
+    with pytest.raises(stage.Stop, match=words):
+        stage_pi.pad_known(rig, stage.Sheet(rig.say))
+    assert ("pair" in asked) == (paired == "no")
+
+
+@pytest.mark.parametrize("finds, pairs, words", [(False, True, "no new gamepad was heard"), (True, False, "did not join")])
+def test_a_gamepad_that_does_not_join_is_a_stop_that_names_the_other_ways(tmp_path, finds, pairs, words):
+    rig = pi(tmp_path)
+    assert stage.run(1, stage_pi.STEPS, rig) == 0
+    rig = pi(tmp_path)
+    rig.hands.answers["Has the new one worked"] = "n"
+    bluetooth(rig, finds, pairs)
+    assert another_pad(rig) == 1 and any(words in t and "a cable or its own USB receiver" in t for t in rig.said), rig.said[-3:]
 
 
 def only(*keys):
@@ -480,3 +714,21 @@ def test_the_real_program_takes_the_level_that_stage_3_kept():
     walker = types.SimpleNamespace(hwi=HWI(bus=Bus(duck(list(config.ALL_IDS.values())))), imu=None, feet_contacts=None,
                                    duck_config=types.SimpleNamespace(json_config={"stage_3_up": [0.05, 0.0, 0.999]}))
     assert walk.build_controller(walker, no_pad=True, terminal=types.SimpleNamespace()).level == [0.05, 0.0, 0.999]
+
+
+@pytest.mark.parametrize("every, told", [(4, True), (0, False)])
+def test_an_imu_that_the_pi_misreads_is_noted_and_stops_nothing(tmp_path, every, told):
+    """One builder's was misread a quarter of the time, and medians hide it. The Duck walks as it is, so it is a line for a session."""
+    rig = pi(tmp_path)
+    n, real = [0], rig.duck.imu
+
+    def imu():
+        v = real()
+        n[0] += 1
+        if every and n[0] % every == 0:
+            v[3] += 1.28
+        return v
+    rig.devices["imu"] = imu
+    assert stage.run(1, only("frame"), rig) == 0, rig.verdict(1)
+    line = next(t for t in rig.said if "readings that jump" in t)
+    assert ("dtoverlay=i2c-gpio" in line) == told and (told or "0 % of 250" in line)
