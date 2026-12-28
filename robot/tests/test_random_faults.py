@@ -5,6 +5,7 @@ import pytest
 
 from soduck import config, controller
 from soduck.modes import ModeMachine
+from soduck.motions import Player
 
 import random_faults
 from random_faults import Broken, Modes, Story, Walks, try_seed
@@ -34,6 +35,22 @@ def test_a_press_without_a_word_is_found(monkeypatch):
     monkeypatch.setattr(ModeMachine, "_answer", lambda *a: None)
     broke = [lines[0] for seed in range(8) for end, lines in [try_seed(seed, kind=Modes)] if end is None]
     assert any("no word, and nothing moved" in line for line in broke), broke
+
+
+SEEDS = (902008, 903044, 903079, 903088, 903098)          # each found the arm that no stop held
+
+
+@pytest.mark.parametrize("held", [True, False])
+def test_an_arm_that_goes_on_after_a_stop_is_found(monkeypatch, held):
+    def hold(player):                                    # as it was: resumed in the same cycle, the arm sped up under it
+        if player.motion is not None and not player.paused:
+            player.paused = True
+            if player.rate > 0.0:
+                player.slope = -player.rate / player._ramp_s()
+    if not held:
+        monkeypatch.setattr(Player, "hold", hold)
+    broke = [lines[0] for seed in SEEDS for end, lines in [try_seed(seed, kind=Modes)] if end is None]
+    assert (not broke) == held and (held or any("moves" in line for line in broke)), broke
 
 
 def test_a_loose_plug_without_a_word_is_found(monkeypatch):
