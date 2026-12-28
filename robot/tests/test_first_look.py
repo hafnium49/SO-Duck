@@ -26,7 +26,7 @@ def pi(tmp_path, monkeypatch):
         (scripts / name).write_text("x")
     (scripts.parent / "imu_calib_data.pkl").write_text("x")
     (home / "duck_config.json").write_text(json.dumps({"imu_upside_down": True, "joints_offsets": dict.fromkeys(LEGS, 0.0)}))
-    pi = SimpleNamespace(root=root, home=home, scripts=scripts, answers={"python": (0, "3.11"), "systemctl": (0, "systemd 252"), "sudo": (0, "")}, free=20_000_000_000, machine="aarch64")
+    pi = SimpleNamespace(root=root, home=home, scripts=scripts, answers={"python": (0, "3.11"), "systemctl": (0, "systemd 252"), "timeout": (0, "")}, free=20_000_000_000, machine="aarch64")
     monkeypatch.setattr(first_look, "ROOT", f"{root}/")
     monkeypatch.setattr(first_look, "HOME", str(home))
     monkeypatch.setattr(first_look, "RUNTIME", str(scripts.parent))
@@ -59,13 +59,13 @@ def test_the_duck_on_record_is_as_the_plan_expects(pi, capsys):
 def test_each_difference_is_said(pi, monkeypatch, capsys, change, words):
     monkeypatch.setattr(first_look.os, "access", first_look.os.access)               # put back after the last case
     change(pi)
-    assert first_look.look() == 1
+    assert first_look.look() == 3                                                    # 1 is a crash of its own
     said = [line for line in capsys.readouterr().out.splitlines() if line.startswith("- ")]
     assert len(said) == 1 and words in said[0], said
 
 
 def test_a_password_for_sudo_is_a_fact_and_no_difference(pi, capsys):
-    pi.answers["sudo"] = (1, "")
+    pi.answers["timeout"] = (1, "")
     assert first_look.look() == 0 and "by hand" in capsys.readouterr().out
 
 

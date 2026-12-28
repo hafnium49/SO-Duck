@@ -347,7 +347,8 @@ own, kept = os.path.expanduser("~/so_duck_record/stages.json"), os.path.expandus
 try:
     json.load(open(own))["steps"]
 except (OSError, ValueError, KeyError, TypeError):              # none, or damaged
-    json.dump({"steps": {}, "passed": {}, "saved": json.load(open(kept)).get("saved", 0)}, open(own, "w"))
+    was = json.load(open(kept))
+    json.dump({"steps": {}, "passed": {}, "saved": was.get("saved", 0), **({"unmended": True} if was.get("unmended") else {})}, open(own, "w"))
 PY
 EOF
 }
@@ -463,10 +464,12 @@ for_a_session() {  # the folder of the stage's results on this PC: names the one
 
 first_look() {  # before the program of this repository is on the Duck: whether its computer is what stage 1 takes for granted, while its head is still on
     local said code=0
-    said=$(ssh "${opts[@]}" "$target" '[[ ! -e ~/so_duck/robot ]] || exit 5; timeout 40 python3 -' < "$here/first_look.py" 2> /dev/null) || code=$?
+    said=$(ssh "${opts[@]}" "$target" '[[ ! -e ~/so_duck/robot ]] || exit 5; timeout -k 5 40 python3 -' < "$here/first_look.py" 2> /dev/null) || code=$?
     case $code in
         0) printf "The Duck's computer, as the plan expects it:\n%s\n" "$said" ;;
-        1) printf "The Duck's computer differs from what the plan expects:\n%s\n   It goes off all the same. Before the Duck is taken apart, start a session on this repository and show it these lines.\n" "$said" ;;
+        3) printf "The Duck's computer differs from what the plan expects:\n%s\n   It goes off all the same. Before the Duck is taken apart, start a session on this repository and show it these lines.\n" "$said" ;;
+        5) ;;                                            # it was looked at before, and has this program since
+        *) echo "The Duck's computer could not be looked at ($code). It goes off all the same. Before the Duck is taken apart, switch it on and run this once more; if it says so again, start a session on this repository." ;;
     esac
 }
 switch_off() {
@@ -552,7 +555,7 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
         stop "the walking program is not on the Duck, or the Duck does not answer" "The stages come first, from bash robot/stage.sh 1 on (BRINGUP.md). If they have passed, see that the Duck is on, and run it again."
     arm_to_duck
     why=$(remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import handover; print(handover.not_brought_up() or str())"') || why=""
-    [[ -z $why ]] || stop "not walking: $why" "The stop stays pressed. Take the stages that it names, then run it again."          # before anything more is done by hand; the program itself looks too
+    [[ -z $why ]] || stop "not walking: $why" "The stop stays pressed. Do what it says, then run it again."          # before anything more is done by hand; the program itself looks too
     end_what_runs
     walk_record "the walk before"
     hours_kept

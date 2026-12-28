@@ -324,7 +324,7 @@ def idle_volts(rig, sheet):
     arm = statistics.median(idle[i] for i in config.ARM_IDS.values())
     worst = max(idle, key=lambda i: abs(idle[i] - arm))
     sheet.reading(f"the servos' voltage readings agree within (the furthest is {worst})", round(abs(idle[worst] - arm), 2), "V", high=IDLE_V,
-                  do=f"The Duck switched off, press home the plugs of servo {worst} and of the one before it. If it reads the same again, " + BUILDER.replace("Keep the record. Start", "keep the record, start", 1))
+                  do=f"The Duck switched off, press home the plugs of servo {worst} and of the one before it (MAINTENANCE.md, Inside the body, for one inside it). If it reads the same again, " + BUILDER.replace("Keep the record. Start", "keep the record, start", 1))
     sheet.reading("the battery", arm, "V", low=7.0, high=8.6, do="Charge the battery")
     return idle
 
@@ -1427,7 +1427,7 @@ def judge_walk(rig, sheet, rows, what):
         legs, arm = ([lost[i] for i in some.values() if i in lost] for some in (config.LEG_IDS, config.ARM_IDS))
         # the arm's lead leaves the supply before the board's two tails: what the legs lose beyond the arm, they lose in their own feed. The hanging legs of stage 3 draw nothing
         sheet.reading(f"{what}: the legs' servos read lower than the arm's by", statistics.mean(legs) - statistics.mean(arm) if legs and arm else math.nan, "V", high=LEGS_FEED_V,
-                      do="With the battery disconnected, see to the two wires at the servo board, their joints, screws and the 10 A fuse, and press the plugs of both legs' cables home (WIRING.md)")
+                      do="With the battery disconnected, see to the two wires at the servo board, their joints, screws and the 10 A fuse, and press the plugs of both legs' cables home (WIRING.md; MAINTENANCE.md, Inside the body)")
         twins = {i: lost[i] - lost[i + 10 if i < 20 else i - 10] for i in config.LEG_IDS.values() if i in lost and (i + 10 if i < 20 else i - 10) in lost}
         # a weak plug takes as much from every servo behind it, and the steps of 0.1 V decide which reads the lowest: the first of them is next to it
         low = min((i for i in twins if twins[i] >= max(twins.values()) - 0.3), default=None)
