@@ -226,3 +226,95 @@ def test_a_hot_servo_is_taken_home_though_another_misses_an_answer_now_and_then(
         if s.run.c.machine.mode == "park":
             break
     assert s.run.c.machine.mode == "park"
+
+
+# ------------------------------------------------------------------ and what the next reader found
+LEFT = [config.LEG_IDS[n] for n in config.LEGS_LEFT]
+FORWARD = {"left_y": 0.8, "left_x": 0.0, "right_x": 0.0, "right_y": 0.0}
+
+
+def walking():
+    s = Walks(1)
+    s.watch.look = lambda: None
+    s.press("A", 0.2)
+    s.go(2.5)
+    s.run.c.pad.axes = dict(FORWARD)
+    s.go(1.5)
+    assert s.run.step.policy and any(s.run.step.commands[:3])
+    return s
+
+
+@pytest.mark.parametrize("turn", [0.02, 0.04, 0.06])
+def test_a_fall_is_seen_as_soon_on_a_late_computer(turn):
+    """Every turn counted as 20 ms, however long it took: at 60 ms a fall at 200 degrees a second was seen at 84 degrees."""
+    s = walking()
+    r, c, over, turns = s.run, s.run.c, [0.0, 0.0], [0]
+
+    def imu():
+        turns[0] += 1
+        return np.array([0, -over[1], 0, 9.81 * math.sin(over[0]), 0, 9.81 * math.cos(over[0])]) + 1e-3 * np.sin(turns[0] + np.arange(6))
+    c.imu = imu
+
+    def cycle():
+        r.step = c.cycle(now=r.t)
+        for _ in range(round(turn / config.LOOP_S)):
+            r.port.step(config.LOOP_S)
+        r.t += turn
+    for _ in range(8):
+        cycle()
+    over[1] = math.radians(200)
+    while c.machine.mode != "fallen" and over[0] < 2.0:
+        over[0] += over[1] * turn
+        cycle()
+    assert c.machine.mode == "fallen" and math.degrees(over[0]) < 36 + 200 * turn
+
+
+@pytest.mark.parametrize("lights", [False, True])
+@pytest.mark.parametrize("walks", [False, True])
+def test_a_leg_whose_plug_was_out_for_a_moment_stays_limp_and_is_told_at_once(monkeypatch, walks, lights):
+    """A goal switched it on, and it went back to its place at full speed. If not, the program learned of it up to ten seconds later, and reached out over it."""
+    monkeypatch.setattr(simbus, "GOAL", "on" if lights else "")
+    s = walking() if walks else Story(1)
+    s.watch.look = lambda: None
+    s.go(0.5)
+    servos, n = s.run.port.servos, len(s.run.said)
+    for i in LEFT:
+        servos[i].power_cycle()
+        servos[i].mute = True
+    s.go(0.6)
+    servos[LEFT[-1]].true_position -= 15 * STEPS
+    for i in LEFT:
+        servos[i].mute = False
+    was = {i: servos[i].true_position for i in LEFT}
+    s.go(0.3)                                            # one that is silent is asked in every fifth turn only
+    s.run.c.lines.append("go " + s.run.c.machine.targets[0])
+    arm = s.run.joints()[10:]
+    s.go(3.0)
+    assert set(LEFT) <= s.run.c.let_go and told(s, n, "torque off by itself. Take hold")
+    assert max(abs(servos[i].true_position - was[i]) for i in LEFT) < 1 and not any(servos[i].get("Torque_Enable") for i in LEFT)
+    assert np.degrees(np.abs(s.run.joints()[10:] - arm)).max() < 2.0
+    assert not walks or not any(s.run.step.commands[:3])
+
+
+def test_a_leg_that_missed_a_few_answers_goes_on_with_its_gains():
+    s = Story(1)
+    s.watch.look = lambda: None
+    s.go(2.0)
+    servo = s.run.port.servos[LEFT[3]]
+    servo.mute = True
+    s.go(0.2)
+    servo.mute = False
+    servo.set("D_Coefficient", 32)
+    s.go(0.3)
+    assert not s.run.c.let_go and not s.run.c.hwi.no_goals and servo.get("D_Coefficient") == 0
+
+
+@pytest.mark.parametrize("walks", [False, True])
+def test_a_robot_that_goes_over_with_both_switches_open_is_told_at_rest_too(walks):
+    s = Walks(1) if walks else Story(1)
+    s.watch.look = lambda: None
+    s.feet = (False, False)
+    s.go(2.0)
+    s.tilt, n = 90.0, len(s.run.said)
+    s.go(3.0)
+    assert len(told(s, n, "the robot lies on its side: press the stop")) == 1

@@ -612,7 +612,7 @@ class WalkWatch(Watch):
         super().look()
         run, c = self.run, self.run.c
         m, step = c.machine, run.step
-        goals = np.degrees([math.nan if config.LEG_IDS[n] in self.excused else c.hwi.goals.get(n, math.nan) for n in config.STUDY_LEGS])
+        goals = np.degrees([math.nan if config.LEG_IDS[n] in self.excused | c.hwi.no_goals else c.hwi.goals.get(n, math.nan) for n in config.STUDY_LEGS])
         if getattr(self, "goals", None) is not None and np.nanmax(np.abs(goals - self.goals), initial=0.0) > 7.0 and m.mode != "park":
             raise Broken(f"a leg's goal jumped {np.nanmax(np.abs(goals - self.goals)):.1f} deg in one cycle")
         self.goals = goals
@@ -675,24 +675,26 @@ class Walks(Story):
 
 class LoosePlug:
     """And once in each story a plug of a servo chain has no contact: every servo behind it is silent and without power, and comes back
-    limp, with the settings that it keeps. The arm falls without its torque; and in every other story a goal alone switches a servo on."""
+    limp, with the settings that it keeps. Without its torque the arm falls, and a leg gives way by up to 15 degrees; and in every other story a goal alone switches a servo on."""
     CHAINS = ([config.LEG_IDS[n] for n in config.LEGS_LEFT], [config.LEG_IDS[n] for n in config.LEGS_RIGHT], [*ARM_IDS, JAW])
     out = None
 
     def __init__(self, seed, *more):
         super().__init__(seed, *more)
         self.lights = ["on"] if seed % 2 else []
-        for i in ARM_IDS:
-            self.falls(self.run.port.servos[i])
+        for i in ARM_IDS + LEG_IDS:
+            self.falls(self.run.port.servos[i], math.inf if i in ARM_IDS else 15.0)
 
     @staticmethod
-    def falls(servo):
-        step = servo.step
+    def falls(servo, most_deg):
+        step, gone = servo.step, [0.0]
 
         def stepped(dt):
             step(dt)
-            load = servo.external_nm(servo)
-            if not servo.get("Torque_Enable") and abs(load) > 0.15:
+            load = servo.external_nm(servo) if math.isinf(most_deg) else 1.0
+            gone[0] = 0.0 if servo.get("Torque_Enable") else gone[0]
+            if not servo.get("Torque_Enable") and abs(load) > 0.15 and gone[0] < most_deg:
+                gone[0] += 60.0 * dt
                 servo.true_position += math.copysign(60.0 * dt * 4096 / 360, load)
                 servo.set("Present_Position", round(servo.true_position) % 4096)
         servo.step = stepped
@@ -714,7 +716,6 @@ class LoosePlug:
         self.note(f"the plug before servo {behind[0]} is out {'for good' if seconds is None else f'for {seconds} s'}")
         self.was_held = True                             # a hand may be asked for at the end
         self.watch.limp.update(behind)
-        self.watch.excused.update(set(behind) - set(ARM_IDS))
         for i in behind:
             servos[i].power_cycle()
             servos[i].mute = True
