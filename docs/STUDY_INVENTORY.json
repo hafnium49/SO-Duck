@@ -792,8 +792,8 @@
     },
     {
       "path": "docs/PULL_REQUESTS.md",
-      "bytes": 18708,
-      "sha256": "d9412109b2b1c6860aae9d4b7788ec8bab7e1325d0124167d446ce6f95dd94f5"
+      "bytes": 18785,
+      "sha256": "6665697bffea0a0435436f1cb54fb2b9a7fecf2049eaeb639d50e3d4f7826886"
     },
     {
       "path": "docs/Progress_Report_2026-12-23.md",
@@ -1782,8 +1782,8 @@
     },
     {
       "path": "robot/README.md",
-      "bytes": 43217,
-      "sha256": "be007d604c2c540fa63bf7b069a57d8c285f519fc7a764c61cff95b1fcd1d481"
+      "bytes": 43208,
+      "sha256": "8825172adf385696dd934a08f8ef117d23c220f40ebfc3b29c29f4b8154686b2"
     },
     {
       "path": "robot/duck_ssh.sh",
@@ -1872,8 +1872,8 @@
     },
     {
       "path": "robot/soduck/controller.py",
-      "bytes": 96295,
-      "sha256": "c0b642753890b7ac16dc55bbd14a0d223ffb50d59b955a99f454e0aa91e84b21"
+      "bytes": 96889,
+      "sha256": "5c562862c3be76bf9ecb5fb53dd87137ca3c86f70a897deaa2e6f0e1e60134a2"
     },
     {
       "path": "robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json",
@@ -2242,8 +2242,8 @@
     },
     {
       "path": "robot/tests/test_rules_with_exceptions.py",
-      "bytes": 20210,
-      "sha256": "c1e29c752ebed2c8b7adc7210e6fba67ca899af910d5ec614045f97e6abd8037"
+      "bytes": 22317,
+      "sha256": "a9ff1731bc0974f213deb3f0e615da7cc4718ec9f6d9fb87169f58e9623917c4"
     },
     {
       "path": "robot/tests/test_same_command_again.py",
@@ -3801,5 +3801,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124547108
+  "total_bytes": 124549877
 }
