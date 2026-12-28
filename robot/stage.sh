@@ -624,7 +624,7 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
         code=0
         on_pi robot -m soduck asked || code=$?
         asks_kept                                        # an answer can take passes back, and stage 2 goes by this PC's copy
-        ((code == 0)) || stop "what was changed is still to be answered"
+        ((code == 0)) || stop "what was changed is still to be answered" "The stop stays pressed. Run the same command again, type y or n to each question, then press Enter."
         why=$(remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import handover; print(handover.not_brought_up() or str())"') || why=""
     fi
     [[ -z $why ]] || stop "not walking: $why" "The stop stays pressed. Do what it says, then run it again."          # before anything more is done by hand; the program itself looks too
