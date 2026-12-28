@@ -603,6 +603,28 @@ def walked_to(tmp_path, monkeypatch, cycles, **options):
     return walker, c
 
 
+@needs_upstream
+def test_a_robot_in_somebodys_hands_does_not_balance_on_them(tmp_path, monkeypatch):
+    """Snatched up while it walked, the policy went on; and A pressed by a sleeve on the way to the floor began it."""
+    walker, c = walked_to(tmp_path, monkeypatch, 240)
+    c.feet = lambda: (False, False)
+    for _ in range(round(4.0 * config.LOOP_HZ)):
+        c.inject.append(STICK)
+        walker.once()
+    assert held_up(walker, c) and sum("neither foot switch" in t for t in c.messages) == 1, list(c.messages)[-4:]
+    c.inject.append(gp.Intent("pause"))
+    walker.once()
+    for _ in range(50):
+        walker.once()
+    assert held_up(walker, c) and sum("neither foot switch" in t for t in c.messages) == 2
+    c.feet = lambda: (True, True)
+    for _ in range(20):
+        walker.once()
+    c.inject.append(gp.Intent("pause"))
+    walker.once()
+    assert not c.machine.paused
+
+
 def held_up(walker, c):
     return c.machine.mode == "walk" and c.machine.held and all(s.get("Torque_Enable") == 1 for s in walker.hwi.bus.port.servos.values())
 
@@ -622,8 +644,11 @@ def test_ctrl_c_brings_the_robot_to_a_stand(tmp_path, monkeypatch, again):
             os.kill(os.getpid(), signal.SIGINT)
         return once()
     walker.once, walker.begin = pressed, lambda: None
+    shook = []
+    c.shake = lambda: shook.append(held_up(walker, c))
     walker.run()
     assert held_up(walker, c) and n[0] > 20
+    assert shook[-1:] == [True]                              # whoever holds the gamepad does not see that the PC's line is gone
     after = signal.signal(signal.SIGINT, before)
     assert after is signal.default_int_handler
 

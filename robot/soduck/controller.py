@@ -64,6 +64,8 @@ JAW_OPEN_TOLERANCE = math.radians(3.0)
 STOOD_CYCLES = 50                    # 1 s of accelerometer readings while standing still ...
 STOOD_DOUBT = 1 + round(ImuWatch.WALKING_S * config.LOOP_HZ)   # ... of which the newest may be a frozen IMU's, not yet noticed
 SOLES_CYCLES = 100                   # 2 s of both, legs and accelerometer, for what the soles read: over 1 s a robot that sways a little read up to 0.8 deg of twist that is not there
+JOG_ON_S = 3.0                           # (call) 15 cm at the highest speed, or a quarter turn of the wrist
+ARM_STOP_S = 2.0                         # s: longer than any stop along a path takes
 LIFTED_S = 0.5                           # (call) in the air for so long, the robot was carried, and what the soles read of the floor is no longer true
 OPEN_READS = 3                           # a switch open for fewer readings in a row than this has bounced: no foot is off the floor
 TWIST_DEG = 1.0                      # the soles against each other: the reaches were tried with this much (spikes/walking/reach.py)
@@ -87,6 +89,9 @@ HAND_S = 3.0                          # a person beside the robot has it by its 
 SQUEEZE = math.radians(2.5)          # (call) the jaw's goal beyond the cube; an empty jaw still reads inside the way back's range
 UPRIGHT_DEG = 10.0                   # (call) on one foot switch the trunk stands as its legs have it, within this
 BLOCKED_S = 0.4                       # s: a jaw that stands still so long, well short of its goal, has something between the fingers
+CAUGHT_DEG, CAUGHT_S = 3.0, 0.3       # (call) legs that move in the air carry nothing and follow within 0.6 degrees in simulation: one so far behind is held by something
+LEFT_DEG, LEFT_S = 1.5, 1.0           # the same once they have arrived: they settle within half a second
+AIR_TRIM = math.radians(1.0)          # (call) that is 0.4 N m at the legs' stiffness; a leg that hangs asks 0.3 at the hip
 LEG_OFF_DEG, LEG_OFF_S = 10.0, 0.5   # (call) a held leg joint further off its target for so long has slipped or gives way: LEG_SAG_DEG is allowed for sag
 TOLD_AGAIN_S = 5.0                   # s: a state that lasts is told at once, and then this often
 LIMP_LEG = ". Take hold of the robot by its body, support the arm too and press the stop"
@@ -262,6 +267,13 @@ def to_a_stand(c, cycle, say, seconds=5.0):
     the simulation that is up to 3.4 s after the stop where the soles are read first, and an earlier end would leave them in the middle of its balancing).
     With a leg's servo silent a stop is when the robot falls (spikes/walking), so it steps on first until a hand can have it."""
     m = c.machine
+    if c.powered and (m.mode == "moving" or m.jogging):      # an arm that stops dead in a fast reach can tip the robot: as at B, along its path
+        with deaf():
+            for _ in range(round(ARM_STOP_S * config.LOOP_HZ)):
+                if not m.stopping:
+                    c.inject.append(gp.Intent("stop", why="ended"))
+                if cycle() is False or not (m.mode == "moving" or m.jogging) or m.mode == "moving" and m.player.at_rest:
+                    return
     if not c.powered or m.mode != "walk" or m.held:
         return
     with deaf():
@@ -295,6 +307,8 @@ class Controller:
             self.machine.player.rests = settling.rests
         self.grip_at, self.squeezed = None, 0.0      # the jaw's angle on the cube once the pickup has closed it
         self.jaw_stood = None            # (its reading, for how long it has read that while short of its goal, s, which way that lies)
+        self.jog_old = False
+        self.legs_went, self.caught_s = False, 0.0   # the legs move, or have just moved, in the air; for how long one of them has stayed behind
         self.leg_off_s, self.leg_told = 0.0, False   # for how long a held leg has been far off its target
         self.shift = np.zeros(6)         # the pickup's correction in the goals now sent
         self.hubs = {name: s.hub[:10] for name, s in sets.items()}
@@ -472,7 +486,14 @@ class Controller:
         if lost:                             # nothing goes on by it, but a stop is a stop
             return [gp.Intent("stop")] if "B" in controls.presses and self.machine.mode in ("walk", "arm", "moving") else [], controls, True
         mode = {"moving": "arm"}.get(self.machine.mode, self.machine.mode)
-        return gp.intents(mode, controls, self.machine.arm_mode, limits=self.limits), controls, lost
+        wanted = gp.intents(mode, controls, self.machine.arm_mode, limits=self.limits)
+        # a d-pad, a trigger or a stick at its rim reads the same with the link and without: no jog goes on for long on one unchanged sample
+        old = sample.changed_t is not None and t - sample.changed_t > JOG_ON_S and \
+            any(i.kind == "jaw_rate" or i.kind == "jog" and (any(i.value["move"]) or any(i.value["turn"])) for i in wanted)
+        if old and not self.jog_old:
+            self._tell(f"the gamepad has read the same for {JOG_ON_S:.0f} seconds: the arm stops here. Let go and push again. If it does not obey, press the stop", True)
+        self.jog_old = old
+        return [i for i in wanted if not old or i.kind not in ("jog", "jaw_rate")], controls, lost
 
     def _terminal(self, intents):
         """One typed line a cycle, in the order typed: each is one command, as a press is."""
@@ -551,7 +572,11 @@ class Controller:
             if not self.legs_held:       # the goals in force go on: the policy's last ones, or at power-on the readings
                 self.legs.take_over([self.hwi.goals.get(n, 0.0) for n in config.STUDY_LEGS] if self.hwi.goals else None, now)
             if self.machine.mode != "fallen":
+                before = self.legs.trim
                 goals = self.legs.goals(target, now, trim=self.low_p_until is None, straightens=self.machine.straightens)
+                if self.lifted_s >= LIFTED_S:            # in the air a joint carries its own leg and no more: a trim that grows there presses on something
+                    self.legs.trim = np.where(np.abs(self.legs.trim) > np.maximum(np.abs(before), AIR_TRIM), before, self.legs.trim)
+                    goals = np.asarray(target) + self.legs.trim
             self.settle.stand(None if lifted else target)
         up = None if lifted or self.arm is None else settling.up_in_trunk(self.arm, target)
         if up is not None and self.told_up is not None:
@@ -721,6 +746,7 @@ class Controller:
                 if self.machine.mode != "walk":      # the legs may turn the trunk meanwhile: begin anew when the readings are back
                     self.fall.up = self.fall.filtered = None
         self.lifted_s = self.lifted_s + config.LOOP_S if status.feet_off_ground else 0.0
+        status.carried = self.lifted_s >= LIFTED_S
         self.flat = self.flat and self.machine.mode == "walk"
         # with a hand at one foot, or its switch stuck, the held robot may be carried too: a robot that nobody touches keeps both soles down
         self.moved_s = self.moved_s + config.LOOP_S if self.was_held and self.open_n >= OPEN_READS else 0.0
@@ -864,6 +890,8 @@ class Controller:
     def _leg_off(self, out):
         """A held leg far off its target stops the arm, once: a slipped horn or a joint that gives way leaves the robot on a stance that no reach
         was tried on. As B stops it, along its path: a watch's stop would take the leg's reading for its new goal, and the robot would sink further."""
+        if self._caught(out):
+            return
         reading, held = self.hwi.posture16(), self.machine.mode in ("arm", "moving") and self.powered and self.low_p_until is None and not self.hwi.fixture
         if reading is None or not held or out.pose is None:
             self.leg_off_s = 0.0
@@ -886,7 +914,29 @@ class Controller:
                 self.inject.append(gp.Intent("stop", why="a leg"))
             self._tell(f"servo {config.LEG_IDS[name]}: {name} stands {off.max():.0f} deg off its goal. Take hold of the robot by its body" +
                        {"pad": ", and keep it until the arm is on its pad", "hub": ". The arm goes back to its hub: there support it too and press the stop",
-                        None: ". If nothing holds that leg, support the arm too and press the stop"}[heading], True)
+                        None: ". If something of yours is caught there, or nothing holds that leg, support the arm too and press the stop"}[heading], True)
+
+    def _caught(self, out):
+        """A finger in a joint of the legs while they move on the stand. Their stop as at B keeps the path's pose, and the trim goes on
+        against whatever holds them, up to the servo's full torque. In the air nothing falls when they stay where they read: so they do."""
+        reading, m = self.hwi.posture16(), self.machine
+        self.legs_went = (m.legs_move or self.legs_went and m.mode in ("arm", "moving", "park")) and bool(self.lifted_s) and self.low_p_until is None and self.powered
+        if not self.legs_went or reading is None or out.pose is None:
+            self.caught_s = 0.0
+            return False
+        off = np.degrees(np.abs(reading[:10] - out.pose[:10]))
+        self.caught_s = self.caught_s + config.LOOP_S if off.max() > (CAUGHT_DEG if m.legs_move else LEFT_DEG) else 0.0
+        self.legs_went = m.legs_move or off.max() > LEFT_DEG / 2
+        if self.caught_s < (CAUGHT_S if m.legs_move else LEFT_S):
+            return False
+        self.legs_went, self.caught_s = False, 0.0
+        if self.legs is not None:
+            self.legs.trim = np.where(off > LEFT_DEG, 0.0, self.legs.trim)       # the others go on carrying what they carry
+        self.inject.append(gp.Intent("stop", why="caught"))
+        name = config.STUDY_LEGS[int(off.argmax())]
+        self._tell(f"something holds servo {config.LEG_IDS[name]}: {name}, so the legs stay where they are and push no longer. If something of yours is caught there, "
+                   "press the stop. If not, free that joint, hands clear, and " + ("hold Y again" if m.mode == "park" else "give the stance again"), True)
+        return True
 
     def _power(self, t, out, reading):
         """Leaving Idle: goals at the present positions, torque on at low stiffness, raised after LOW_P_S (DESIGN 7.5)."""

@@ -960,10 +960,11 @@ def test_the_zeros_come_back_onto_an_older_card_with_passes_too(desk, theirs):
 @pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
 def test_stage_1_on_a_new_card_keeps_its_steps_when_the_connection_was_lost(desk):
     """Its count began at 1 while the PC had seen 80: after a lost connection the new card looked like an old copy, and the steps were gone."""
-    write(desk.pc / "so-duck-record/stages/stages.json", '{"saved": 80}')
+    write(desk.pc / "so-duck-record/stages/stages.json", '{"saved": 80, "unmended": true}')
     code, out = desk("1", "\n\nn\n")
     own = desk.home / "so_duck_record/stages.json"
     assert code == 0 and json.loads(own.read_text())["saved"] >= 80 and "older copy" not in out, out
+    assert json.loads(own.read_text())["unmended"]                                      # what an inspection found is in the robot, not on its card
     kept = stage.Progress(own.parent, stage.program_digest())
     kept.save()
     assert json.loads(own.read_text())["saved"] == 81

@@ -29,11 +29,12 @@ JAW = config.ARM_IDS[config.JAW]
 class Pad:
     def __init__(self, run):
         self.run, self.on, self.axes, self.hat = run, True, {}, (0, 0)
+        self.since = None
         self.buttons = dict.fromkeys(("A", "B", "X", "Y", "LB", "RB"), False)
 
     @property
     def latest(self):
-        return gp.Sample(self.run.t, dict(self.axes), dict(self.buttons), self.hat, connected=self.on)
+        return gp.Sample(self.run.t, dict(self.axes), dict(self.buttons), self.hat, connected=self.on, changed_t=self.since)
 
     def hold(self, name, seconds):
         self.buttons[name] = True
@@ -523,7 +524,7 @@ def test_ctrl_c_in_a_reach_says_that_the_servos_still_hold(tmp_path, monkeypatch
         return once()
     walker.once = pressed
     walker.run()
-    assert walker.controller.machine.mode == "moving"
+    assert walker.controller.machine.mode == "arm"           # stopped along its path first
     assert all(s.get("Torque_Enable") for s in walker.hwi.bus.port.servos.values())
     told = (capsys.readouterr().out.split("Starting")[-1] + " ".join(said[-1:]))
     assert "hold" in told and "TURNING OFF" not in told, told
@@ -838,6 +839,40 @@ def test_an_arm_that_leaves_its_pad_stops_when_a_leg_slips():
         ("told to hold it until the arm is on its pad; the arm went off the pad, to the hub", m.mode, run.said[-4:])
 
 
+def test_a_jog_does_not_go_on_for_ever_on_one_unchanged_sample():
+    """A radio that is gone gives the last values on until the system notices, and a stick at its rim, a d-pad or a trigger looks no different then."""
+    run = begun("free", seconds=1.0)
+    run.go(seconds=1.0)
+    m = run.c.machine
+    run.c.pad.axes, run.c.pad.since = {"left_x": -1.0}, run.t
+    at = m.hold.copy()
+    run.go(seconds=2.5)
+    assert np.abs(m.hold - at)[10:].max() > 0.02
+    run.go(seconds=1.5)
+    at = m.hold.copy()
+    run.go(seconds=5.0)
+    assert np.array_equal(at, m.hold) and sum("the gamepad has read the same" in t for t in run.said) == 1, run.said
+    run.c.pad.axes, run.c.pad.since = {}, run.t
+    run.go(seconds=0.2)
+    run.c.pad.axes, run.c.pad.since = {"left_x": 1.0}, run.t
+    run.go(seconds=1.0)
+    assert np.abs(m.hold - at)[10:].max() > 0.01
+
+
+def test_an_arm_on_its_way_is_not_cut_off_dead_when_the_program_ends():
+    run = begun("go 13", seconds=6.0)
+    m, n = run.c.machine, []
+    assert m.mode == "moving"
+    before = m.hold.copy() if m._goal is None else m._goal.copy()
+
+    def cycle():
+        run.go(seconds=config.LOOP_S)
+        n.append(m._goal.copy())
+    controller.to_a_stand(run.c, cycle, run.said.append)
+    steps = np.abs(np.diff(np.array([before, *n])[:, 10:], axis=0)).max(axis=1)
+    assert m.mode == "arm" and 3 < len(n) < 100 and steps[0] > 3 * steps[-2] and steps[-1] < 1e-3, (len(n), steps)
+
+
 def test_a_leg_held_in_a_move_between_the_stances_is_told_truly():
     """On the stand, both feet free, a block or a hand in the way: nothing goes to a pad."""
     run = begun(seconds=0.2)
@@ -853,7 +888,70 @@ def test_a_leg_held_in_a_move_between_the_stances_is_told_truly():
     step, at = leg.step, leg.true_position
     leg.step = lambda dt: (step(dt), setattr(leg, "true_position", at), leg.set("Present_Position", round(at)))
     run.go("stance walking", seconds=6.0)
-    assert told(run) and TO_PAD not in " ".join(told(run)), (m.mode, run.said[-3:])
+    assert any("something holds servo 20" in t for t in run.said) and m.mode == "arm", (m.mode, run.said[-3:])
+
+
+def on_the_stand():
+    run = begun(seconds=0.2)
+    m = run.c.machine
+    m.sets, m.restance, m.stance = dict(SETS), dict(RESTANCE), "study"
+    for move in m.restance.values():
+        move.between = True
+    m._use_set(SETS["study"])
+    run.c.hubs = {k: s.hub[:10] for k, s in SETS.items()}
+    run.c.feet = lambda: (False, False)
+    run.go(seconds=0.5)
+    return run
+
+
+def caught(run, name):
+    """A finger in that joint: the servo stands, whatever it is asked for. Returns how far it is asked beyond that, in degrees."""
+    leg = run.port.servos[config.LEG_IDS[name]]
+    step, at = leg.step, leg.true_position
+    leg.step = lambda dt: (step(dt), setattr(leg, "true_position", at), leg.set("Present_Position", round(at)))
+    return (lambda: abs(leg.get("Goal_Position") - at) * 360 / 4096), (lambda: setattr(leg, "step", step))
+
+
+@pytest.mark.parametrize("b", [False, True])
+@pytest.mark.parametrize("name, into_s", [("left_knee", 0.0), ("left_knee", 0.6), ("right_ankle", 0.6), ("left_hip_pitch", 1.0)])
+def test_a_finger_in_a_leg_joint_is_not_pressed_on(name, into_s, b):
+    """Half of the joints travel too little for the ten degrees of a leg that gives way: they pushed on at full torque, after B too."""
+    run = on_the_stand()
+    run.go("stance walking", seconds=0.02 + into_s)
+    pushes, freed = caught(run, name)
+    n = len(run.said)
+    run.go(seconds=0.4)
+    run.go(*["stop"] * b, seconds=2.2)
+    assert pushes() < 0.5 and run.c.machine.mode == "arm" and sum("something holds servo" in t for t in run.said[n:]) == 1, (pushes(), run.said[n:])
+    run.go(seconds=5.0)
+    assert pushes() < 0.5
+    freed()
+    run.go("stance walking", seconds=6.0)
+    assert np.abs(run.joints()[:10] - SETS["walking"].hub[:10]).max() < math.radians(1.0) and run.c.machine.stance == "walking", run.said[n:]
+
+
+def test_a_finger_in_a_leg_joint_while_the_arm_lies_on_its_pad():
+    run = on_the_stand()
+    run.go("park", seconds=16.0)
+    m = run.c.machine
+    assert m.mode == "park"
+    away = m.hold.copy()
+    away[3] += math.radians(8.0)                             # the knee
+    m.leg_goal = away[:10]
+    pushes, _ = caught(run, "left_knee")
+    run.go(seconds=3.0)
+    assert m.mode == "park" and pushes() < 0.5 and any("something holds servo 23" in t and "hold Y again" in t for t in run.said), (pushes(), run.said[-3:])
+
+
+def test_legs_that_a_heavy_robot_pulls_at_are_not_taken_for_held_ones():
+    """The move between the stances with two degrees of sag in two joints: followed within a degree."""
+    run = on_the_stand()
+    for name, deg in (("left_knee", 2.0), ("right_hip_roll", -2.0)):
+        servo = run.port.servos[config.LEG_IDS[name]]
+        servo.external_nm = lambda s, d=math.radians(deg): d * 0.661 * max(s.get("P_Coefficient"), 1)
+    run.go(seconds=2.0)
+    run.go("stance walking", seconds=5.0)
+    assert run.c.machine.stance == "walking" and not any("something holds" in t for t in run.said), run.said[-3:]
 
 
 @pytest.mark.parametrize("how", ["B", "hub"])
