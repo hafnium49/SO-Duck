@@ -557,10 +557,10 @@ def subclass(upstream):
         def upright(self):
             """Held legs do not keep it from going over: it is seen for a second more. Where that does not show it standing, the next command asks whether it fell."""
             c = self.controller
-            if c is None or c.machine.mode != "walk" or not c.powered:
+            if c is None or not c.powered:                   # in the arm's modes too: parking and reaching on the floor can tip it
                 return True
-            up, seen = np.asarray(c.fall.reference if c.fall.reference is not None else (0.0, 0.0, 1.0), float), seen_lying(c, 1.0, time.sleep)
-            return bool(seen) and all(float(v @ up) > np.cos(np.radians(FALL_DEG)) * float(np.linalg.norm(v) * np.linalg.norm(up)) for v in seen)
+            up, (seen, alive) = np.asarray(c.fall.reference if c.fall.reference is not None else (0.0, 0.0, 1.0), float), seen_lying(c, 1.0, time.sleep)
+            return alive and all(float(v @ up) > np.cos(np.radians(FALL_DEG)) * float(np.linalg.norm(v) * np.linalg.norm(up)) for v in seen)
 
         def tell_the_end(self):
             c, hold = self.controller, False

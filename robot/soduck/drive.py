@@ -136,9 +136,9 @@ class Drive:
         """After the stop: whether the robot lies, in any half second, for whoever sees it lie picks it up. The fall watch's own 35 degrees may be a robot that is carried nose down
         to its stand. False: the IMU could not tell."""
         fall, u = self.controller.fall, np.asarray(upright, float)
-        seen = seen_lying(self.controller, seconds, self.rig.wait)
+        seen, alive = seen_lying(self.controller, seconds, self.rig.wait)
         fall.fallen = fall.fallen or any(float(v @ u) < np.cos(np.radians(LIES_DEG)) * float(np.linalg.norm(v) * np.linalg.norm(u)) for v in seen)
-        return bool(seen)
+        return alive
 
     def linked(self):
         """A gamepad that went to sleep between two steps is woken before anything is asked of the arm."""

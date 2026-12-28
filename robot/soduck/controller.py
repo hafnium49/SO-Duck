@@ -290,20 +290,21 @@ def to_a_stand(c, cycle, say, seconds=5.0):
 
 
 def seen_lying(c, seconds, wait=time.sleep):
-    """Gravity in the trunk for so long, as the means of half seconds; [] if the IMU tells nothing. It reads the IMU and does nothing else: a cycle of the loop would send goals, and take a key
-    that starts the walk again."""
-    read = []
+    """(gravity in the trunk for so long, as the means of half seconds; whether the IMU told all that time). Upstream's gives its last reading for ever once its plug is out: an old one of a
+    robot that stood. It reads the IMU and does nothing else: a cycle of the loop would send goals, and take a key that starts the walk again."""
+    read, watch, alive = [], ImuWatch(), True
     with deaf():
         for _ in range(round(seconds * config.LOOP_HZ)):
             try:
                 reading = np.asarray(c.imu(), float)
-                if reading.shape == (6,) and np.isfinite(reading).all():
+                if reading.shape == (6,) and np.isfinite(reading).all() and np.linalg.norm(reading[3:]) > 3.0:
                     read.append(reading[3:])
+                    alive = alive and watch.update(config.LOOP_S, reading) != "frozen"
             except (OSError, RuntimeError, ValueError, TypeError):      # TypeError: there is none
                 pass
             wait(config.LOOP_S)
     means = [np.mean(read[i:i + 25], axis=0) for i in range(0, max(1, len(read) - 24), 5)] if read else []
-    return [v for v in means if np.linalg.norm(v) > 3.0]
+    return means, alive and len(read) >= 25
 
 
 class Controller:
