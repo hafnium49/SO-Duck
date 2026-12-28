@@ -23,7 +23,7 @@ This is the conversion guide of DESIGN 7.9: what comes off an Open Duck Mini v2,
   - for the mount and the trunk's two brackets: the brackets, eight M2 × 10 and eight M2 × 12, the thin cross No. 1 driver, the fine file (two ribs and two pads may need a stroke) and a folded towel, for the robot has no head to stand on and lies on its side or its back while it is open;
   - the plastic-safe thread-locker ([which](WIRING.md#purchase-list)), for the brackets' eight screws into the servos and for the leg screws that upstream's guide puts one on; and the paint marker, for the lines on those eight heads, which nobody reaches with the roof on;
   - the wire stripper, side cutters, a small flat screwdriver, a ruler and cable ties;
-  - a lamp, to look into the neck's socket; a strip of thin card 70 mm wide, for the tube that props the trunk; a box beside the opening, for the old neck servo; and the full bucket, by the door; and the safety glasses, for the thread-locker;
+  - a lamp, to look into the neck's socket; a strip of thin card 70 mm wide, for the tube that props the trunk; a box beside the opening, for the old neck servo; a closed box, not of metal, for the two cells; and the full bucket, by the door; and the safety glasses, for the thread-locker;
   - drivers for the Duck's own screws, as [upstream's assembly guide](https://github.com/apirrone/Open_Duck_Mini/blob/v2/docs/assembly_guide.md) uses them.
 
 ## What comes off

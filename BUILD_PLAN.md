@@ -190,9 +190,9 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
 
 The follower arm supplies five stock parts: `Motor_holder_SO101_Base`, `Upper_arm_SO101`, `Wrist_Roll_Pitch_SO101`, `Wrist_Roll_Follower_SO101` and `Moving_Jaw_SO101`. Six of its parts are not used: the base, the base motor holder, its own `Rotation_Pitch_SO101`, the under arm, the wrist motor holder and the mounting plate. Keep them, so the follower can be rebuilt.
 
-**To buy: the [purchase list](WIRING.md#purchase-list),** with a part number or an exact specification for each item, in five orders, a mat, a trip to a home centre and a print on A3. It covers:
+**To buy: the [purchase list](WIRING.md#purchase-list),** with a part number or an exact specification for each item, in five orders, a mat, a trip to a home centre, a print on A3, and from anywhere the filament and a cube. It covers:
 
-- One STS3215 of the 7.4 V kind (1/345), unless decision 6 reuses a head servo. The shop's page names no horn with it: a freed head servo's fits.
+- One STS3215 of the 7.4 V kind (1/345), unless decision 6 reuses a head servo. The shop's page names no horn with it: the freed neck servo's fits.
 - Servo cables of 26 AWG: six in the lengths section 4 gives, one for the signal, and three of 40 cm for the arm's own lead (300 mm to the yaw servo) and stage 2.
 - Screws: 8 × M2 × 10, 8 × M2 × 12, 2 × M2 × 8 and 10 × M2 × 6, all thread-forming, and 12 × M3 × 6 with heads no wider than 5.4 mm.
 - The thread-locker of [MAINTENANCE.md](MAINTENANCE.md), spacers for the Pi's expansion board, a heatsink, cable ties and the parking pad's glue.
