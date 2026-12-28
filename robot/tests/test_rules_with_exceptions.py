@@ -529,3 +529,61 @@ def test_a_servo_that_comes_back_limp_stops_the_way_home():
     servo.mute = False
     s.go(0.1)
     assert s.run.c.machine.mode == "arm" and not servo.get("Torque_Enable")
+
+
+@pytest.mark.parametrize("silent_next", [False, True])
+def test_a_servo_that_comes_back_limp_is_asked_again_when_the_question_got_lost(silent_next):
+    """The program knew that it was limp, lost its second answer in that turn, and asked again a second later: the arm went on for so long."""
+    s, servo, _ = on_its_way_home("hot", "wrist_flex", every=0)
+    port, words, answer = s.run.port, [], s.run.port._answer
+    servo.mute = True
+    s.go(0.02)
+    servo.set("Torque_Enable", 0)
+    servo.mute = False
+
+    def one_word_more(which, error=0, data=b""):
+        words.extend([1] if which is servo else [])
+        if which is not servo or len(words) <= 2:        # its state, and that it is limp
+            answer(which, error, data)
+    port._answer = one_word_more
+    s.go(0.02)
+    port._answer = answer
+    assert len(words) > 2 and servo.id in s.run.c.let_go
+    servo.mute = silent_next
+    s.go(0.02)
+    servo.mute = False
+    s.go(0.06)
+    assert s.run.c.machine.mode == "arm"
+
+
+def test_the_arm_comes_home_on_a_battery_that_reads_better_on_the_way():
+    s, _, _ = on_its_way_home("flat", "wrist_flex")
+    volts(s.run, 68)
+    for _ in range(20):
+        s.go(1.0)
+        if s.run.c.machine.mode == "park":
+            break
+    assert s.run.c.battery.level != "critical" and s.run.c.machine.mode == "park"
+
+
+def test_the_arm_comes_home_though_a_plug_in_its_chain_misses_two_answers_a_second():
+    s, _, _ = on_its_way_home("hot", "wrist_roll", every=0)
+    last = [s.run.port.servos[config.ARM_IDS[n]] for n in ("wrist_roll", "gripper")]
+    for _ in range(40):
+        for servo in last:
+            servo.mute = True
+        s.go(0.02)
+        for servo in last:
+            servo.mute = False
+        s.go(0.48)
+        if s.run.c.machine.mode == "park":
+            break
+    assert s.run.c.machine.mode == "park"
+
+
+def test_the_whole_arm_silent_stops_it_at_once():
+    s, _, _ = on_its_way_home("hot", "wrist_roll", every=0)
+    for i in ARM_IDS:
+        s.run.port.servos[i].mute = True
+    s.go(0.04)
+    assert s.run.c.machine.mode == "arm" and not s.run.c.hwi.passed_over

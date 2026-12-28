@@ -371,6 +371,7 @@ class Controller:
         self.was_held = True             # the legs were held in the last cycle: the policy is switched on after it
         self.still = StillWatch()
         self.missed, self.strode = {}, False         # per servo, for how long it has not answered (counted as silent_s), and whether it was told to walk then
+        self.homeward = False                        # the arm is on its way home by itself (_one_missed)
         self.silent_s, self.silent_t = 0.0, None     # for how long some servo has not answered, and the last count's time
         self.arm_seen = None             # the arm's and the jaw's last whole reading
         self.battery = BatteryWatch()
@@ -1007,6 +1008,8 @@ class Controller:
             enabled = self.hwi.bus.read_each(asked, "Torque_Enable")
             off = LetGoWatch.check(enabled, asked, self.hwi.errors) | self._gives_way()
             trips.update(off)
+            if any(enabled.get(i) is None and self.missed.get(i, 0.0) < SILENT_S for i in self.let_go):      # known to be limp, and the question was lost: asked in the next turn, and no second later
+                self.next_let_go = t
             self.let_go = {i for i in self.let_go if not enabled.get(i)} | set(off)          # until it is read with its torque again
         for i in self.hwi.missing:
             trips[i] = "did not answer"          # SILENT
@@ -1030,12 +1033,13 @@ class Controller:
         self.trips = trips
 
     def _one_missed(self, t):
-        """The servo whose missed answer does not stop the arm. Any other time a single one does, and a press sends it on. But on its way home for a flat battery or
-        a hot servo nobody presses: with an answer missed twice a second the arm stood still again and again, and did not come home. Its last reading stands in for the
-        one it missed, for every watch too, and SILENT_S of such turns, counted as everywhere, stop the arm as before."""
-        gone, ends = set(self.hwi.missing), config.LOOP_S if self.silent_t is None else min(t - self.silent_t, 5 * config.LOOP_S)
-        needs = self.battery.level == "critical" or self.hot_s >= HOT_S - 1e-9
-        if len(gone) != 1 or not needs or self.hwi.fixture or self.machine.heading is None or self.silent_s + ends >= SILENT_S - 1e-9:
+        """The servos whose missed answer does not stop the arm. Any other time a single one does, and a press sends it on. But on its way home for a flat battery or
+        a hot servo nobody presses: with an answer missed twice a second the arm stood still again and again, and did not come home. The last reading stands in for the
+        one that was missed, for every watch too, and SILENT_S of such turns, counted as everywhere, stop the arm as before. All of the arm's joints at once are its supply."""
+        gone, ends, m = set(self.hwi.missing), config.LOOP_S if self.silent_t is None else min(t - self.silent_t, 5 * config.LOOP_S), self.machine
+        self.homeward = self.battery.level == "critical" or self.hot_s >= HOT_S - 1e-9 or \
+            self.homeward and (m.mode == "moving" or m.mode == "arm" and m.parking)              # a battery may read better on the way
+        if not self.homeward or self.hwi.fixture or m.heading is None or gone >= {config.ARM_IDS[n] for n in config.ARM} or self.silent_s + ends >= SILENT_S - 1e-9:
             return set()
         return gone
 
