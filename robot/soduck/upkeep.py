@@ -351,7 +351,9 @@ class Hours:
         if self.problem:
             raise ValueError(self.problem + "; it is not overwritten. Move it aside to start the count again.")
         if interval_h is None:
-            interval_h = self.data["inspections"][-1]["interval_h"] if self.data["inspections"] else INTERVAL_H
+            walked_h = self.data["walked_s"] / 3600.0         # one after an early fall or a trip does not take away the one that the first hour asks for
+            given = [i["interval_h"] for i in self.data["inspections"] if abs(i["walked_s"] / 3600.0 + i["interval_h"] - FIRST_INTERVAL_H) > 1e-3]
+            interval_h = given[-1] if given else FIRST_INTERVAL_H - walked_h if walked_h < FIRST_INTERVAL_H - 0.1 else INTERVAL_H
         h = _finite(interval_h)
         if h is None or not (h > 0):
             raise ValueError(f"interval: a positive number of hours, not {interval_h!r}")

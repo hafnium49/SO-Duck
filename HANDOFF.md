@@ -2,7 +2,7 @@
 
 ## Resume in Claude Code
 
-**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `0c00de5` on 2026-12-25, with everything up to #112 in it, and #113 to #124 on top. The [stand](spikes/stand/REPORT.md) is that of 2026-12-26. The printed parts are those of 2026-12-27, from the last one. The roadmap has [nothing left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
+**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `0c00de5` on 2026-12-25, with everything up to #112 in it, and #113 to #124 on top. The [stand](spikes/stand/REPORT.md) is that of 2026-12-26. The printed parts are those of 2026-12-27, from #122 and #123. The roadmap has [nothing left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
 
 **What is open, its order and its gates are in [ROADMAP.md](ROADMAP.md), and only there.** What each pull request did is in [docs/PULL_REQUESTS.md](docs/PULL_REQUESTS.md). This file has where the work stands, the owner's decisions and rules, and the lessons.
 

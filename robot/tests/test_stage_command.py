@@ -61,6 +61,8 @@ if [[ $FAULT == full ]]; then echo "/dev/root 15000000 14900000 23456 100% /"; e
     "vcgencmd": "#!/bin/bash\necho stand-in\n",
     "nmcli": """#!/bin/bash
 case $* in
+    *"NAME,TYPE connection show") printf 'the shop:802-11-wireless\\nlo:loopback\\nhome 5:802-11-wireless\\n';;
+    *"NAME connection show") [[ ! -e $PI/added ]] || echo so-duck-second;;
     *"TYPE connection show") /bin/cat "$PI/networks";;
     *"connection add"*) printf '%s\\n' "$@" > "$PI/added";;
     *"-g connection.autoconnect"*) echo yes;;
@@ -204,6 +206,15 @@ def test_the_networks_password_is_no_argument_of_sudo_and_keeps_its_blanks(desk)
     assert "nmcli" in log and "hot spot" not in log and "my phone" not in log, log
     added = (desk.pi / "added").read_text().splitlines()
     assert added[added.index("ssid") + 1] == " my phone " and added[added.index("wifi-sec.psk") + 1] == "  hot spot 1 "
+
+
+def test_the_shops_own_network_is_not_taken_for_the_owners_second_one(desk):
+    """A bought Duck may know the seller's network beside the one at home. Counted as the second it hid the question, and the robot was found nowhere else."""
+    (desk.pi / "networks").write_text("802-11-wireless\nloopback\n802-11-wireless\n")
+    code, out = desk("1", "\nphone\nsecret 123\nn\n")
+    assert code == 0 and "      the shop\n      home 5\n" in out and "loopback" not in out and "a second network is stored" in out, out
+    code, out = desk("1", "\nn\n")                                                 # it asks once
+    assert code == 0 and "The Duck knows these" not in out, out
 
 
 def test_a_later_stage_stops_when_the_sellers_program_runs(desk):
