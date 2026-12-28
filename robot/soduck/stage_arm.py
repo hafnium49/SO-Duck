@@ -189,7 +189,7 @@ def arm_drive(rig):
     rig.live = True                                      # until the second start below has succeeded: whatever stops in between is told what to hold
     first.type("start", lambda: first.resting() and first.powered, "the start")
     first.run(0.5)
-    rig.ask("Let go: the arm holds itself. Hands clear of it: on Enter it goes to its start by itself, and through this stage's motions after that. "
+    rig.ask("Let go: the arm holds itself. Hands clear of it: on Enter it goes to its start by itself, and stops there. "
             "One hand stays at the stop.")
     first.go("start")
     drive = Drive(rig)
@@ -232,16 +232,17 @@ def set_up(rig, sheet):
 
 
 def settings(rig, sheet):
-    bus, limits, wrong = rig.bus(), armprep.torque_limits(), []
+    bus, limits, wrong, joints = rig.bus(), armprep.torque_limits(), [], []
     ranges = ("Min_Position_Limit", "Max_Position_Limit",        # written later in this stage
               "Maximum_Acceleration")                            # and at every start (hwi.no_ramps): it may not outlast the power
     for joint, i in config.ARM_IDS.items():
         now = armprep.dump(bus, i)
         armprep.file_registers(rig.folder, i, now, "settings")
         _, want = armprep.plan(joint, limits)
-        wrong += [f"{joint} {n} {now.get(n)} (not {v})" for n, v in want.items() if n not in ranges and now.get(n) != v]
+        off = [f"{joint} {n} {now.get(n)} (not {v})" for n, v in want.items() if n not in ranges and now.get(n) != v]
+        wrong, joints = wrong + off, joints + [joint] * bool(off)
     sheet.check("every servo holds the settings table", not wrong, "; ".join(wrong) or "7 of 7",
-                "Take that servo out and run the preparation again (bash robot/stage.sh prepare)")
+                "Take that servo out and prepare it by itself (MAINTENANCE.md, Spares): " + ", then ".join(f"bash robot/stage.sh prepare {j}" for j in joints))
 
 
 def zeros(rig, sheet):
@@ -260,8 +261,8 @@ def own_limits(rig, sheet):
 
 def loose(rig, sheet):
     arm_drive(rig)
-    rig.yes("The arm holds itself now. Take the gripper's tip and rock it gently, up and down and sideways. Does every link stay tight "
-            "on its horn, with no click and nothing sliding? Take your hand away before you answer: after y the arm moves by itself, for some 20 minutes.", sheet, "Support the arm, press the stop, and tighten that horn's screws. Its zero is then set anew", redo="offsets")
+    rig.yes("The arm holds itself now. Take the gripper's tip and rock it gently, up and down and sideways. Did every link stay tight on its horn, with no click and nothing sliding? "
+            "Take your hand away before you answer: after y the arm moves by itself, for some 20 minutes.", sheet, "Support the arm, press the stop, and tighten that horn's screws. Its zero is then set anew", redo="offsets")
 
 
 # Its horn may have moved for the repair, and the servo does not know it: so the zeros come again.

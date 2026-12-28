@@ -93,7 +93,7 @@ Each step rocks the arm, and that is what wears the printed parts ([STRENGTH.md]
 | **1.1, the normal gait now** | **0 in 2,400** | **1 in 2,400** |
 | 1.2 | 7 in 2,400 | 6 in 2,400 |
 
-At 1.1 the falls are as rare as at upstream's steps, at 1.2 they are not. The clearance names the gait, so the program walks at it by itself, and the trim on the d-pad goes neither below it nor above it. A policy whose clearance names none walks at upstream's steps.
+At 1.1 the falls are as rare as at upstream's steps. At 1.2 they are more often than at 1.1, on both sets of parts together 13 against 1 in 4,800. Against upstream's 5 that may still be chance. The clearance names the gait, so the program walks at it by itself, and the trim on the d-pad goes neither below it nor above it. A policy whose clearance names none walks at upstream's steps.
 
 ### Arm moves while walking
 

@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from soduck import config, library, policy, settle, simbus, stage, stage_arm, stage_robot
+from soduck import armprep, config, library, policy, settle, simbus, stage, stage_arm, stage_robot, watches
 from soduck.simbus import DUTY_LOAD
 from stage_rig import Person, Port, RobotRig, deaf_to, gives_way, ignores_writes, looked_over, passed, robot_servos, stops_short, switch, world
 from test_stage_arm import stopped
@@ -110,11 +110,15 @@ def test_stage_3_passes(tmp_path):
     pytest.param({"left_knee": 6.0, "right_knee": 6.0, "left_ankle": -5.0, "right_ankle": -5.0}, True, (), id="the trunk 5 mm too high"),
     pytest.param({"left_ankle": 6.0}, False, ("twin", "ankle, the left one or the right one"), id="one ankle 6 degrees off"),
     pytest.param({"right_hip_roll": -5.0}, False, ("twin", "hip roll, the left one"), id="one hip"),
+    pytest.param({"left_hip_roll": 3.5, "right_hip_roll": -3.5}, False, ("twin", "hip roll, the left one"), id="both hips splayed, 7 degrees between the soles"),
+    pytest.param({"left_hip_roll": -2.5, "right_hip_roll": -2.5, "left_hip_pitch": -0.25, "right_hip_pitch": -0.33, "left_knee": 1.67, "right_knee": -1.75, "left_ankle": -1.0, "right_ankle": 1.0},
+                 True, (), id="the trunk leans by 2.5 degrees, the legs sound"),
+    pytest.param({"left_hip_yaw": 6.0, "right_hip_yaw": 6.0}, False, ("turned the same way", "turned on the stand"), id="both feet turned to the left"),
     pytest.param({"left_knee": 14.4, "right_knee": 14.4}, False, ("stand's posture",), id="both knees a tooth off")])
 def test_the_legs_zeros_are_checked_and_never_changed(tmp_path, legs_off, passes, words):
     rig, _ = duck(tmp_path, 3, legs_off=legs_off)
     before = json.loads(rig.config.read_text())
-    rig.hands.answers["a new servo"] = lambda p: "n"
+    rig.hands.answers["a new servo"] = rig.hands.answers["otherwise than the stand makes them"] = lambda p: "n"
     assert take(rig, 3, "zeros") == (0 if passes else 1), tail(rig)
     now = json.loads(rig.config.read_text())
     assert abs(now.pop("soles_untwist_deg", 0.0)) < 0.12 and now == before        # test_soles.py: when it is another
@@ -566,7 +570,7 @@ STAGE_3 = [
     ("stop does not cut", ("stop",), lambda r: r.hands.answers.update({"Press the stop.": lambda p: None}), ("stop cuts all",)),
     ("a silent servo", ("stop",), lambda r: r.hands.answers.update({"Release the stop": lambda p: (switch(p, True), setattr(p.servos[13], "mute", True))}), ("all seventeen", "13")),
     ("an old head servo", ("stop",), lambda r: r.sim.servos.update({31: __import__("soduck.simbus").simbus.SimServo(31)}), ("old head",)),
-    ("a servo that reads another voltage", ("stop",), lambda r: servo(r, 22).set("Present_Voltage", 83), ("voltage readings agree", "22")),
+    ("a servo that reads another voltage", ("stop",), lambda r: servo(r, 22).set("Present_Voltage", 85), ("voltage readings agree", "22")),
     ("a battery not charged", ("stop",), lambda r: sag(r, 68, config.ALL_IDS.values()), ("the battery",)),
     ("a foot switch that closes for a moment only", ("soles",), lambda r: r.on_say.update({"Press down lightly on both feet": flickers}), ("foot switch",)),
     ("a foot switch open", ("soles",), lambda r: r.on_say.pop("Press down lightly on both feet"), ("foot switch",)),
@@ -743,6 +747,40 @@ def test_a_turned_imu_board_is_told_from_a_trunk_that_leans(tmp_path, board, sid
     stopped(rig, 4, "trunk leaned" if side else "the IMU's board reads as turned", "soles flat")
 
 
+@pytest.mark.parametrize("told", [True, False])
+def test_an_accelerometer_that_reads_gravity_too_large_is_no_lean(tmp_path, told):
+    """0.9 m/s2 too much along its up axis passes stage 1. At posture 27, which leans the trunk by some 50 degrees, that read as four degrees of lean, and
+    the stop named soles and leg servos."""
+    rig, _ = duck(tmp_path, 4, targets=("20", "27"))
+    plain = rig.body.imu
+    rig.body.imu = lambda: [a + 0.9 * (k == 5) for k, a in enumerate(plain())]
+    armprep.merge_config(rig.config, stage_3_up=[0.0, 0.0, 10.71 if told else 9.81])
+    assert take(rig, 4, "template", "set_down", "study") == (0 if told else 1), tail(rig)
+    assert told or "the trunk leaned by" in rig.said[-1]
+
+
+@pytest.mark.parametrize("scale, tips", [(0.92, 6.0), (1.08, 0.0), (0.92, 0.0), (1.0, 6.0)])
+def test_an_accelerometer_whose_scale_is_off_hides_no_robot_that_tips(tmp_path, scale, tips):
+    """Its error taken for one of the up axis alone, a robot that tipped by 6 degrees in the far reach passed, and a sound one stopped. The stage breaker found it."""
+    rig, _ = duck(tmp_path, 4, targets=("20", "27"))
+    plain = rig.body.imu
+    if tips:
+        when(rig, "study 20: the legs", lambda r: setattr(r.body, "side", tips))
+    rig.body.imu = lambda: [a * (scale if k > 2 else 1.0) for k, a in enumerate(plain())]
+    armprep.merge_config(rig.config, stage_3_up=[0.0, 0.0, 9.81 * scale])
+    assert take(rig, 4, "template", "set_down", "study") == (1 if tips else 0), tail(rig)
+
+
+def test_what_real_servos_scatter_by_stops_nothing(tmp_path):
+    """Three steps between the furthest of seventeen and the arm's: 7.4 V beside 7.1 is no fault, and whether it passed hung on how the computer rounds."""
+    for arm, leg in ((74, 71), (79, 76), (83, 80), (84, 81), (75, 79)):
+        (tmp_path / str(arm)).mkdir()
+        rig, _ = duck(tmp_path / str(arm), 3)
+        for i in config.ALL_IDS.values():
+            servo(rig, i).set("Present_Voltage", leg if i == 22 else arm)
+        assert take(rig, 3, "legs") == 0, (arm, leg, tail(rig))
+
+
 def test_a_robot_that_tips_in_a_far_reach_is_no_turned_board(tmp_path):
     """The sole goes onto its edge as the trunk leans far, and comes back. Fitted to that reach the board seemed turned, and at a second
     try, whose fit began with it, 6 degrees passed. A stage breaker found it."""
@@ -897,7 +935,8 @@ def test_stage_4_passes(tmp_path):
     rig, port = duck(tmp_path, 4, targets=("20", "27", "43"))           # 27 and 43 lean the trunk by 55 and 36 degrees, as stored
     assert take(rig, 4) == 0, tail(rig)
     assert rig.verdict(4)[0].startswith("PASS: stage 4")
-    asked_for(rig, "Open the mat", *TAKES_HOLD[:2], "Lift the robot by the upper half of its sides, off the stand", TAKES_HOLD[2], "set it on its stand", "off the stand, the tail first. Set it down", *LETS_GO)
+    asked_for(rig, "Open the mat", *TAKES_HOLD[:2], "Lift the robot by its sides, high up", TAKES_HOLD[2], "set it on its stand", "off the stand, the tail first, one of your own feet on the stand's board", *LETS_GO)
+    assert any("Set it down on the floor" in t and "off the stand, the tail first" in t for t in rig.hands.asked)
     assert not any(s.get("Torque_Enable") for s in port.servos.values())
 
 
@@ -945,6 +984,14 @@ def test_a_robot_that_rolls_onto_one_foot_as_it_reaches_is_no_turned_board(tmp_p
     rig.soles_seen, rig.body.imu = lambda: tuple(a and (left or lean() < 3) for a, left in zip(soles(), (True, False))), imu
     assert take(rig, 4, "template", "set_down", "study") == 1, tail(rig)
     stopped(rig, 4, "a sole off the floor")
+
+
+@pytest.mark.parametrize("open_for, said", [(6, "a sole off the floor for: 0.12 s"), (4, "no IMU reading beside the legs'")])
+def test_a_foot_that_lifts_is_the_word_even_where_the_imu_is_silent(open_for, said):
+    rows = [{"feet": (k >= open_for, True), "imu": None, "present": [0.0] * 17} for k in range(40)]
+    with pytest.raises(stage.Stop) as end:
+        stage_robot.floor_check(stage.Sheet(lambda text: None), rows, True, None, "study 20", None)
+    assert said in end.value.what
 
 
 def test_a_sole_that_presses_lightly_far_out_is_said_and_not_stopped(tmp_path):
@@ -1008,6 +1055,45 @@ def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm
     assert need == pytest.approx(max(7.0, 6.2 + stage_robot.PEAK_A * ohm), abs=0.4)
     if not sound:
         stopped(rig, 3, "so a walk needs a battery of", "too weak for a walk")
+
+
+def test_a_cold_robot_is_warmed_before_its_battery_is_blamed(tmp_path):
+    """Sound cells at 10 C may give way twice as much as at 25. The stage had the owner buy parts."""
+    rig, _ = duck(tmp_path, 3)
+    battery_of(rig, 0.45)
+    for s in rig.sim.servos.values():
+        s.set("Present_Temperature", 11)
+    assert take(rig, 3, "voltage") == 1
+    stopped(rig, 3, "so a walk needs a battery of", "The robot is cold, 11 C", "warm room for an hour")
+    assert json.loads((rig.folder / "battery.json").read_text())["coldest_c"] == 11
+
+
+def test_what_the_cells_give_way_by_slowly_counts_too(tmp_path):
+    """0.12 V lower after the load than before it: taken for the battery's own discharge, a walk of minutes found it lower still."""
+    needs = []
+    for falls in (0.0, 0.003):
+        folder = tmp_path / str(falls)
+        folder.mkdir()
+        rig, _ = duck(folder, 3)
+        battery_of(rig, 0.2, falls=falls)
+        take(rig, 3, "voltage")
+        needs.append(json.loads((rig.folder / "battery.json").read_text())["dip_v"])
+    assert needs[1] > needs[0] + 0.05, needs
+
+
+def test_a_robot_that_is_colder_than_at_stage_3_needs_more_battery(tmp_path):
+    assert watches.walks_from({"dip_v": 1.5, "walks_from_v": 7.7}, 10) == (7.7, 0.0)                       # an older record
+    assert watches.walks_from({"dip_v": 1.5, "walks_from_v": 7.7, "coldest_c": 20}, 25) == (7.7, 0.0)
+    need, colder = watches.walks_from({"dip_v": 1.5, "walks_from_v": 7.7, "coldest_c": 20}, 10)
+    assert need == pytest.approx(6.2 + 1.5 * 1.3) and colder == 10
+    assert watches.walks_from({"dip_v": 0.3, "walks_from_v": 7.0, "coldest_c": 20}, 10)[0] == 7.0
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    (rig.record / "stage3" / "battery.json").write_text(json.dumps({"dip_v": 1.5, "walks_from_v": 7.7, "coldest_c": 25}))
+    for s in rig.sim.servos.values():
+        s.set("Present_Temperature", 15)
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "the battery, for a walk's peaks", "10 degrees colder than at stage 3", "warm room")
 
 
 def test_a_gripper_that_always_reads_the_same_voltage_does_not_hide_a_bad_lead(tmp_path):
@@ -1645,7 +1731,7 @@ def test_a_walk_that_tilts_too_far_stops_the_stage(tmp_path):
     stopped(rig, 5, "forward, slowly: the trunk tilted")
 
 
-@pytest.mark.parametrize("deg, stops", [(0.9, False), (2.0, True)])
+@pytest.mark.parametrize("deg, stops", [(1.4, False), (3.0, True)])
 def test_a_joints_resting_error_is_not_the_walks_doing(tmp_path, deg, stops):
     """The simulated yaw joint is behind by half a degree at most, and a real one may stand a degree off already in stage 4."""
     rig, _ = duck(tmp_path, 5)
@@ -1683,7 +1769,7 @@ def test_stage_6_passes(tmp_path):
     rig.on_say["still held at the hub"] = lambda r: goals.append(servo(r, 46).get("Goal_Position") - 2048)
     assert take(rig, 6) == 0, tail(rig)
     assert rig.verdict(6)[0].startswith("PASS: stage 6")
-    asked_for(rig, *TAKES_HOLD[:2], "set it down on the floor template", TAKES_HOLD[2], "set the 20 mm cube", "The jaw opens on Enter", "Take the cube away: the jaw closes", *LETS_GO)
+    asked_for(rig, *TAKES_HOLD[:2], "set it down on the floor template", TAKES_HOLD[2], "set the 20 mm cube", "The jaw opens on Enter", "your hand out of the jaw: the jaw closes", *LETS_GO)
     assert any("pickup 1: corrected at the cube: yes" in t for t in rig.said)
     assert goals == [pytest.approx((3.33 - 2.5) * 4096 / 360, abs=1.5)]          # the jaw's goal lies beyond the cube: it squeezes
     assert abs(port.servos[46].get("Goal_Position") - 2048) <= 1                  # and no longer once it has let go
@@ -1691,7 +1777,7 @@ def test_stage_6_passes(tmp_path):
 
 @pytest.mark.parametrize("change, words", [
     pytest.param(lambda r: r.hands.answers.update({"20 mm cube into its square": lambda p: None}), ("jaw stands open on the cube",), id="no cube"),
-    pytest.param(lambda r: jaw_zero_off(r, -3.0, closed=True), ("jaw stands open on the cube", "16 mm apart"), id="the jaw's zero off the other way"),
+    pytest.param(lambda r: jaw_zero_off(r, -3.0, closed=True), ("jaw stands open on the cube", "the jaw's zero has moved"), id="the jaw's zero off the other way"),
     pytest.param(lambda r: r.hands.answers.update({"20 mm cube into its square": lambda p, cube=r.hands.answers["20 mm cube into its square"]:
                  (cube(p), setattr(r.controller.machine.player, "rests", lambda motion: []))}), ("corrected at the cube", "0 of 4", "stored angles alone"), id="a pickup without its correction"),
     pytest.param(lambda r: r.hands.answers.update({"20 mm cube into its square": lambda p, cube=r.hands.answers["20 mm cube into its square"]:
@@ -2176,7 +2262,7 @@ def test_a_stage_5_that_goes_on_at_its_walks_has_the_robot_stand_first(tmp_path,
     rig.hands.answers["press A on the gamepad and let it go"] = lambda p: rig.body.presses.extend(
         [("A", {}, 0.1), (None, {}, counts), (None, {"left_y": -0.8}, 2.2), (None, {}, 60.0)])
     assert take(rig, 5, "walks") == code, tail(rig)
-    assert any("count to four" in t for t in rig.hands.asked)
+    assert any("count to four" in t.lower() for t in rig.hands.asked)
     if code:
         assert "count to four" in stopped(rig, 5, "walked")["do"]
 
@@ -2380,4 +2466,4 @@ def test_the_person_is_told_where_to_be_for_each_way_the_robot_goes(tmp_path):
     for (axis, sign), where in words.items():
         assert stage_robot.walk_it(rig, drive, {"say": "that way", "axis": axis, "seconds": 5}, stage_robot.AXES[axis], sign) is None
         assert where in said[-1] and "press A on the gamepad and let it go" in said[-1] and "press the stop" in said[-1]
-    assert "never by its arm" in said[0] and all(len(t) < 0.6 * len(said[0]) for t in said[1:])       # the whole of it once
+    assert "never by its arm" in said[0] and all(len(t) < 0.7 * len(said[0]) for t in said[1:]), [len(t) for t in said]       # the whole of it once

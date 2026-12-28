@@ -45,10 +45,11 @@ def personal_addresses(refs):
             if not (NOREPLY.match(author) and NOREPLY.match(committer))]
 
 
-def github(path):
-    """An answer of GitHub's REST API, or None. The GraphQL behind `gh pr` is refused in cloud sessions, so it is not used."""
+def github(path, *change):
+    """An answer of GitHub's REST API, or None. The GraphQL behind `gh pr` is refused in cloud sessions, so it is not used.
+    change: what is to be changed there, as gh's own arguments; without any it only asks."""
     try:
-        run = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        run = subprocess.run(["gh", "api", *change, path], capture_output=True, text=True, encoding="utf-8", errors="replace")
         return json.loads(run.stdout) if run.returncode == 0 else None
     except (OSError, ValueError):
         return None

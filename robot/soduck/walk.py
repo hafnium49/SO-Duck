@@ -48,6 +48,8 @@ import importlib.util
 import math
 import os
 import pickle
+import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -72,6 +74,7 @@ HEAD_KP = 8                       # upstream's start() lowers the head's four P 
 DATA = Path(__file__).resolve().parent / "data"
 BNO055_SYS_STATUS, BNO055_SYS_ERR = 0x39, 0x3A
 BNO055_FUSION_RUNNING = 5
+ALL_ONES = -0.01                 # m/s^2 on all three axes: every bit read as 1, which the Pi's bus does with this chip. It says that nothing pulls at the robot
 ACCEL_MOST = 40.0                # m/s^2 on one axis: with fusion the chip measures up to 4 g, so more is a misread
 I2C_DEVICE = "/dev/i2c-1"
 
@@ -133,20 +136,23 @@ def quiet(imu_class):
         dropped = 0                                      # readings that no robot can make, which stage 1 counts; there before the thread runs
 
         def imu_worker(self):
-            said = -10.0
+            said, has_read, none = -10.0, False, 0
             while True:
                 t = monotonic()
                 try:
                     gyro, accelero = np.array(self.imu.gyro, float), np.array(self.imu.acceleration, float)
-                    if not np.isfinite([gyro, accelero]).all():              # the driver's None, before the IMU has one
-                        raise ValueError("no reading yet")
-                    if np.abs(gyro).max() > watches.FallWatch.GYRO_MOST or np.abs(accelero).max() > ACCEL_MOST:
+                    none = 0 if np.isfinite([gyro, accelero]).all() else none + 1
+                    if none:              # the driver's None, before the IMU has one
+                        # ... or after it has lost its supply for a moment: it wakes up measuring nothing, and only a new start of the program sets it up
+                        raise ValueError("it has started anew by itself and measures nothing until the program is started again. Its supply or a plug failed for a moment" if none >= 5 else "") if has_read else ValueError("no reading yet")
+                    if np.abs(gyro).max() > watches.FallWatch.GYRO_MOST or np.abs(accelero).max() > ACCEL_MOST or np.abs(accelero - ALL_ONES).max() < 1e-6:
                         self.dropped += 1
                         raise ValueError(f"no such reading is possible: {gyro}, {accelero}")       # a Pi misreads this chip now and then, and the policy would act on it
+                    has_read = True
                     accelero[0] -= self.x_offset
                     self.imu_queue.put({"gyro": gyro, "accelero": accelero})
                 except Exception as exc:                 # the bus's, the driver's: the thread must outlive each
-                    if t - said >= 10.0:
+                    if t - said >= 10.0 and str(exc):
                         heard(f"[IMU]: {exc}")
                         said = t
                 sleep(max(0.0, 1 / self.sampling_freq - (monotonic() - t)))          # upstream's own pace
@@ -254,6 +260,8 @@ def subclass(upstream):
             self.motions = DATA / "motions.json"
             kwargs["commands"] = False          # the controller reads the gamepad, not upstream's class
             super().__init__(onnx_model_path, serial_port=serial_port, **kwargs)
+            if hasattr(getattr(self, "policy", None), "ort_session"):
+                self.policy.ort_session = policy.session(onnx_model_path)
             self.first_filter = copy.deepcopy(self.action_filter)
             if self.live:
                 options = dict(soduck or {})
@@ -265,9 +273,12 @@ def subclass(upstream):
                 battery = Path(options.pop("battery", None) or RECORD / "stage3" / "battery.json")
                 self.controller = build_controller(self, contract=self.contract, cleared=self.cleared, **options)
                 try:                                # how far this battery sags at a walk's peaks: stage 3 measured it (stage_robot.voltage)
-                    self.controller.machine.walks_from_v = float(json.loads(battery.read_text(encoding="utf-8"))["walks_from_v"])
+                    self.controller.battery_at_stage_3 = json.loads(battery.read_text(encoding="utf-8"))
+                    self.controller.machine.walks_from_v = float(self.controller.battery_at_stage_3["walks_from_v"])
                 except (OSError, ValueError, KeyError, TypeError):
-                    pass                            # stage 3 was not taken yet: only a critical battery is refused
+                    if battery.exists():            # else stage 3 was not taken yet: only a critical battery is refused
+                        self.controller.battery_at_stage_3, self.controller.machine.walks_from_v = None, 8.0
+                        heard("what stage 3 read of the battery cannot be read: a walk asks for 8.0 V until stage 3 has been taken again")
 
         # ------------------------------------------------------------ start
         def start(self):
@@ -391,6 +402,7 @@ def subclass(upstream):
                     look = self.hours.look()
                     if look is not None:
                         self.controller.say(look)
+                        self.controller.shake()
                     self.tell_hours()
                 else:
                     self.restart_policy()
@@ -533,7 +545,8 @@ def subclass(upstream):
             gone = (c.let_go if c.powered else set()) | (quiet & set(c.hwi.missing) if quiet < set(c.hwi.ids) else set())
             legs, blind = set(config.LEG_IDS.values()), "IMU fault" in str(c.feedback_fault)
             self.faults.update(dict.fromkeys(({"horn", "arm"} if legs & gone else set()) | ({"arm"} if gone - legs else set()) |
-                                             ({"horn"} if c.leg_told else set()) | ({"body"} if blind else set()), True))
+                                             ({"horn"} if c.leg_told or c.horn_moved else set()) | ({"soles"} if c.horn_moved else set()) |
+                                             ({"body", "arm"} if blind or c.hwi.bus.port_error is not None else set()), True))      # mended inside the body, where the arm comes off for it
             if blind or "floor" in self.faults:          # it may have fallen, and nobody saw it; an IMU that is back has
                 self.faults["floor"] = blind
 
@@ -543,7 +556,10 @@ def subclass(upstream):
                 return
             new, self.filed = dict(self.faults), dict(self.faults)
             try:
-                self.brought_up.ask(*(k for k in new if k != "floor"))
+                self.brought_up.ask(*(k for k in new if k not in ("floor", "soles")))
+                if "soles" in new and not self.brought_up.sent():
+                    self.brought_up.data["sent"] = {"at": None, "to": 5}             # a look at the horns does not answer what the legs have read
+                    self.brought_up.save()
                 if "floor" in new:
                     self.brought_up.set_floor(WALK) if new["floor"] else self.brought_up.off_floor()
             except OSError as exc:
@@ -629,14 +645,32 @@ def _walk(rlwalk, args, halt):
     from .cli import _end_as_by_hand
     _end_as_by_hand()                                    # a lost ssh ends it as Ctrl-C does
     walker.run()
+    if hot := heat():
+        heard(hot)
     if walker.halted:
         (halt or _halt)()
     return 0
 
 
+def heat(shell=None):
+    """What a walk's end says if the Pi has slowed itself down for its warmth since it was switched on. In stage 1 a minute was looked at, and a closed body warms up for longer."""
+    from .stage_pi import NO_THROTTLE, temperature
+    try:
+        if shell is None:
+            text = subprocess.run(["vcgencmd", "get_throttled"], capture_output=True, text=True, timeout=5, check=False).stdout
+        else:
+            text = shell()
+        flags = re.search(r"0x([0-9a-fA-F]+)", text)
+        if flags and int(flags[1], 16) & NO_THROTTLE:
+            return (f"the Pi slowed itself down because it was hot; it is at {temperature():.0f} C now. Let the Duck cool down, switched off, for half an hour. "
+                    "If it comes again: the heatsink on the Pi (MAINTENANCE.md, Inside the body)")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return None
+
+
 def _halt():
     """B held in Park: torque is off with the finger on the pad; halt the Pi (BUILD_PLAN section 9)."""
-    import subprocess
     for command in (["sudo", "-n", "shutdown", "-h", "now"], ["systemctl", "poweroff"]):      # -n: a password asked for here would wait unseen
         try:
             if subprocess.run(command, check=False).returncode == 0:

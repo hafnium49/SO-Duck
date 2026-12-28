@@ -29,9 +29,14 @@ STANDIN = {
 GH = """import json, pathlib, sys
 file = pathlib.Path("HERE/answers.json")
 answers = json.loads(file.read_text()) if file.exists() else {}
-if sys.argv[1] != "api" or sys.argv[2] not in answers:
+if sys.argv[1] != "api" or sys.argv[-1] not in answers:
     sys.exit(1)
-print(json.dumps(answers[sys.argv[2]]))
+if "base=main" in sys.argv:
+    if answers.get("no change"):
+        sys.exit(1)
+    answers[sys.argv[-1]]["base"]["ref"] = "main"
+    file.write_text(json.dumps(answers))
+print(json.dumps(answers[sys.argv[-1]]))
 """
 
 
@@ -227,6 +232,35 @@ def test_a_pull_request_lands_as_a_merge_by_the_no_reply_identity():
         assert code == 0 and on_main(c) == f"someone|{good}|{good}|{main} {head}|Merge pull request #7 from someone/good", (out, on_main(c))
         assert "not merged yet" in out                    # the stand-in still says open
         assert len(git(c.repo, "worktree", "list").splitlines()) == 1
+
+
+def stacked(c, **more):
+    """#7 into main, and #8 built on it."""
+    c.branch("lower", {"c.txt": "new\n"})
+    c.branch("upper", {"d.txt": "new\n"}, start="origin/lower")
+    c.github("lower")
+    answers = json.loads((c.dir / "answers.json").read_text(encoding="utf-8"))
+    c.github("upper", number=8, base={"ref": "lower"})
+    upper = json.loads((c.dir / "answers.json").read_text(encoding="utf-8").replace("/pulls/7", "/pulls/8").replace("/issues/7", "/issues/8"))
+    (c.dir / "answers.json").write_text(json.dumps(answers | upper | more), encoding="utf-8")
+
+
+def test_pull_requests_that_build_on_each_other_land_in_one_go():
+    """Nine of twelve were refused, for their base was the one before and not main."""
+    with Case() as c:
+        stacked(c)
+        code, out = tool("land.py", c.repo, "7", "8", "--word", "Merge 7 and 8")
+        assert code == 0 and on_main(c).endswith("|Merge pull request #8 from someone/upper"), out
+        assert json.loads((c.dir / "answers.json").read_text(encoding="utf-8"))["repos/someone/duck/pulls/8"]["base"]["ref"] == "main"
+
+
+def test_one_that_builds_on_another_does_not_land_before_it_or_where_github_keeps_its_base():
+    with Case() as c:
+        stacked(c, **{"no change": True})
+        before = on_main(c)
+        for numbers, words in ((["8"], "named before it"), (["8", "7"], "named before it"), (["7", "8"], "does not set #8")):
+            code, out = tool("land.py", c.repo, *numbers, "--word", "Merge 7 and 8")
+            assert code == 1 and words in out and on_main(c) == before, out
 
 
 def test_a_regenerated_inventory_is_part_of_the_merge_that_lands():

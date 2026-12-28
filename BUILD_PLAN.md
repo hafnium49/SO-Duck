@@ -77,7 +77,7 @@ Dropped on 2026-12-23. All parts are printed in one job ([OWNER_TASKS.md](OWNER_
     - *Estimated in simulation on 2026-12-11 ([`walk_current.py`](spikes/electrical/walk_current.py), [WIRING.md](WIRING.md)):* I_walk 8.6 A for the ten leg servos at the specification's Kt, an upper bound, with the arm in the carry posture; I_stand 2.5 A. The budget is then 14.9 A, the board and cells at least 18.7 A, and the stop's 40 A covers it. Stages 3 to 5 measure it.
     - *Again on 2026-12-26, with the policy that this robot will walk with ([`leg_load.py`](spikes/walking/leg_load.py)):* I_walk 10.0 A. The budget is then 16.4 A, the board and cells at least 20.5 A, and the 40 A still covers it. On the parts of 2026-12-27, with steps 1.1 times as quick, it is 10.3 A: a budget of 16.8 A, and 21.0 A for the board and cells.
 - **The walking model.** Hand the weights (the model's: nothing is weighed, since the SO-Duck training varies the masses, section 10), the cables, the Pi and the kept parts to the owner's walking repository, so its policy is checked against the robot as it will be built.
-  - *Replayed on 2026-12-17* in the [equipment study](spikes/handoff/REPORT.md). The revised motions pass the 5 mm unloaded static support check in seven simulated mass cases. The smallest margin was 5.149 mm over stored rows and jaw ranges, and 5.119 mm in simulated playback rounded to servo steps. With the final motions and parts they are 10.635 mm and 10.348 mm, in eleven cases of up to 117.1 g.
+  - *Replayed on 2026-12-17* in the [equipment study](spikes/handoff/REPORT.md). The revised motions pass the 5 mm unloaded static support check in seven simulated mass cases. The smallest margin was 5.149 mm over stored rows and jaw ranges, and 5.119 mm in simulated playback rounded to servo steps. With the final motions and parts they are 11.058 mm and 10.768 mm, in eleven cases of up to 117.1 g.
 - **Stored motions (7.6).** Search the stored postures and their checked paths again for both stances.
   - Require clearance between the arm's own links ([guard spike](spikes/ik_guard/REPORT.md)).
   - Check each path with the jaw at the angle the program holds on it, and each target over the jaw opening allowed there; the exported motions carry that jaw angle. The study checked them all with the jaw closed, and at park the open jaw runs into the mount ([hand-off spike](spikes/handoff/REPORT.md)).
@@ -193,12 +193,12 @@ The follower arm supplies five stock parts: `Motor_holder_SO101_Base`, `Upper_ar
 **To buy: the [purchase list](WIRING.md#purchase-list),** with a part number or an exact specification for each item, in five orders, a mat, a trip to a home centre and a print on A3. It covers:
 
 - One STS3215 of the 7.4 V kind (1/345), unless decision 6 reuses a head servo. The shop's page names no horn with it: a freed head servo's fits.
-- Servo cables of 26 AWG: six in the lengths section 4 gives, two spares, and three of 40 cm for the arm's own lead (300 mm to the yaw servo) and stage 2.
+- Servo cables of 26 AWG: six in the lengths section 4 gives, one for the signal, and three of 40 cm for the arm's own lead (300 mm to the yaw servo) and stage 2.
 - Screws: 8 × M2 × 10, 8 × M2 × 12, 2 × M2 × 8 and 10 × M2 × 6, all thread-forming, and 12 × M3 × 6 with heads no wider than 5.4 mm.
 - The thread-locker of [MAINTENANCE.md](MAINTENANCE.md), spacers for the Pi's expansion board, a heatsink, cable ties and the parking pad's glue.
 - The [independent stop](WIRING.md#the-independent-stop) of decision 9 with its wire and plugs, the fuse of the arm's lead, and [stage 2's supply](WIRING.md#power-for-stage-2).
 - The wood, tape and cord of the [stand and the tether](spikes/stand/REPORT.md), and for the stages on the floor a mat to fall on and a board under the feet.
-- For the readings: an angle gauge, a 100 g weight, a 20 mm cube, and the two A3 sheets printed at 100 %. No voltmeter.
+- For the readings: an angle gauge, a 100 g weight, a 20 mm cube, and the two A3 sheets printed at 100 %. No voltmeter; a multimeter only for the plug of the arm's supply, before its first use ([WIRING.md](WIRING.md#the-independent-stop)).
 
 A second bus board and a micro-USB OTG hub are bought only if the bus timing fails at stage 3 (7.3).
 

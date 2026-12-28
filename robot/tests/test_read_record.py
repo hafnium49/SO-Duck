@@ -53,6 +53,38 @@ def test_the_stage_that_stopped_last_is_told_with_its_reading_and_its_line(tmp_p
     assert read(capsys, tmp_path, "--stage", 6)[0] == 2 and read(capsys, tmp_path / "stages" / "nothing")[0] == 2
 
 
+def test_the_last_try_is_the_last_by_count_where_the_clock_went_back(tmp_path, capsys):
+    """A Pi has no clock of its own: after a pulled plug it begins hours back, and an older stop, mended since, was read as the last."""
+    record(tmp_path, 5, "15:00:00", "STOP", stopped_at="feet", what="an older stop", count=10)
+    record(tmp_path, 4, "14:00:00", "STOP", stopped_at="feet", what="an older one still", count=7)
+    record(tmp_path, 5, "11:00:00", "STOP", stopped_at="stand", what="the last stop", count=20)
+    assert "Stage 5, the last try: STOP" in read(capsys, tmp_path)[1] and "the last stop" in read(capsys, tmp_path)[1].split("the last try")[1]
+    record(tmp_path, 3, "10:00:00", "STOP", stopped_at="x", what="the very last", count=30)
+    assert "Stage 3, the last try: STOP" in read(capsys, tmp_path)[1]
+
+
+def test_a_new_gamepads_stop_is_not_taken_for_stage_1s(tmp_path, capsys):
+    record(tmp_path / "gamepad", 1, "15:00:00", "STOP", stopped_at="pad", what="a gamepad", count=99)
+    record(tmp_path, 1, "09:00:00", count=5)
+    record(tmp_path, 3, "11:00:00", "STOP", stopped_at="x", what="the third stage", count=9)
+    assert "Stage 3, the last try: STOP" in read(capsys, tmp_path)[1]
+
+
+def test_what_led_to_the_stop_is_packed_first_whatever_its_date(tmp_path, monkeypatch):
+    import os
+    from types import SimpleNamespace
+    folder = tmp_path / "stage3"
+    folder.mkdir()
+    for k in range(4):
+        (folder / f"study_{k}.jsonl.gz").write_bytes(b"x" * 1000)
+    save = lambda path: (path.write_bytes(b"y" * 1000), os.utime(path, (0, 0)))      # noqa: E731
+    drive = SimpleNamespace(controller=SimpleNamespace(recorder=SimpleNamespace(save=save)), rows=[1])
+    monkeypatch.setattr(stage, "HANDED_MB", 0.0021)
+    stage.hand_in(SimpleNamespace(folder=folder, record=tmp_path, config=tmp_path / "none"), drive)
+    names = zipfile.ZipFile(folder / stage.HANDED).namelist()
+    assert len(names) == 2 and f"stage3/{stage.LAST}" in names
+
+
 def test_a_reading_unlike_the_sound_robots_is_told_though_it_passed(tmp_path, capsys):
     name, value = next((n, v) for n, v in json.loads(read_record.SOUND.read_text())["3"].items() if n.endswith("the arm off its target"))
     record(tmp_path, 3, "09:00:00", readings=[{"step": "study", "name": name, "value": value + 0.3, "unit": "deg", "low": None, "high": 1.0, "ok": True}])

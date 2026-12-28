@@ -731,6 +731,7 @@ def test_a_twist_that_the_legs_read_under_the_policy_goes_out_of_the_ankles_zero
     assert done == ({} if not moved else {"left_ankle": pytest.approx(moved, abs=0.2), "right_ankle": pytest.approx(-moved, abs=0.2)})
     assert max(moves) <= math.radians(0.5) * config.LOOP_S * 1.001   # no jump under a robot that stands
     assert any("moved by" in s for s in said) == bool(moved)
+    assert c.horn_moved == (abs(twist) > 2.5 and mode == "walk")
     if moved:
         assert abs(c.soles[0] - c.soles[1]) < 0.3
         assert c.raw[0] - c.raw[1] == pytest.approx(twist, abs=0.3)      # what is judged is what the zeros said
@@ -1007,7 +1008,7 @@ def test_the_end_of_the_steps_is_told(tmp_path):
     for then, words in ((lambda k: ["left_knee", "right_knee"] if k >= 60 else ["left_knee"], "stops now: hold it"), (lambda k: [] if k >= 60 else ["left_knee"], "answers again")):
         c, port, _ = controller(tmp_path, rocking)
         said, tell = [], c._tell
-        c._tell = lambda text: (said.append(text), tell(text))
+        c._tell = lambda text, *shake: (said.append(text), tell(text, *shake))
         seen = silence(c, port, lambda k: then(k) if k >= 5 else [], cycles=200)
         assert seen[50] == pytest.approx(0.08) and seen[-1] == 0.0
         assert sum(words in s for s in said) == 1, said

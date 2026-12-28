@@ -38,7 +38,7 @@ def test_a_press_without_a_word_is_found(monkeypatch):
 
 def test_a_loose_plug_without_a_word_is_found(monkeypatch):
     tell = controller.Controller._tell
-    monkeypatch.setattr(controller.Controller, "_tell", lambda c, text: None if text.startswith("servo ") else tell(c, text))
+    monkeypatch.setattr(controller.Controller, "_tell", lambda c, text, *shake: None if text.startswith("servo ") else tell(c, text, *shake))
     end, lines = try_seed(1, kind=random_faults.StoryPlugs)
     assert end is None and "no word of servo 13" in lines[0], lines[0]
 

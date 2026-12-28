@@ -141,3 +141,65 @@ def test_a_jaw_shut_by_hand_touches_nothing_where_a_motion_starts(model, stance)
                 rest.set_transform(str(b), place(d, b))
             hit, what = rest.in_collision_single(finger, place(d, body), return_names=True)
             assert not hit, (name, degrees, [m.body(int(b)).name for b in what])
+
+
+def section_y(m, d, bodies, x):
+    """Where the bodies' meshes cross a plumb plane at x mm in front of the trunk's origin: the least and the largest y."""
+    out = []
+    for name in bodies:
+        for _, T in triangles(m, d, m.body(name).id):
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                p, q = T[:, a], T[:, b]
+                cut = (p[:, 0] - x) * (q[:, 0] - x) < 0
+                share = ((x - p[cut, 0]) / (q[cut, 0] - p[cut, 0]))[:, None]
+                out.append((p[cut] + share * (q[cut] - p[cut]))[:, 1])
+    y = np.concatenate(out)
+    return y.min(), y.max()
+
+
+def test_the_thread_s_millimetres_are_the_model_s(model):
+    """What stage 2 makes of the ruler: the forearm laid forward against the board's front edge, the jaw's tips over the tail shelf."""
+    m, d = model
+    from soduck import armprep, config
+
+    def pose(**deg):
+        d.qpos[:] = m.qpos0
+        d.qpos[m.joint("gripper").qposadr[0]] = math.radians(config.JAW_SHUT_DEG)
+        for n, a in deg.items():
+            d.qpos[m.joint(n).qposadr[0]] = math.radians(a)
+        mujoco.mj_kinematics(m, d)
+    pose(forearm_pitch=90)
+    low, high = section_y(m, d, ["forearm_pitch_linkage"], 120.0)
+    assert (low + high) / 2 == pytest.approx(armprep.YAW_MIDDLE_MM, abs=0.3) and high - low == pytest.approx(armprep.FOREARM_MM, abs=0.5)
+    pose(forearm_pitch=90, shoulder_yaw=5)
+    turned = section_y(m, d, ["forearm_pitch_linkage"], 120.0)
+    assert (sum(turned) / 2 - (low + high) / 2) / 5 == pytest.approx(armprep.YAW_MM, abs=0.1)        # to the robot's left
+
+    def tips():
+        points = np.vstack([T.reshape(-1, 3) for n in ("gripper", "moving_jaw_so101_v1") for name, T in triangles(m, d, m.body(n).id) if "03a" not in name])
+        return points[points[:, 0] < points[:, 0].min() + 2][:, 1]
+    pose()
+    straight = tips()
+    assert abs(straight.min() + straight.max()) / 2 < 1.3
+    pose(forearm_roll=5)
+    assert (straight.mean() - tips().mean()) / 5 == pytest.approx(armprep.ROLL_MM, abs=0.15)          # to its right
+
+
+@pytest.mark.parametrize("body, look, along", [("shoulder_pitch_linkage", (-1, 0, 0), 2), ("forearm_pitch_linkage", (-1, 0, 0), 2), ("gripper", (0, 0, 1), 0)])
+def test_the_faces_that_the_gauge_is_laid_on_stand_as_the_prompt_says(model, body, look, along):
+    """Of all flat faces that look rearward or up the largest reads 90 upright, or 0 along the robot."""
+    m, d = model
+    d.qpos[:] = m.qpos0
+    mujoco.mj_kinematics(m, d)
+    faces = {}
+    for name, T in triangles(m, d, m.body(body).id):
+        n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+        area = np.linalg.norm(n, axis=1) / 2
+        n = n / np.maximum(2 * area, 1e-12)[:, None]
+        for a, u, t in zip(area, n, T):
+            if "case" not in name and "03a" not in name and u @ look > 0.95:
+                key = (*u.round(3), round(float(u @ t[0])))
+                faces[key] = faces.get(key, 0.0) + a
+    (ux, uy, uz, _), size = max(faces.items(), key=lambda f: f[1])
+    lean = math.degrees(math.asin((ux, uy, uz)[2 if along == 2 else 0]))
+    assert abs(lean) < 0.1 and size > 300

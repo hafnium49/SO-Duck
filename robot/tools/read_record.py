@@ -39,10 +39,21 @@ def tries(folder):
     for path in sorted(Path(folder).expanduser().rglob("stage[1-6]_*.json"), key=lambda p: p.name):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-            found.setdefault(int(data["stage"]), []).append((path, data))
+            if path.parent.parent.name != "gamepad":         # stage 1's steps for another gamepad, with a count of their own
+                found.setdefault(int(data["stage"]), []).append((path, data))
         except (ValueError, KeyError, TypeError, OSError) as why:
             print(f"cannot be read, and left out: {path} ({why})")
+    for files in found.values():                          # by the count of what was written down: a Pi without a network has no clock to go by
+        files.sort(key=lambda f: (f[1].get("count") or 0, f[0].name))
     return found
+
+
+def last_stop(found):
+    """The stage that stopped last. Stage 2 ran on the PC, with a count and a clock of its own."""
+    ends = {number: files[-1][1] for number, files in found.items()}
+    pi = max((n for n in ends if n != 2), key=lambda n: (ends[n].get("count") or 0, ends[n].get("began") or ""), default=None)
+    stopped = [n for n in (pi, 2) if n in ends and ends[n].get("verdict") != "PASS"] or [n for n in ends if ends[n].get("verdict") != "PASS"]
+    return max(stopped, key=lambda n: ends[n].get("began") or "") if stopped else max(found)
 
 
 def revision_of(digest, most=60):
@@ -165,8 +176,7 @@ def main(argv=None):
         for path, data in found[number]:
             print(f"  stage {number}  {data.get('began')}  {data.get('verdict')}" + (f" at \"{data.get('stopped_at')}\": {data.get('what')}" if data.get("verdict") != "PASS" else "")
                   + ("" if data.get("program") == mine else f"   [another program than this copy's: {data.get('program')}]"))
-    last = [(files[-1][1].get("began") or "", number) for number, files in found.items() if files[-1][1].get("verdict") != "PASS"]
-    number = args.stage or (max(last)[1] if last else max(found))
+    number = args.stage or last_stop(found)
     if number not in found:
         print(f"no record of stage {number}")
         return 2

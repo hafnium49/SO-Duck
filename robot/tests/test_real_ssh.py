@@ -165,16 +165,18 @@ def test_ctrl_c_reaches_the_program_on_the_duck_and_its_results_come_back(window
     terminal.until(f"still {count + 12}\\b")
     terminal.type("\x03")
     terminal.until("STOP: .*ended by hand")
-    terminal.until("the Pi has to be switched off.*Enter alone to leave it on")
-    terminal.type("\n")
+    terminal.until("switch the Duck off now.*Type y or n")
+    terminal.type("\n")                                                  # an Enter alone is no answer
+    terminal.until("switch the Duck off now.*Type y or n")
+    terminal.type("n\n")
     assert terminal.ended() == 1
     assert list((desk.pc / "so-duck-record/stages/stage4").glob("stage4_*.json"))
     write(desk.home / "waits.py", "print('the next one')")                # and the same command again, to its end
     again = Terminal(terminal.command, terminal.env)
     again.until("Then press Enter")
     again.type("\n")
-    again.until("Switch the Duck off now")
-    again.type("\n")
+    again.until("switch the Duck off now")
+    again.type("y\n")
     again.until("Switch the power off now")
     assert again.ended() == 0 and (desk.pi / "down").exists()
 
