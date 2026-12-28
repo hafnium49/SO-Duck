@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 63349,
-      "sha256": "3b9f49f7bca3fb7e665c9adf7f37d1b2b00b04888c18235878afd7c7db0b518e"
+      "bytes": 63510,
+      "sha256": "eb68e1632c03e3936dd3e2f327202cf4bbfa84d8aa52563f1c4887151e6920a8"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124376390
+  "total_bytes": 124376551
 }
