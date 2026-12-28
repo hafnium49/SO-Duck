@@ -147,7 +147,7 @@ def test_a_board_fitted_to_a_sole_that_stood_crooked_does_not_stay(tmp_path):
     and with the soles flat the same command stops at the next far reach for ever: the reaches that told it count as done."""
     order = ("20", "29", "27")
     rig, _ = duck(tmp_path, 4, targets=order)
-    when(rig, "study 20: the legs", lambda r: setattr(r.body, "side", 2.9))
+    when(rig, "study 20: the legs", lambda r: setattr(r.body, "side", 2.7))
     assert take(rig, 4, "template", "down", "study") == 1
     stopped(rig, 4, "study 27: the trunk leaned", "both soles flat")
     kept, board = (rig.record / "stages.json").read_text(), stage_robot.kept_board(rig)
