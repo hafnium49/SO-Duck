@@ -93,6 +93,7 @@ BLOCKED_S = 0.4                       # s: a jaw that stands still so long, well
 CAUGHT_DEG, CAUGHT_S = 3.0, 0.3       # (call) legs that move in the air carry nothing and follow within 0.6 degrees in simulation: one so far behind is held by something
 LEFT_DEG, LEFT_S = 1.5, 1.0           # the same once they have arrived: they settle within half a second
 AIR_TRIM = math.radians(1.0)          # (call) that is 0.4 N m at the legs' stiffness; a leg that hangs asks 0.3 at the hip
+EASED, EASE_RATE = math.radians(5.0), math.radians(10.0)      # (call) rad, rad/s: where the legs stand off a path's first posture they go there so fast, and not in one cycle
 HUB_S = 2.0                          # s at the hub with both feet down and still, before how it stands counts as upright (settle.Upright)
 HUB_STILL = math.radians(0.3)        # (call) rad: still is that the trunk kept within so much of its mean in that time
 HUB_SAME = math.radians(0.06)        # (call) rad: and that its two halves agree so well. A trunk that comes to rest is not still yet, nor is a bad reading of the gyro over
@@ -331,6 +332,7 @@ class Controller:
         self.upright = settling.Upright(self.arm) if settle is not None else None     # the held legs lean against what the IMU sees and their readings do not
         self.hub_seen, self.rocks = deque(maxlen=round((SWINGS_S + 1.0) / config.LOOP_S)), False      # what was seen as up at the hub, cycle by cycle; whether upright is the middle of a swing
         self.hub_turn, self.agreed = 0, 0
+        self.legs_told, self.legs_ease, self.was_mode = None, np.zeros(10), None     # the legs' last target, what is still left to the first ones of a path, and the mode then
         self.legs_held = False           # the legs' goals are the program's, not the policy's, since the last cycle
         if settle is not None:
             self.machine.player.rests = settling.rests
@@ -599,12 +601,19 @@ class Controller:
         goals = told = target
         if self.legs is not None:
             now = None if present is None else present[:10]
+            taken = not self.legs_held or self.machine.mode == "moving" != self.was_mode
+            if taken and self.machine.mode != "fallen":      # a new start, or a path that begins: from where the legs stand, up to 2 degrees off its first posture
+                from_ = (now if not self.legs_held else None if self.legs_told is None else self.legs_told + self.legs_ease)
+                if from_ is not None:
+                    self.legs_ease = np.clip(from_ - target, -EASED, EASED)
+            self.legs_ease = np.sign(self.legs_ease) * np.maximum(np.abs(self.legs_ease) - EASE_RATE * config.LOOP_S, 0.0)
+            self.legs_told, self.was_mode = np.array(target, float), self.machine.mode
             if not self.legs_held:       # the goals in force go on: the policy's last ones, or at power-on the readings
                 self.legs.take_over([self.hwi.goals.get(n, 0.0) for n in config.STUDY_LEGS] if self.hwi.goals else None, now)
                 self.upright, self.rocks = settling.Upright(self.arm), False
             if self.machine.mode != "fallen":
                 before = self.legs.trim
-                target = np.asarray(target) + self._leant(target, lifted)
+                target = np.asarray(target) + self.legs_ease + self._leant(target, lifted)
                 goals = self.legs.goals(target, now, trim=self.low_p_until is None, straightens=self.machine.straightens)
                 if self.lifted_s >= LIFTED_S:            # in the air a joint carries its own leg and no more: a trim that grows there presses on something
                     self.legs.trim = np.where(np.abs(self.legs.trim) > np.maximum(np.abs(before), AIR_TRIM), before, self.legs.trim)
@@ -627,7 +636,7 @@ class Controller:
         return None if reading is None else np.r_[reading[:10] - self.lean_off(), reading[10:]]
 
     def _leant(self, target, lifted):
-        """What the legs' targets are moved by against a lean that only the IMU sees. How it stood is taken at the hub, once it has stood still there."""""
+        """What the legs' targets are moved by against a lean that only the IMU sees. How it stood is taken at the hub, once it has stood still there."""
         seen, hub = self.fall.up if self.imu_seen else None, self.machine.hub
         at_hub = self.machine.mode == "arm" and self.open_n == 0 and self.low_p_until is None and self.arm_targets is not None and \
             max(np.abs(target - hub[:10]).max(), np.abs(self.arm_targets - hub[10:]).max()) < 1e-6

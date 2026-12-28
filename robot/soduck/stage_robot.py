@@ -804,7 +804,7 @@ def play(rig, sheet, drive, stance, floor=False):
             level_floor(sheet, drive, f"before {stance} {name}")
             drive.rows.clear()
         try:
-            drive.go(name)
+            drive.go(name, floor=floor)
             sheet.reading(f"{stance} {name}: the arm off its target", drive.error_deg(), "deg", high=ON_TARGET_DEG, do=TOUCH)
             legs_reading(sheet, drive, f"{stance} {name}: the legs off theirs")
             keep_loads(rig, f"{stance} {name}", drive.rows)
@@ -1958,7 +1958,7 @@ def pickups(rig, sheet):
         drive.rows.clear()
         corrected = []
         rig.leave = "Take the cube out of the jaw, if it holds it."        # whatever stops from here on says so
-        drive.stands()
+        drive.stands(floor=True)
         drive.lines.append("go pickup")
         for _ in range(round(PICKUP_S * config.LOOP_HZ)):
             drive.cycle()

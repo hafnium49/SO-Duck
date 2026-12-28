@@ -1156,6 +1156,47 @@ def test_a_lean_asks_no_joint_beyond_its_end_nor_much_of_one(stance):
             assert np.degrees(np.abs(off)).max() < 6.01 and (end + off >= np.minimum(low, end) - 1e-9).all() and (end + off <= np.maximum(high, end) + 1e-9).all(), (name, lean)
 
 
+def fastest(run, seconds, was=None):
+    """How far a leg's goal went in one cycle at most (deg), run for so long. was: where the legs stand before the first goals."""
+    most = 0.0
+    for _ in range(round(seconds / config.LOOP_S)):
+        run.go(seconds=config.LOOP_S)
+        now = np.array([run.c.hwi.goals.get(n, np.nan) for n in config.STUDY_LEGS])
+        if np.isfinite(now).all():
+            most, was = max(most, 0.0 if was is None else np.degrees(np.abs(now - was)).max()), now
+    return most
+
+
+def stood(at):
+    """The program begins with the joints there."""
+    run = Run()
+    for i, angle in zip([*config.LEG_IDS.values(), *config.ARM_IDS.values()], [*at[:10], *at[10:16]]):
+        run.put(i, angle)
+    run.c.start_checks()
+    return run
+
+
+@pytest.mark.parametrize("off", (1.8, 3.0))
+def test_a_start_with_legs_off_the_hub_eases_them_there(off):
+    """The last run leaned them so. They stepped by all of it in one cycle, and over 2 degrees off it was refused with "put the arm on its pad by hand first"."""
+    at = STUDY.hub.copy()
+    at[[2, 7]] += np.radians((off, -off))
+    run = stood(at)
+    run.c.lines.append("start")
+    assert fastest(run, 4.0, at[:10]) < 0.6 and run.said == ["started in Arm at the hub"]
+    assert np.allclose(run.joints()[:10], STUDY.hub[:10], atol=math.radians(0.3))
+
+
+def test_and_so_does_the_way_off_the_pad():
+    at = STUDY.library["hub_to_park"].postures[-1].copy()
+    at[[2, 7]] += np.radians((1.8, -1.8))
+    run = stood(at)
+    run.go("start", seconds=3.0)
+    assert run.said == ["started in Park"]
+    run.c.lines.append("unpark")
+    assert fastest(run, 20.0, np.array([run.c.hwi.goals[n] for n in config.STUDY_LEGS])) < 0.6 and run.c.machine.mode == "arm", run.said
+
+
 @pytest.mark.parametrize("ends", ("a fall", "the torque off"))
 def test_readings_are_plain_again_once_the_legs_are_not_held_so(ends):
     """What the legs were moved by is taken off their readings wherever they are held against a posture: only while they are held."""

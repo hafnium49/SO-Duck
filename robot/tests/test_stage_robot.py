@@ -2023,6 +2023,31 @@ def test_no_reach_that_is_judged_begins_before_it_is_known_how_the_trunk_stands(
     assert knew and all(knew), knew
 
 
+@pytest.mark.parametrize("closes", (True, False))
+def test_a_stage_that_waits_for_the_trunk_does_not_go_on_over_an_open_foot(tmp_path, monkeypatch, closes):
+    """One open reading of a foot switch ended the wait: the reach was judged without what the legs lean against, or played with the robot in the air."""
+    from soduck import drive as driving
+    began, knew, stands = [], [], driving.Drive.stands
+
+    def opened(self, floor, **more):
+        if floor and not began:
+            began.append(self)
+            self.controller.upright.forget()
+            self.controller.hub_seen.clear()
+            self.run(0.4)
+            rig.body.feet = (False, True)
+            self.run(0.02 if closes else 0.1)
+            if closes:
+                rig.body.feet = (True, True)
+        stands(self, floor, **more)
+        if floor:
+            knew.append(self.controller.upright.reference is not None)
+    monkeypatch.setattr(driving.Drive, "stands", opened)
+    rig, _ = duck(tmp_path, 4, targets=("20",))
+    assert (take(rig, 4) == 0) is closes, tail(rig)
+    assert all(knew) and bool(knew) is closes and (closes or any("a sole is off the floor" in t for t in rig.said)), (knew, tail(rig))
+
+
 def test_stage_6_passes(tmp_path):
     rig, port = duck(tmp_path, 6)
     goals = []

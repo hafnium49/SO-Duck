@@ -143,6 +143,7 @@ JAW_SHUT = math.radians(JAW_SHUT_DEG)      # shut by hand, the tips touch: that 
 LEGS_NEAR = math.radians(10.0)           # legs this close to a hub go there by themselves, the arm on its pad: less than between the hubs
 LEGS_SAG = math.radians(3.0)             # what the held legs give under the robot
 ARRIVED = math.radians(5.0)              # the arm trails its goal by less than this as a motion ends, also with a weight in the jaws
+LEANT_AT_THE_HUB = math.radians(4.5)     # (call) the legs that the last run leaned against a tilt (settle.Upright) stand off the hub by so much, and are eased there
 LEGS_STEP = math.radians(5.0) / 50       # a cycle: 5 degrees a second
 WRIST_BY_HAND = math.radians(8.0)        # (call) as near as a hand lays the wrist: a centimetre at the finger. The servos turn it the rest of the way, as slowly as the legs
 
@@ -1037,7 +1038,8 @@ class ModeMachine:
                 out.jaw = self.jaw = clamp_jaw(self.jaw_closed, pad_jaw)
                 self._say(out, "started in Park")
                 return out
-            if _near(status.at, stored.hub) and (not status.fixture or _read_inside(status.jaw, stored.hub_jaw)):
+            if (_near(status.at, stored.hub) if status.fixture else _arm_near(status.at, stored.hub) and near(status.at[LEGS], stored.hub[LEGS], LEANT_AT_THE_HUB)) and \
+                    (not status.fixture or _read_inside(status.jaw, stored.hub_jaw)):
                 self.stance = name
                 self._use_set(stored)
                 self.mode, self.hold = "arm", self.hub.copy()
