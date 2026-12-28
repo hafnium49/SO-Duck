@@ -607,7 +607,7 @@ yes_or_no() {  # what is asked. 0: yes. An Enter alone is asked again: after a p
 
 offer_off() {  # after a command that leaves the Duck on. One that is switching itself off already is not asked about
     remote <<<'[[ $(systemctl is-system-running 2>/dev/null) != stopping ]]' 2>/dev/null || return 0
-    if yes_or_no "Do not touch the power switch yet. Type y only if all three are so: the robot is on its stand or in your hands, the stop is pressed, and this command shall switch the Duck's computer off now."; then switch_off; else echo "It stays on. Before its power goes off: bash robot/stage.sh off"; fi
+    if yes_or_no "Do not touch the power switch yet. Type y only if all three are so: the robot is on its stand, in your hands or lying down, the stop is pressed, and this command shall switch the Duck's computer off now."; then switch_off; else echo "It stays on. Before its power goes off: bash robot/stage.sh off"; fi
 }
 
 walk_record() {  # the last walk's recording, from the Duck; one that went off with its walk is fetched before the next
@@ -820,5 +820,5 @@ if ((code == 0)); then
 else
     ((code != 255)) || exit 1
 fi
-if yes_or_no "Do not touch the power switch yet. Type y only if all three are so: the robot is on its stand or in your hands, the stop is pressed, and this command shall switch the Duck's computer off now. It says when the power switch may follow. Left on, it empties the battery in a few hours."; then switch_off; else echo "It stays on. Before its power goes off: bash robot/stage.sh off"; fi
+if yes_or_no "Do not touch the power switch yet. Type y only if all three are so: the robot is on its stand, in your hands or lying down, the stop is pressed, and this command shall switch the Duck's computer off now. It says when the power switch may follow. Left on, it empties the battery in a few hours."; then switch_off; else echo "It stays on. Before its power goes off: bash robot/stage.sh off"; fi
 exit $((code > 0))

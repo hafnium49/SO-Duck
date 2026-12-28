@@ -218,7 +218,7 @@ def test_free_control_starts_only_where_the_trunk_is_near_level(arm):
     assert r.m.free_ready and np.abs(r.st.present - r.stored.hub).max() > 0.01
 
 
-NO_WAY = "no checked path back to the hub from here: jog back, or hold the body, press the stop: the arm drops"
+NO_WAY = "no checked path back to the hub from here: jog back, or hold the body (tied to its stand: the arm), press the stop: the arm drops"
 
 
 @pytest.mark.parametrize("stance, target, n, joint, deg", [("walking", "13", 600, 12, 8.0), ("walking", "13", 600, 11, -8.0),
