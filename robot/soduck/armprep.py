@@ -37,6 +37,8 @@ FOLLOWER_IDS = dict(zip(("shoulder_yaw", "shoulder_pitch", "forearm_pitch", "wri
                         range(1, 7)))       # an SO-101 follower's IDs, 1 at the base to 6 at the gripper
 NEW_JOINT = "forearm_roll"                  # the joint a follower does not have
 WIGGLE_DEG = 15.0                           # what a prepared servo does to show which one it is
+TURN_DEG_S = 45.0                       # (call) to a middle that may be half a turn away: slow enough to pull a hand back
+LAGS_DEG = 15.0                         # (call) a bare servo stays a few degrees behind at that speed
 TOOTH_DEG = 360 / 25                        # the output shaft's 25 teeth
 FAULT_BITS = 1 << 1 | 1 << 2 | 1 << 3 | 1 << 5   # of a servo's status byte: sensor, heat, current, overload. Not the voltage, which a leg's own limit of
                                             # 8.0 V sets on a full battery, nor bit 4, which some tables give as "torque on". What was written is read back anyway
@@ -206,8 +208,11 @@ def prepare_one(bus, servo_id, joint, directory, say=print, wait=time.sleep, set
             say(f"the ID did not change to {new_id}")
             return False
     wrong = write_checked(bus, new_id, registers)
-    bus.write_register(new_id, "Goal_Position", ft.CENTRE)
-    bus.write_register(new_id, "Torque_Enable", 1)
+    try:
+        turn_to(bus, new_id, ft.CENTRE, wait)
+    except Refused as exc:
+        say(str(exc))
+        return False
     wait(settle_s)
     if wiggle:
         for offset in (WIGGLE_DEG, -WIGGLE_DEG, 0.0):
@@ -223,6 +228,38 @@ def prepare_one(bus, servo_id, joint, directory, say=print, wait=time.sleep, set
     ok = not wrong and abs(position - ft.CENTRE) <= 2 and after.get("ID") == new_id
     say("read-back equals the table" if ok else "NOT as the table: see above")
     return ok
+
+
+def turn_to(bus, servo_id, goal, wait=time.sleep):
+    """To a place that may be half a turn away, evenly. On one bare goal it swung at 300 deg/s, and somebody who had left the arm in one piece leaned over it."""
+    bus.write_register(servo_id, "Torque_Enable", 0)
+    here = bus.read_register(servo_id, "Present_Position") % ft.STEPS_PER_TURN
+    bus.write_register(servo_id, "Goal_Position", here)
+    bus.write_register(servo_id, "Torque_Enable", 1)
+    n = max(1, math.ceil(abs(goal - here) * 360 / ft.STEPS_PER_TURN / TURN_DEG_S / config.LOOP_S))
+    for k in range(1, n + 1):
+        asked = round(here + (goal - here) * k / n)
+        bus.write_register(servo_id, "Goal_Position", asked)
+        wait(config.LOOP_S)
+        if k % 5 == 0 and (short := abs(bus.read_register(servo_id, "Present_Position") - asked) * 360 / ft.STEPS_PER_TURN) > LAGS_DEG:
+            bus.write_register(servo_id, "Torque_Enable", 0)
+            raise Refused(f"servo {servo_id} stays {short:.0f} degrees behind as it turns: something hangs on its shaft or holds it")
+
+
+def cuts_the_supply(bus, ids, hands, wait):
+    """Before anything heavier than a bare servo moves: a stop that is not in the supply's lead stops nothing, and all the rest looks the same."""
+    hands.ask("Press the stop and leave it pressed, nothing unplugged yet, then press Enter: it is tried now whether it cuts the supply.")
+    wait(1.0)
+    if still := heard(bus, ids):
+        raise Refused(NOT_IN_LINE.format(", ".join(map(str, still))))
+
+
+def heard(bus, ids):
+    """Which of these answer. A board that is not there without its supply, with nobody on it, is silence too."""
+    try:
+        return [i for i in ids if bus.ping(i)]
+    except (BusError, OSError):
+        return []
 
 
 def turn_again(bus, servo_id, wait=time.sleep):
@@ -293,8 +330,7 @@ def _as_a_leg(bus, joint, servo_id, before, say, wait):
             raise Refused(f"{joint} did not take them ({wrong}). Run the same command again")
     from . import library
     goal = ft.rad_to_steps(float(library.load()[0]["study"].hub[config.STUDY_LEGS.index(joint)]))
-    bus.write_register(servo_id, "Goal_Position", goal)
-    bus.write_register(servo_id, "Torque_Enable", 1)
+    turn_to(bus, servo_id, goal, wait)
     wait(1.5)
     there = bus.read_register(servo_id, "Present_Position")
     bus.write_register(servo_id, "Torque_Enable", 0)
@@ -353,6 +389,8 @@ def _alone(bus, joint, found):
     return found[0]
 
 
+NOT_IN_LINE = ("the stop is pressed, and servo {} still answers: it does not cut the supply. Pull the supply's mains plug. The short adapter with the stop goes between the 7.5 V supply and the arm's board "
+               "(WIRING.md, Power for stage 2). Then run the same command again")
 ELBOW = " (the elbow)"                    # as hollow/BUILD.md calls it
 
 
@@ -392,7 +430,8 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     _supply(bus, [servo_id])
     _kind(bus, [servo_id], hands)
     one(NEW_JOINT, servo_id, last=True)
-    hands.ask("Press the stop, take that servo off, and plug the follower's six servos in one chain into the board. Lay them in a row, their shafts up, a flag of tape on each shaft: one after the other turns, and you write its number on it. Release the stop, then press Enter.")
+    cuts_the_supply(bus, [config.ARM_IDS[NEW_JOINT]], hands, wait)
+    hands.ask("Take that servo off, the stop still pressed, and plug the follower's six servos in one chain into the board. Lay them in a row, their shafts up, a flag of tape on each shaft: one after the other turns, and you write its number on it. Release the stop, then press Enter.")
     found = scan(bus) if reconnect is None else scan(reconnect())
     if not found:                               # seven servos one by one would be a poor way to find the stop still pressed
         hands.ask("No servo answers. Press the stop, push each plug of the chain home, and see that the supply is on. Then release the stop and press Enter.")

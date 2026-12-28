@@ -184,3 +184,20 @@ def test_a_step_test_whose_servo_went_silent_says_that_it_may_still_hold():
         clock.wait(seconds)
     assert cli.cmd_step(args("step", "--port", "x", "--id", "42"), Bus(port), said.append, now=clock.now, wait=wait) == 1
     assert "it may still hold" in said[-1] and not any("filed" in line for line in said)
+
+
+def test_whether_a_servo_holds_is_an_exit_code(tmp_path):
+    """What stage.sh asks before the Pi goes off."""
+    port, said = SimPort([SimServo(i) for i in config.ALL_IDS.values()]), []
+    ask = lambda bus: cli.cmd_holds(args("holds", "--port", "x"), bus, said.append)      # noqa: E731
+    assert ask(Bus(port)) == 0
+    port.servos[21].set("Torque_Enable", 1)
+    assert ask(Bus(port)) == 4 and said == ["these servos hold: 21"]
+    for s in port.servos.values():
+        s.mute = True                                                    # the stop is pressed
+    assert ask(Bus(port)) == 0
+
+    class Gone:
+        def read_each(self, ids, name):
+            raise RuntimeError("no board")
+    assert ask(Gone()) == 0

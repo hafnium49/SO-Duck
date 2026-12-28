@@ -91,6 +91,7 @@ case $* in
         mkdir -p ~/so_duck_record/stage$n; echo '{}' > ~/so_duck_record/stage$n/reading.json; [[ $n != 3 ]] || cp ~/so_duck_record/stage2/for_the_duck.json "$PI/handed"; grep -q saved ~/so_duck_record/stages.json 2>/dev/null || echo '{}' > ~/so_duck_record/stages.json
         echo "the program's own words"; [[ $FAULT != lost ]] || exit 255; [[ $FAULT != stopped ]] || { echo pack > ~/so_duck_record/stage$n/for_a_session.zip; exit 1; }; [[ $FAULT != killed ]] || exit 137;;
     *"-m soduck hours --kept"*) exec python3 "$@";;
+    *"-m soduck holds"*) [[ -s $PI/holds ]] || exit 0; sed -i 1d "$PI/holds"; exit 4;;
     *"-m soduck hours"*) echo "walked 0.0 h";;
     *not_brought_up*) [[ $FAULT != not-passed ]] || echo "stage 4 has not passed";;
     *soduck_walk.py*) echo "$PWD $*" > "$PI/walked"; [[ $FAULT != refused ]] || { echo "not walking: stage 4 has not passed"; exit 2; }
@@ -683,6 +684,16 @@ def brought_up(desk):
     write(desk.home / "so_duck/robot/soduck/boot.py", (ROBOT / "soduck/boot.py").read_text(encoding="utf-8"))
     write(desk.home / "so_duck/robot/soduck/__init__.py", "")
     return desk
+
+
+@pytest.mark.parametrize("times", [0, 1, 3])
+def test_the_pi_does_not_go_off_unseen_while_the_servos_hold(brought_up, times):
+    """A y to the evening's last question, after a STOP on the floor: nothing watched the robot any more, and it fell at the power switch."""
+    write(brought_up.home / "so_duck/robot/soduck/cli.py", "")
+    write(brought_up.pi / "holds", "x\n" * times)
+    code, out = brought_up("off", "\n\n\n")
+    assert code == 0 and out.count("The servos still hold") == min(times, 2) and (brought_up.pi / "down").exists(), out
+    assert not times or out.index("The servos still hold") < out.index("Switch the power off now")
 
 
 def test_the_ducks_computer_is_looked_at_before_it_is_taken_apart(desk):

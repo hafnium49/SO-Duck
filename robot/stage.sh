@@ -532,7 +532,18 @@ first_look() {  # before the program of this repository is on the Duck: whether 
         *) echo "The Duck's computer could not be looked at ($code). It goes off all the same. Before anything is printed or ordered, and before the Duck is taken apart, switch it on and run this once more; if it says so again, start a session on this repository." ;;
     esac
 }
+let_go() {  # a y at the end of an evening, with the robot still standing on stiff legs: the Pi went off, and it fell at the power switch
+    local n code
+    for n in 1 2; do
+        code=0
+        remote <<<'[[ -f ~/so_duck/robot/soduck/cli.py ]] || exit 0; cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -m soduck holds --port /dev/ttyACM0' >/dev/null 2>&1 || code=$?
+        ((code == 4)) || return 0
+        pause "The servos still hold. Without power they let go, and the robot falls from where it stands. Set it on its stand, or hold it by its body with one hand, and press the stop with the other: the arm drops."
+    done
+}
+
 switch_off() {
+    let_go
     if shut_down; then echo "Switch the power off now, one hand on the robot's body."; else echo "The Pi did not confirm. Wait until its green light has stopped flashing, then switch the power off, one hand on the robot's body. If it goes on for two minutes, the Pi has refused: switch the power off all the same, as the Duck always was, and tell a session these lines."; fi
 }
 

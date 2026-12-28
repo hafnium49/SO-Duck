@@ -62,7 +62,9 @@ def waiter(port):
 def plugs(port, chain, seventh, singles=None):
     """What a person plugs in at each prompt of prepare."""
     def act(text):
-        if "in one chain" in text:
+        if "nothing unplugged yet" in text:
+            port.servos = {}                         # the stop is pressed
+        elif "in one chain" in text:
             port.servos = {s.id: s for s in chain}
         elif "plug in only" in text:
             if singles is not None:
@@ -80,6 +82,35 @@ def run_prepare(tmp_path, port, act, *more):
     return code, said, person
 
 
+def test_a_stop_that_is_not_in_the_supplys_lead_ends_the_preparation(tmp_path):
+    """The supply's own plug fits the board too, and then all the rest looks the same: the stop would have stopped nothing."""
+    chain, seventh, port = [SimServo(i) for i in range(1, 7)], SimServo(1), Recorder([])
+    act = plugs(port, chain, seventh)
+    code, said, person = run_prepare(tmp_path, port, lambda text: None if "nothing unplugged yet" in text else act(text))
+    assert code == 1 and any("the stop is pressed, and servo 43 still answers" in t and "goes between the 7.5 V supply and the arm's board" in t for t in said), said[-4:]
+    assert not any("in one chain" in t for t in person.asked)
+
+
+def test_a_servo_goes_to_its_middle_slowly_and_one_that_something_holds_lets_go(tmp_path):
+    """In an arm that nobody had taken apart a link swung round at 300 degrees a second."""
+    class Watched(Recorder):
+        def step(self, dt):
+            before = {i: s.true_position for i, s in self.servos.items()}
+            super().step(dt)
+            fastest.append(max((abs(s.true_position - before[i]) * 360 / ft.STEPS_PER_TURN / dt for i, s in self.servos.items() if i in before and abs(before[i] - ft.CENTRE) > 250), default=0.0))      # beyond the little both ways
+    fastest, port = [], Watched([])
+    chain = [SimServo(i, position=100 if i % 2 else 4000) for i in range(1, 7)]
+    code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, SimServo(1, position=3900)))
+    assert code == 0 and 30 < max(fastest) < 90, (said[-3:], max(fastest))
+    port = Watched([SimServo(43, position=1000)])
+    turned = []
+    real = port.step
+    port.step = lambda dt: (turned.append(1), None if len(turned) > 40 else real(dt))[1]                    # held after 0.8 s
+    with pytest.raises(armprep.Refused, match="degrees behind as it turns"):
+        armprep.turn_to(Bus(port), 43, ft.CENTRE, waiter(port))
+    assert not port.servos[43].get("Torque_Enable")
+
+
 def test_prepare_takes_the_seventh_alone_and_then_the_followers_six_in_one_chain(tmp_path):
     chain = [SimServo(i, position=1500 + 100 * i, Max_Temperature_Limit=80, Overload_Torque=25, Unloading_Condition=0,
                       Homing_Offset=5 * i) for i in range(1, 7)]
@@ -87,7 +118,7 @@ def test_prepare_takes_the_seventh_alone_and_then_the_followers_six_in_one_chain
     port = Recorder([])
     code, said, person = run_prepare(tmp_path, port, plugs(port, chain, seventh))
     assert code == 0, said
-    assert ["seventh" in t for t in person.asked if "plug" in t.lower()] == [True, False]   # two plug-ins for seven servos, a supply lead turned round meets one
+    assert ["seventh" in t for t in person.asked if "plug" in t.lower() and "nothing unplugged yet" not in t] == [True, False]   # two plug-ins for seven servos, a supply lead turned round meets one
     got = {s.id: s for s in chain + [seventh]}
     assert set(got) == set(config.ARM_IDS.values()) and chain[0].id == 40 and chain[3].id == 44 and seventh.id == 43
     limits = armprep.torque_limits()

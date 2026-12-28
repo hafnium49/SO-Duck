@@ -592,6 +592,7 @@ STAGE_3 = [
     ("a battery not charged", ("stop",), lambda r: sag(r, 68, config.ALL_IDS.values()), ("the battery",)),
     ("a foot switch that closes for a moment only", ("soles",), lambda r: r.on_say.update({"Press down lightly on both feet": flickers}), ("foot switch",)),
     ("a foot switch open", ("soles",), lambda r: r.on_say.pop("Press down lightly on both feet"), ("foot switch",)),
+    ("the belly comes off the plate in a reach", ("soles", "study"), lambda r: on_the_way_to(r, "20", lambda q: setattr(q.body, "tilt", 9.0)), ("study 20: the trunk leaned on its stand by", "press the stop")),
     ("the trunk not on its stand", ("soles",), lambda r: setattr(r.body, "tilt", 8.0), ("leans",)),
     ("missed answers", ("bus",), lambda r: r.on_say.update({"two minutes": lambda q: setattr(servo(q, 45), "mute", True)}), ("missed two answers running", "45")),
     ("answers missed now and then", ("bus",), lambda r: (setattr(r, "probe_s", 0.4), misses(r, 45, 3)), ("loops with a missed answer, from [45]", "at most 1 wanted")),
@@ -985,6 +986,45 @@ def test_stage_4_stops(tmp_path, change, words):
     assert take(rig, 4) == 1
     stopped(rig, 4, *words)
     assert any("Then lift the robot by its sides" in t for t in rig.said) or "100.5 mm" in words[0]    # there nothing had torque yet
+
+
+@pytest.mark.parametrize("tries, passes", [(1, True), (3, False)])
+def test_a_robot_that_sits_crooked_on_its_stand_keeps_its_torque(tmp_path, tries, passes):
+    """A y to "does its belly lie on the plate", and it slid off as everything let go, with the mark of the floor already gone."""
+    rig, port = duck(tmp_path, 4, targets=("20",))
+    armprep.merge_config(rig.config, stage_3_up=[0.0, 0.0, 9.81])
+    down, asked = rig.hands.answers["back onto its stand"], []
+
+    def crooked(p):
+        asked.append(sum(s.get("Torque_Enable") for s in p.servos.values()))
+        down(p)
+        rig.body.tilt = 15.0 if len(asked) <= tries else 0.0
+        return "y"
+    rig.hands.answers["back onto its stand"] = rig.hands.answers["It leans otherwise than"] = crooked
+    assert take(rig, 4) == (0 if passes else 1), tail(rig)
+    assert all(n == 17 for n in asked) and len(asked) == (2 if passes else 3)
+    if not passes:
+        stopped(rig, 4, "back on its stand")
+
+
+@pytest.mark.parametrize("lies, fell", [(85.0, True), (45.0, False)])
+def test_a_fall_that_ends_after_the_stop_was_pressed_is_seen(tmp_path, lies, fell):
+    """Pressed as it tipped over, at a few degrees: the stage ended in that moment, and a y to the next command's question cleared the robot. 45: carried nose down to its stand."""
+    rig, port = duck(tmp_path, 4, targets=("20",))
+    armprep.merge_config(rig.config, stage_3_up=[0.0, 0.0, 9.81])
+    when(rig, "study 20: the legs", lambda q: (switch(q.sim, False), setattr(q.body, "tilt", 4.0), setattr(q, "tips", lies)))
+    plain = rig.body.imu
+
+    def imu():
+        if getattr(rig, "tips", None):
+            rig.body.tilt = min(rig.tips, rig.body.tilt + 2.0)
+        return plain()
+    rig.body.imu = imu
+    assert take(rig, 4) == 1
+    kept = stage.Progress(rig.record, stage.program_digest())
+    last, record = rig.verdict(4)
+    assert "no servo answers" in record["what"] and (kept.fell() == 4) == fell and (kept.floor() == 4) == (not fell), (record["what"], kept.data)
+    assert ("After any fall" in record["do"]) == fell
 
 
 def test_a_robot_that_rolls_onto_one_foot_as_it_reaches_is_no_turned_board(tmp_path):

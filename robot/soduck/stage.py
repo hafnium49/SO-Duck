@@ -715,6 +715,11 @@ def computer_now(rig):
             "kernel": kernel[-40:]}
 
 
+def load_up(config):
+    from .armprep import load_config
+    return load_config(config).get("stage_3_up") or (0.0, 0.0, 1.0)
+
+
 def heard_from_none(rig, stage):
     """Where not one servo answers, the stop that says why: the stop button, the supply or the servo board's cable, and not the plugs of
     the servo that happened to be asked. None where one answers. At stage 2 there are the arm's alone."""
@@ -843,6 +848,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     try:
         if rig.held is not None:
             rig.held.stand_still()          # a walk is not cut off in mid-stride
+            if stop is not None and stage > 2 and stop.what == "no servo answers" and progress.floor() is not None:
+                rig.held.look_on(load_up(rig.config))     # the stop is pressed as it tips over: it lies a moment later, and a y would clear it of that
     except (Exception, KeyboardInterrupt) as exc:
         say(f"the walk was not brought to a stand ({type(exc).__name__}: {exc})")
     try:

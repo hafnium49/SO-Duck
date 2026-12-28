@@ -99,6 +99,9 @@ PERIOD_MS, LATER_MS = 25.0, 40.0        # (call) the loop's period: of 95 and of
 LONGEST_S = 0.1                         # (call) no single cycle of a walk later than this: as long as the program lets the IMU be silent
 PROBE_S = 120.0
 PAD_AWAKE_S = 480.0                     # (call) gamepads switch themselves off after some quarter of an hour untouched
+ON_STAND_DEG = 8.0                      # (call) crooked, it slides off as its legs let go. The two floors differ by less
+STILL_RAD_S = 0.1                       # (call) a hand that holds it turns it faster
+OFF_PLATE_DEG = 5.0                     # (call) the stand gives by a quarter of a degree (spikes/stand/REPORT.md): with more the belly is off its plate
 CARRIED_S = 0.3                         # (call) a robot carried by hand turns faster than drive.TURNS_RAD_S for longer than this in all; one that is knocked does not
 LEAN_DEG = 3.0                          # (call) standing, while the arm moves
 LIGHT_S = 10.0                          # (call) a far reach is out for some seconds; a foot that is up for all of one is no light foot
@@ -808,7 +811,7 @@ def play(rig, sheet, drive, stance, floor=False):
             drive.back()
             rows = list(drive.rows)
             asked_twice(sheet, rows, f"{stance} {name}")
-            upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}", drive.controller.arm, leaned, board, "study" if rig.stage == 4 else None, too_heavy(rig))
+            upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}", drive.controller.arm, leaned, board, "study" if rig.stage == 4 else None, too_heavy(rig), armprep.load_config(rig.config).get("stage_3_up"))
         except Stop as stop:
             if floor:
                 tipped(rig, drive, stance, name, stop.what, sum(key + n in rig.progress.parts(rig.stage) for n in names),
@@ -861,7 +864,7 @@ PI_BUSY = "The Pi did something else for a moment. Run the same command again. I
 SOLES_FLAT = "The next time, set both soles flat into their outlines, or at stage 5 on clear floor, the tether slack and nobody's hand on the robot"
 
 
-def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None, redo=None, heavy=0.0):
+def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None, redo=None, heavy=0.0, stand=None):
     """What the feet and the trunk did over the rows: hanging, no sole touches; standing, none lifts and the trunk stands as its
     legs have it on flat soles. A far reach leans it on purpose, by up to 55 degrees: that is taken out. How far the legs are off
     their goals is a check of its own. leaned gathers those leans, for the turn of the IMU's board, until it is known
@@ -873,6 +876,12 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
         longest = longest_run(any(f) for f in feet)      # one closed cycle in a hundred thousand is the wire's, not a foot's
         sheet.check(f"{what}: the feet touched nothing", longest * config.LOOP_S <= 0.1, f"for {longest * config.LOOP_S:.2f} s at the longest",
                     do="See that the blocks are away and nothing is under the feet")
+        read = [r["imu"][3:6] for r in rows if r.get("imu") is not None]
+        if stand and len(read) >= 25:                    # with the feet in the air no watch looks at the trunk
+            by = max(lean(np.mean(read[i:i + 25], axis=0), stand) for i in range(0, len(read) - 24, 5))
+            sheet.reading(f"{what}: the trunk leaned on its stand by", by, "deg", high=OFF_PLATE_DEG,
+                          do="One hand at the body, and press the stop with the other: the arm drops. The belly has come off the plate, and with the arm further out the robot goes over. "
+                             "Press it onto its tape again and pull the cord over it tight")
         return None
     # one open cycle is a switch's bounce, a tenth of a second is a foot
     longest = longest_run(not all(f) for f in feet)
@@ -1329,6 +1338,14 @@ def mount_look(rig, sheet):
     (rig.folder / WALKED).unlink(missing_ok=True)
 
 
+def sits(rig, rows):
+    """Whether the trunk stands as it did on its stand at stage 3, and still. The stand is on the floor now, which may slope by some degrees."""
+    seen, up = [r["imu"] for r in rows if r.get("imu") is not None], armprep.load_config(rig.config).get("stage_3_up")
+    if not seen or not up:                               # nothing to go by: the feet and the word count alone, as they did
+        return True
+    return lean(np.mean([v[3:6] for v in seen], axis=0), up) <= ON_STAND_DEG and np.median([np.linalg.norm(v[:3]) for v in seen]) <= STILL_RAD_S
+
+
 def on_its_stand(rig, drive, how):
     """Asked until both feet hang free now, with the hands off, and the gyro has seen the robot carried: then it is on its stand. That
     the feet were in the air once says little: it can have been set down on the floor again. Nor do two open switches say it by
@@ -1338,6 +1355,14 @@ def on_its_stand(rig, drive, how):
         lies = rig.hold_ask(f"\n>>> {again}{how}\n    Does its belly lie on the plate and its tail on the shelf, with nothing under its feet? Type y or n, then press Enter.").lower()
         last = drive.run(0.5)
         carried = drive.turned >= CARRIED_S
+        for _ in range(4):                               # the hand is just leaving it
+            if lies not in ("y", "yes") or sits(rig, last):
+                break
+            last = drive.run(0.5)
+        crooked = lies in ("y", "yes") and not sits(rig, last)
+        if crooked:
+            again = "It leans otherwise than it sat on its stand in stage 3, or a hand still moves it. "
+            continue
         if carried and lies in ("y", "yes") and all(row.get("feet") == [False, False] for row in last):
             rig.on_floor = None
             rig.progress.off_floor()

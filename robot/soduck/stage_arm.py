@@ -242,8 +242,26 @@ def drop_rows(rig, pattern):
         old.unlink(missing_ok=True)
 
 
+FELT_DEG = 0.5                           # (call) twice what the two joints read with no hand at the arm
+
+
+def heard(rig, ids):
+    try:
+        return armprep.heard(rig.bus(), ids)
+    except Stop:
+        return []
+    finally:
+        rig.close_bus()                                  # opened anew once the supply is on
+
+
 # ------------------------------------------------------------------ the steps
 def set_up(rig, sheet):
+    not_yet = config.ARM_IDS.values()                    # the stop is pressed: who answers now has its supply past it. A board that is not there without its supply is silence too
+    if heard(rig, not_yet):
+        rig.ask("Press the stop, and leave it pressed: the arm's servos have power already.")
+        rig.wait(1.0)
+        if still := heard(rig, not_yet):
+            raise Stop(*armprep.NOT_IN_LINE.format(", ".join(map(str, still))).split(". ", 1))
     rig.ask("Release the stop (its yellow lever in): the arm's supply comes on. Hands off the arm.")     # the cables: robot/stage.sh
     bus = rig.bus()
     arm = [i for i in config.ARM_IDS.values() if bus.ping(i)]
@@ -285,8 +303,20 @@ def own_limits(rig, sheet):
 
 
 def loose(rig, sheet):
-    arm_drive(rig)
-    rig.yes("The arm holds itself now. Take the gripper's tip and rock it gently, up and down and sideways. Did every link stay tight on its horn, with no click and nothing sliding? "
+    """A y alone says little late in the evening. Rocked with a finger's force at its tip the arm gives by 1 to 3 degrees, and untouched by a quarter."""
+    drive, told = arm_drive(rig), ""
+    for more in ("Its joints felt no hand. Rock it some more, half a centimetre up and down, and as much sideways. ", "Once more, a little harder, both ways. ", None):
+        since = drive.rows[-1]["t"] if drive.rows else -math.inf
+        tight(rig, sheet, told)
+        moved = [np.ptp([r["present"][10 + config.ARM.index(j)] for r in drive.rows if r["t"] > since and r.get("present") is not None] or [0.0]) for j in ("shoulder_pitch", "shoulder_yaw")]
+        if min(moved) >= math.radians(FELT_DEG):
+            return
+        told = more
+    sheet.note("the arm was rocked", False, "its joints read no hand, three times: take hold of the gripper before you go on, for a loose horn shows only so")
+
+
+def tight(rig, sheet, told):
+    rig.yes(f"The arm holds itself now. {told}Take the gripper's tip and rock it gently, up and down and sideways. Did every link stay tight on its horn, with no click and nothing sliding? "
             "Take your hand away before you answer: after y the arm moves by itself, for some 20 minutes.", sheet, "Support the arm, press the stop, and tighten that horn's screws. Its zero is then set anew", redo="offsets")
 
 

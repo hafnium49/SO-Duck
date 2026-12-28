@@ -449,6 +449,7 @@ def test_a_part_that_is_not_due_is_new_only_on_a_y(tmp_path, monkeypatch, part, 
     assert ("Nothing is recorded" in said[0]) == (typed == "n") and stage.Progress(tmp_path, stage.program_digest()).asks() == ([] if typed == "n" else ["mount"])
     said.clear()
     if typed == "y":                                        # at once again: nothing to ask, and the shorter life stays
+        card(tmp_path / "h.json", 120)                      # two minutes later
         asked.clear()
         assert cli.cmd_changed(args, said.append, SimpleNamespace(ask=lambda text: asked.append(text) or "n")) == 0 and not asked
     (tmp_path / "h.json").write_text("half a fi")
@@ -471,3 +472,11 @@ def test_only_the_new_ones_of_all_are_recorded_and_whoever_leaves_records_none(t
     hours = Hours(tmp_path / "h.json")
     assert [hours.part_h(p) > 0.9 for p in ("mount", "forearm", "shoulder")] == [True, False, False] and hours.part_limit_h("forearm") == upkeep.PARTS["forearm"][1]
     assert stage.Progress(tmp_path, stage.program_digest()).asks() == ["forearm", "shoulder"]
+
+
+def test_a_shorter_life_outlives_the_same_word_two_minutes_later(tmp_path):
+    for walked, limit in ((120, 1.0), (400, upkeep.PARTS["mount"][1])):
+        path = tmp_path / f"{walked}.json"
+        card(path, 60).changed("mount", 1.0)
+        card(path, walked).changed("mount")
+        assert Hours(path).part_limit_h("mount") == limit, walked
