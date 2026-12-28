@@ -67,7 +67,9 @@ class Story:
         if lazy:
             self.hurt = True
             return ""
-        if "in one chain" in text:
+        if "nothing unplugged yet" in text:
+            self.plug([])                            # the stop is pressed
+        elif "in one chain" in text:
             chain = self.mine[:6]
             if self.what == "one servo is left out of the chain" and not self.hurt:
                 self.hurt = True

@@ -156,7 +156,7 @@ Under free control the legs stay where they are, and the guard takes a step only
 **A dead end is the one exception.** Something that stops the arm on its way to a reach, further beside its path than the program forgives (some degrees, by the joint), leaves it where no checked way leads back, and mostly where the legs lean the trunk by more than 10°. Without a jog only the stop is left, which drops the arm. So there a jog starts at any lean. It keeps the support that it starts with, up to the rule's figures, and leads the arm back to its path.
 
 - **Hardly one of these tips over:** 0 of 504 jogs at the walking stance and 1 of 513 at the study's, that one before the jog began ([`dead_ends.txt`](dead_ends.txt), `free.py --dead-ends`). Until the legs [leaned against what the IMU sees](#reaching) it was 2 and 1. On the parts of 2026-12-23 it was 19 and 3 with 16 mm as the most to the front too, and 2 and 2 like this. The operator is told to hold the robot by its body first ([OPERATOR.md](../../robot/OPERATOR.md)).
-- **Not every place has that way out.** At 215 of the 719 places drawn at the walking stance and 231 of the 744 at the study's the guard lets no jog start at all, mostly because the arm is too near itself. There only the stop is left: support the arm by hand first.
+- **Not every place has that way out.** At 215 of the 719 places drawn at the walking stance and 231 of the 744 at the study's the guard lets no jog start at all, mostly because the arm is too near itself. There only the stop is left: one hand holds the robot by its body and the other presses it.
 
 ## What the program does differently now
 

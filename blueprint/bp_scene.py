@@ -441,7 +441,8 @@ def build():
                     mass=f"{link[carrier] - 55:.1f} g as printed", source=f"hollow/parts/{file}.step and .stl", note="Settings: hollow/parts/print_project.3mf.")
             elif name in BRACKETS:
                 title, side = BRACKETS[name]
-                add(id, title, "printed", b["name"], [piece(g, files)], number=name, material="PLA, printed solid", mass=f"{params.DENSITY * 1e-6 * trimesh.load(ROOT / f"hollow/parts/{name}.stl").volume:.1f} g as printed",
+                volume = trimesh.load(ROOT / f"hollow/parts/{name}.stl").volume
+                add(id, title, "printed", b["name"], [piece(g, files)], number=name, material="PLA, printed solid", mass=f"{params.DENSITY * 1e-6 * volume:.1f} g as printed",
                     source=f"hollow/parts/{name}.step and .stl", note="Takes the arm's load round the neck socket (hollow/TRUNK_BRACKETS.md). Settings: hollow/parts/print_project.3mf.")
             elif mesh == "park_pad":
                 add(id, "Parking pad", "printed", b["name"], [piece(g, files)], number="park_pad", material="PLA, printed", mass=f"{link['park_pad']:.1f} g in the model",

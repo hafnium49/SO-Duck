@@ -81,7 +81,12 @@ case $* in
     *"soduck.boot off") cp ~/.bashrc ~/.bashrc.before-soduck; sed -i 's/^python v2/# &/' ~/.bashrc;;
     *"soduck.boot check") if [[ $FAULT == starts-again ]]; then echo "the seller's program still starts at boot"; exit 1; fi; echo "nothing walks after a restart, nor after a login";;
     *"soduck.boot look") if pgrep -f v2_rl_walk; then echo "the seller's program runs on the Duck"; exit 1; fi;;
-    *) exec python "$@";;
+    *) said=; [[ $* != - ]] || said=$(/bin/cat)
+        if [[ $said == *"computer is, before anything is taken apart"* ]]; then       # first_look.py asks what only a Linux has
+            echo "   a stand-in"; echo "- upstream's program is not in ~/Open_Duck_Mini_Runtime"; exit 3
+        fi
+        export USERPROFILE=$(cygpath -w "$HOME" 2> /dev/null || echo "$HOME") PYTHONUTF8=1
+        "THIS_PYTHON" "$@" <<<"$said" | tr -d '\\r'; exit ${PIPESTATUS[0]};;
 esac
 """
 VENV = """#!/bin/bash
@@ -91,6 +96,7 @@ case $* in
         mkdir -p ~/so_duck_record/stage$n; echo '{}' > ~/so_duck_record/stage$n/reading.json; [[ $n != 3 ]] || cp ~/so_duck_record/stage2/for_the_duck.json "$PI/handed"; grep -q saved ~/so_duck_record/stages.json 2>/dev/null || echo '{}' > ~/so_duck_record/stages.json
         echo "the program's own words"; [[ $FAULT != lost ]] || exit 255; [[ $FAULT != stopped ]] || { echo pack > ~/so_duck_record/stage$n/for_a_session.zip; exit 1; }; [[ $FAULT != killed ]] || exit 137;;
     *"-m soduck hours --kept"*) exec python3 "$@";;
+    *"-m soduck holds"*) [[ -s $PI/holds ]] || exit 0; sed -i 1d "$PI/holds"; exit 4;;
     *"-m soduck hours"*) echo "walked 0.0 h";;
     *not_brought_up*) [[ $FAULT != not-passed ]] || echo "stage 4 has not passed";;
     *soduck_walk.py*) echo "$PWD $*" > "$PI/walked"; [[ $FAULT != refused ]] || { echo "not walking: stage 4 has not passed"; exit 2; }
@@ -123,7 +129,7 @@ def desk(tmp_path):
     write(tmp_path / "bin" / "scp", SCP)
     write(tmp_path / "bin" / "sleep", "#!/bin/bash\nexec /bin/sleep 0.1\n")
     for name, text in PI.items():
-        write(pi / "bin" / name, text)
+        write(pi / "bin" / name, text.replace("THIS_PYTHON", as_bash_has_it(sys.executable)) if "THIS_PYTHON" in text else text)      # `python` there is the login file's
     home = pi / "home"
     write(home / ".virtualenvs/open-duck-mini-runtime/bin/python", VENV)
     write(home / ".bashrc", BASHRC)
@@ -630,7 +636,7 @@ def test_the_duck_is_left_on_if_n_was_typed_with_the_japanese_input_on_too(desk,
     assert code == 0 and (desk.pi / "down").exists() == off and ("It stays on." in out) != off, out
     (desk.pi / "down").unlink(missing_ok=True)
     code, out = desk("4", f"\n\n?\n{typed}\n")                          # an Enter alone, and what it does not know, is asked again
-    assert out.count("switch the Duck's computer off now? ") >= 3 and (desk.pi / "down").exists() == off, out
+    assert out.count("switch the Duck's computer off now. ") >= 3 and (desk.pi / "down").exists() == off, out
 
 
 @pytest.mark.parametrize("number, fault, words", [("4", "full", "is full: 23 MB left"), ("1", "full", "is full: 23 MB left"),
@@ -683,6 +689,16 @@ def brought_up(desk):
     write(desk.home / "so_duck/robot/soduck/boot.py", (ROBOT / "soduck/boot.py").read_text(encoding="utf-8"))
     write(desk.home / "so_duck/robot/soduck/__init__.py", "")
     return desk
+
+
+@pytest.mark.parametrize("times", [0, 1, 3])
+def test_the_pi_does_not_go_off_unseen_while_the_servos_hold(brought_up, times):
+    """A y to the evening's last question, after a STOP on the floor: nothing watched the robot any more, and it fell at the power switch."""
+    write(brought_up.home / "so_duck/robot/soduck/cli.py", "")
+    write(brought_up.pi / "holds", "x\n" * times)
+    code, out = brought_up("off", "\n\n\n")
+    assert code == 0 and out.count("The servos still hold") == min(times, 2) and (brought_up.pi / "down").exists(), out
+    assert not times or out.index("The servos still hold") < out.index("Switch the power off now")
 
 
 def test_the_ducks_computer_is_looked_at_before_it_is_taken_apart(desk):
@@ -786,7 +802,7 @@ def test_the_pi_is_switched_off_by_a_command_and_offered_after_the_others(brough
 
 def test_the_look_before_a_walk_comes_with_the_stop_still_pressed(brought_up):
     code, out = brought_up("walk", "\n\n\n")
-    assert code == 0 and out.index("walked 0.0 h") < out.index("look at the neck mount") < out.index("release the stop"), out
+    assert code == 0 and out.index("walked 0.0 h") < out.index("Look at the neck mount now") < out.index("release the stop"), out
 
 
 def test_the_parts_hours_outlive_the_ducks_card(brought_up):

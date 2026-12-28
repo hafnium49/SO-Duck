@@ -496,7 +496,7 @@ class Controller:
         old = sample.changed_t is not None and t - sample.changed_t > JOG_ON_S and \
             any(i.kind == "jaw_rate" or i.kind == "jog" and (any(i.value["move"]) or any(i.value["turn"])) for i in wanted)
         if old and not self.jog_old:
-            self._tell(f"the gamepad has read the same for {JOG_ON_S:.0f} seconds: the arm stops here. Let go and push again. If it does not obey, press the stop", True)
+            self._tell(f"the gamepad has read the same for {JOG_ON_S:.0f} seconds: the arm stops here. Let the stick go, then push it again. If nothing happens, hold the body and press the stop", True)
         self.jog_old = old
         return [i for i in wanted if not old or i.kind not in ("jog", "jaw_rate")], controls, lost
 
@@ -518,7 +518,7 @@ class Controller:
             if command.arm_mode == "free" and self._corrected():
                 continue
             if command.arm_mode == "free" and (self.machine.mode == "moving" or self.machine.pending is not None or self.machine.parking):
-                self._tell("free control waits until the arm is at rest: stop, or wait, then again")
+                self._tell("free control waits until the arm is at rest: press B, or wait, then again")
                 continue
             if command.repeat > 1 and self.machine.mode != "arm":
                 self._tell("a jog goes only in Arm")

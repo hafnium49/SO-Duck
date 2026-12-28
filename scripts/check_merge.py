@@ -2,7 +2,7 @@
 
     python scripts/check_merge.py origin/some-branch                  # one pull request
     python scripts/check_merge.py origin/first origin/second          # several, in the order they would land
-    python scripts/check_merge.py --full origin/some-branch           # the workflows' own quick commands too, about 25 minutes
+    python scripts/check_merge.py --full origin/some-branch           # the workflows' own quick commands too, about 50 minutes
 
 A branch can pass its own CI and still fail on main, because main has gained a check or another
 branch since. This fails on:
@@ -20,7 +20,7 @@ from pathlib import Path
 import json, os, re, subprocess, sys, tempfile
 
 INVENTORY = {"docs/SHA256SUMS.txt", "docs/STUDY_INVENTORY.json"}
-CHECKS = ("verify_study.py", "verify_repository.py", "check_owner_tasks.py")
+CHECKS = (("verify_study.py",), ("verify_repository.py",), ("check_owner_tasks.py",), ("run_checks.py", "--read"))
 NOREPLY = re.compile(r"^(?:[\w.+\[\]-]+@users\.noreply\.github\.com|noreply@github\.com)$", re.I)
 ME = ["-c", "user.name=check_merge", "-c", "user.email=check_merge@users.noreply.github.com", "-c", "core.autocrlf=false",
       "-c", "rerere.enabled=false"]          # a git that remembers an earlier answer to a conflict leaves none to see, and still stops the merge
@@ -33,8 +33,8 @@ def git(*args, cwd=None, ok=True):
     return run
 
 
-def script(name, cwd):
-    return subprocess.run([sys.executable, "scripts/" + name], cwd=cwd, capture_output=True, text=True, encoding="utf-8",
+def script(name, cwd, *args):
+    return subprocess.run([sys.executable, "scripts/" + name, *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8",
                           errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
 
 
@@ -116,12 +116,13 @@ def merge_and_check(refs, copy, messages=None, full=False):
     if full:
         run = subprocess.run([sys.executable, "scripts/run_checks.py"], cwd=copy, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                              encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
-        print(run.stdout[run.stdout.rfind("\nAt "):].strip())
+        print(run.stdout[run.stdout.rfind("\nAt "):].strip())                 # it says itself where it is no full pass
         if run.returncode:
             wrong.append("run_checks.py FAILED on the merged files\n" + run.stdout.strip()[-6000:])
-    for name in CHECKS:
-        run = script(name, copy)
-        print(("ok      " if run.returncode == 0 else "FAILED  ") + name)
+    for name, *args in CHECKS:
+        run = script(name, copy, *args)
+        name = " ".join((name, *args))
+        print(("ok      " if run.returncode == 0 else "FAILED  ") + name + (f" ({run.stdout.strip()})" if run.returncode == 0 and "not run: " in run.stdout else ""))
         if run.returncode:
             wrong.append(f"{name} FAILED on the merged files\n" + (run.stdout + run.stderr).strip()[-3000:])
     return wrong

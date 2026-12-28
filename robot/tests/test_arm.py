@@ -218,7 +218,7 @@ def test_free_control_starts_only_where_the_trunk_is_near_level(arm):
     assert r.m.free_ready and np.abs(r.st.present - r.stored.hub).max() > 0.01
 
 
-NO_WAY = "no checked path back to the hub from here: jog back, or support the arm by hand and use the stop"
+NO_WAY = "no checked path back to the hub from here: jog back, or hold the body (tied to its stand: the arm), press the stop: the arm drops"
 
 
 @pytest.mark.parametrize("stance, target, n, joint, deg", [("walking", "13", 600, 12, 8.0), ("walking", "13", 600, 11, -8.0),
@@ -819,7 +819,7 @@ def test_a_press_that_a_jog_cannot_follow_does_not_jerk_the_arm(arm, press):
         goals.append(r.st.present.copy())
     faster = np.abs(np.diff(goals, n=2, axis=0)).max() / LOOP_S ** 2
     assert faster <= math.radians(60.0) * 1.01, math.degrees(faster)
-    assert "the arm still moves: stop, or wait, then again" in said and r.m.mode == "arm"
+    assert "the arm still moves: press B, or wait, then again" in said and r.m.mode == "arm"
 
 
 def test_b_against_a_park_gives_its_time_whatever_the_battery_reads_just_then(arm):
