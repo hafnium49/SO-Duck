@@ -217,8 +217,11 @@ class Hours:
             return x["cards"], [(i["at"], i["interval_h"]) for i in x["inspections"]][-1:], {p: (o["at"], o["limit_h"]) for p, o in x.get("parts", {}).items()}, x["fall"]
         if not self.problem and knows(data) == knows({**mine, "cards": {c: n for c, n in mine["cards"].items()} | {c: 0.0 for c, n in data["cards"].items() if n == 0.0}}):
             return None
-        if self.problem and not gone:
-            os.replace(self.path, self.path.with_name(self.path.name + ".unreadable"))
+        if self.problem and not gone:                # a copy: should the new count not be written, the next look finds it unreadable still, and not none
+            try:
+                self.path.with_name(self.path.name + ".unreadable").write_bytes(self.path.read_bytes())
+            except OSError:                          # a bad block of the card, or a full one: the new count is written whole or not at all
+                pass
         more = (data["walked_s"] - mine["walked_s"]) / 3600
         why = "the Duck had no count of the hours walked" if gone else "the Duck's count of the hours walked could not be read" if self.problem else \
             f"the Duck did not know of {more:.1f} h walked" if more > 0 else "the Duck did not know the last inspection, fall or new part"

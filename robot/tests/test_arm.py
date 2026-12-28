@@ -994,7 +994,7 @@ def test_b_against_a_reach_gives_its_time_too_where_the_pack_wavers(arm):
     r.st.battery, stands = "critical", r.st.present.copy()
     said = r.cycle(n=380)
     assert r.m.mode == "arm" and np.array_equal(r.st.present, stands)
-    assert said == ["battery critical: the park is tried again in 8 s"]          # said now, for at B, 2 s ago, it was not critical
+    assert said == ["battery critical: the park is tried again in 8 s; until then X opens the jaw"]          # said now, for at B, 2 s ago, it was not critical
     r.cycle(n=100)
     assert r.m.mode == "moving"
 

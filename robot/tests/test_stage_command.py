@@ -228,6 +228,13 @@ def test_the_shops_own_network_is_not_taken_for_the_owners_second_one(desk):
     assert code == 0 and "The Duck knows these" not in out and "a second Wi-Fi network from you: phone." in out and (desk.pi / "added").read_text() == added, out
 
 
+def test_a_refused_password_is_not_shown(desk):
+    """NetworkManager names the value that it refuses, and the lines after a STOP are what a session is shown. A reader found it."""
+    write(desk.pi / "bin/nmcli", PI["nmcli"].replace("|| exit 2;", "|| { echo \"Error: '${@: -1}' is not a valid PSK.\" >&2; exit 2; };"))
+    code, out = desk("1", "\nphone\nhunter2\nn\n")
+    assert code == 0 and "the Pi refused it" in out and "hunter2" not in out, out
+
+
 def test_a_mistyped_password_of_the_second_network_can_be_typed_anew(desk):
     """No stage noticed it, stage 1 never asked again, and in the other building it looked as if the phone kept its guests apart."""
     assert desk("1", "\nphone\nsecret 132\nn\n")[0] == 0
@@ -352,6 +359,22 @@ def test_the_contract_is_the_one_the_policy_was_scored_with(desk, tmp_path):
     assert code == 0 and (desk.home / "so_duck/policy.contract.json").read_text() == right, out
 
 
+def test_a_contract_that_does_not_match_is_set_aside_and_not_deleted(desk, tmp_path):
+    """It was saved there by the owner's hand, and may be the only copy. A reader found it."""
+    import hashlib
+    sha = hashlib.sha256(b"the cleared policy").hexdigest()
+    write(tmp_path / f"cleared/{sha}.json", json.dumps({"contract_sha256": "12" * 32}))
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": sha}))
+    write(desk.pc / ".so-duck/policy.onnx", "the cleared policy")
+    write(desk.pc / ".so-duck/policy.contract.json", "one line end is another")
+    (desk.pi / "walking").unlink()
+    for _ in range(2):
+        code, out = desk("3", "\nn\n", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
+        aside = list((desk.pc / ".so-duck").glob("policy.contract.not-taken-*.json"))
+        assert code == 1 and "contract file is not on this PC" in out and [p.read_text() for p in aside] == ["one line end is another"], out
+    assert "not the one that the policy was scored with" in out
+
+
 def test_from_stage_3_on_the_cleared_policy_has_to_be_on_this_pc(desk, tmp_path):
     write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": "ab" * 32}))
     code, out = desk("3", "\nn\n", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
@@ -454,6 +477,20 @@ def test_results_left_on_the_duck_are_fetched_before_stage_2(desk):
     assert code == 0 and "still on the Duck" in out and (record / "duck_config.json").exists() and not (record / "not_fetched").exists(), out
 
 
+def test_results_that_three_tries_do_not_fetch_come_before_the_next_stage_that_needs_them(brought_up, tmp_path):
+    write(tmp_path / "bin/scp", SCP.replace("exec cp", '[[ "${args[*]}" != *"/so_duck_record/stage3 "* || ! -e $PI/no-link ]] || { echo x >> "$PI/tries"; exit 1; }\nexec cp'))
+    (brought_up.pi / "no-link").touch()
+    record = brought_up.pc / "so-duck-record/stages"
+    code, out = brought_up("3", "\n" * 6)
+    assert code == 0 and "The results are still on the Duck; they are fetched before they are needed." in out, out
+    assert (record / "not_fetched").read_text() == "3\n" and (brought_up.pi / "tries").read_text().count("x") == 3 and not (record / "stage3/reading.json").exists()
+    (brought_up.pi / "no-link").unlink()
+    (brought_up.pi / "down").unlink(missing_ok=True)
+    write(brought_up.pc / ".so-duck/venv/bin/python", PC_PYTHON)
+    code, out = brought_up("2", "\n\n\n")
+    assert "Stage 3's results are still on the Duck" in out and (record / "stage3/reading.json").exists() and not (record / "not_fetched").exists(), out
+
+
 def test_a_half_made_python_folder_is_made_anew(desk, tmp_path):
     """What a broken-off `python -m venv` leaves: the folder, without a python that runs."""
     (desk.pc / ".so-duck/venv/bin").mkdir(parents=True)
@@ -548,6 +585,33 @@ def test_a_key_that_is_not_there_is_named(desk, line):
     (desk.pc / ".so-duck/sitting.env").write_text(line.replace("{}", as_bash_has_it(key)) + "\nSODUCK_TARGET=test@pi\n")
     code, out = desk("1", "\n\n")
     assert code == 2 and "no key file can be read at" in out, out
+
+
+def test_another_computer_is_not_taken_for_the_duck(desk):
+    """A mistyped address of a machine that has the owner's key: it was kept as the Duck's, and `off` switched that machine off. A reader found it."""
+    (desk.pc / ".so-duck/sitting.env").unlink()
+    shutil.rmtree(desk.home / "Open_Duck_Mini_Runtime")
+    write(desk.pi / "bin/hostname", "#!/bin/bash\necho fileserver\n")
+    write(desk.pi / "bin/grep", '#!/bin/bash\n[[ $* != *device-tree* ]] || exit 1\nexec /bin/grep "$@"\n')          # should these tests run on a Raspberry Pi
+    for what, greeting in (("off", ""), ("1", ""), ("off", "echo Welcome to fileserver; ")):
+        write(desk.pi.parent / "bin/ssh", SSH.replace("exec bash -c", greeting + "exec bash -c"))
+        code, out = desk(what, "test@pi\n\n" if what == "off" else "\ntest@pi\n\n")
+        assert code == 1 and "fileserver, is not the Duck" in out and not (desk.pc / ".so-duck/sitting.env").exists(), out
+        assert not (desk.pi / "down").exists() and not (desk.pi / "sudo.log").exists() and (desk.home / ".bashrc").read_text() == BASHRC
+
+
+def test_a_link_lost_at_the_first_contact_keeps_no_address(desk):
+    (desk.pc / ".so-duck/sitting.env").unlink()
+    write(desk.pi.parent / "bin/ssh", SSH.replace("exec bash -c", '[[ $1 != sh ]] || exit 255\nexec bash -c'))
+    code, out = desk("off", "test@pi\n\n")
+    assert code == 1 and "the connection to test@pi was lost" in out and not (desk.pc / ".so-duck/sitting.env").exists() and not (desk.pi / "down").exists(), out
+
+
+def test_nothing_of_the_pcs_own_surroundings_is_deleted(desk):
+    """The command's variables have plain names, and one that the PC's shell exports was taken for the command's own. A reader found it."""
+    write(desk.pc / "Documents/thesis.txt", "years")
+    code, out = desk("off", "\n", sending=as_bash_has_it(desk.pc / "Documents"))
+    assert code == 0 and (desk.pc / "Documents/thesis.txt").exists(), out
 
 
 def test_a_pc_that_the_duck_does_not_let_in_says_what_to_do(desk):
@@ -745,6 +809,37 @@ def test_a_recording_that_went_off_with_its_walk_is_fetched_before_the_next(brou
     code, out = brought_up("walk", "\n\n", "refused")
     kept = list((brought_up.pc / "so-duck-record/walks").glob("*.jsonl"))
     assert code == 1 and len(kept) == 1 and kept[0].read_text() == "of the walk before" and "the walk before" in out, out
+
+
+@pytest.mark.parametrize("why", ["the link", "the disk"])
+def test_a_recording_that_cannot_be_fetched_is_not_written_over_by_the_next_walk(brought_up, tmp_path, why):
+    """The last two minutes before a fall were gone, and nothing was said. Set aside they stayed on the Duck for good. Two readers found it."""
+    write(brought_up.home / "so_duck_record/walk.jsonl", "the fall")
+    os.utime(brought_up.home / "so_duck_record/walk.jsonl", (1.6e9, 1.6e9))              # its name goes by the second it ended in
+    walks = brought_up.pc / "so-duck-record/walks"
+    if why == "the link":
+        write(tmp_path / "bin/scp", SCP.replace("exec cp", '[[ "${args[*]}" != *"/walk-"* ]] || exit 1\nexec cp'))
+    else:
+        write(walks, "no folder can be made here")
+    code, out = brought_up("walk", "\n\nn\n")
+    aside = list((brought_up.home / "so_duck_record").glob("walk-*.jsonl"))
+    assert code == 0 and len(aside) == 2 and out.count("is not on this PC yet") == 2 and "switch the Duck's computer off now" in out, out
+    write(tmp_path / "bin/scp", SCP)
+    if why == "the disk":
+        walks.unlink()
+    code, out = brought_up("walk", "\n\nn\n")
+    kept = sorted(p.name.split(".")[0] for p in walks.iterdir())
+    assert code == 0 and len(kept) >= 2 and "of an earlier walk: " in out and "of the walk before: " in out and "of it: " in out, out
+    assert {p.stem[5:] for p in aside} <= set(kept) and not list((brought_up.home / "so_duck_record").glob("walk*.jsonl"))
+
+
+@pytest.mark.parametrize("waits", [True, False])
+def test_off_keeps_a_walk_of_the_sitting_that_nobody_has_fetched(desk, waits):
+    write(desk.home / "so_duck_sitting/robot_saved_obs.pkl", "a walk")
+    if waits:
+        (desk.home / "so_duck_sitting/.walk-start").touch()
+    code, out = desk("off", "\n")
+    assert code == 0 and (desk.pi / "down").exists() and (desk.home / "so_duck_sitting/robot_saved_obs.pkl").exists() == waits == ("has not been fetched" in out), out
 
 
 @pytest.mark.parametrize("fault, words, not_said", [
@@ -1147,6 +1242,23 @@ def test_after_a_repair_too_the_duck_keeps_its_own_policy_until_the_new_one_is_h
     assert (brought_up.home / "so_duck/policy.onnx").read_text() == "as stage 5 passed with it" and not (brought_up.home / "so_duck.new").exists()
 
 
+@pytest.mark.parametrize("on_pc", ["nothing", "the policy alone", "another policy"])
+def test_stage_1_from_a_new_pc_leaves_the_duck_its_policy_and_its_contract(brought_up, tmp_path, on_pc):
+    """The Duck's can be the only copy: the PC that had the other is gone. Stage 1 deleted it without a word. A reader found it."""
+    import hashlib
+    theirs = "another" if on_pc == "another policy" else "as stage 5 passed with it"
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": hashlib.sha256(theirs.encode()).hexdigest()}))
+    write(brought_up.home / "so_duck/policy.contract.json", "its contract")
+    write(brought_up.home / "so_duck/policy.cleared.json", "what cleared it then")
+    if on_pc != "nothing":
+        write(brought_up.pc / "w.onnx", theirs)
+    code, out = brought_up("1", "\n" * 12, SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
+    assert (brought_up.home / "so_duck/robot/soduck/stage.py").exists() and not (brought_up.home / "so_duck.old").exists(), out
+    assert (brought_up.home / "so_duck/policy.onnx").read_text() == theirs
+    assert (brought_up.home / "so_duck/policy.contract.json").exists() == (on_pc != "another policy")              # not the old one's contract beside a new policy
+    assert (brought_up.home / "so_duck/policy.cleared.json").exists() == (on_pc == "nothing")                       # beside a newer clearance policy.py would not choose, and stage 5 would stop for good
+
+
 @pytest.mark.parametrize("settled", [True, False])
 def test_a_walk_asks_what_is_open_and_goes_on_if_nothing_was_changed(brought_up, settled):
     write(brought_up.pi / "open", "")
@@ -1271,6 +1383,28 @@ def test_the_zero_of_a_new_leg_servo_outlives_the_ducks_card(desk):
     write(desk.home / "duck_config.json", json.dumps({"joints_offsets": {"left_knee": 0.02}}))              # the same card, a stage taken on it: its own count
     code, out = desk("1", "\n\nn\n")
     assert code == 0 and "put back" not in out, out
+
+
+@pytest.mark.parametrize("same", [True, False])
+def test_a_card_that_nobody_has_a_copy_of_keeps_its_zeros_and_so_does_this_pc(desk, same):
+    """Without the first stage 1's copy of the card nobody can say which zeros are the newer ones: neither is lost, and it is said."""
+    here = desk.pc / "so-duck-record/stages"
+    write(here / "stages.json", "{}")
+    write(here / "duck_config.json", ours := json.dumps({"joints_offsets": {"left_knee": 0.12}}))
+    write(desk.home / "duck_config.json", ours if same else json.dumps({"joints_offsets": {"left_knee": 0.02}}))
+    code, out = desk("1", "\n\nn\n")
+    aside = here / "duck_config_before_this_card.json"
+    assert code == 0 and ("is not the one this PC last saw" in out) != same and aside.exists() != same and (same or aside.read_text() == ours), out
+    assert json.loads((desk.home / "duck_config.json").read_text())["joints_offsets"] == {"left_knee": 0.12 if same else 0.02}
+
+
+def test_a_link_lost_in_the_look_at_the_card_is_no_older_card(brought_up):
+    write(brought_up.pc / "so-duck-record/stages/stages.json", '{"saved": 5}')
+    write(brought_up.pi / "bin/python3", """#!/bin/bash
+said=$(/bin/cat); [[ $said != *stages_from_pc.json* ]] || exit 255
+exec """ + as_bash_has_it(sys.executable) + ' "$@" <<<"$said"\n')
+    code, out = brought_up("walk", "\n\n")
+    assert code == 1 and "the connection to the Duck was lost" in out and "older copy" not in out and not (brought_up.pi / "walked").exists(), out
 
 
 @pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
