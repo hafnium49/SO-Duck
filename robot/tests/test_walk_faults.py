@@ -11,7 +11,7 @@ import types
 import numpy as np
 import pytest
 
-from soduck import config
+from soduck import config, simbus
 from soduck import controller as controlled
 from soduck import feetech as ft
 from soduck import gamepad as gp
@@ -970,6 +970,40 @@ def test_a_slow_computer_does_not_fill_the_screen(tmp_path, monkeypatch, capsys)
     assert 2 <= len(told) <= (walk.time.now - began) / 5 + 1, told
     assert "exceeded by 0.004" in told[0] and "times since the last such line" in told[-1]
     assert not c.machine.held                            # a little late: it walks on
+
+
+@needs_upstream
+def test_a_moment_without_power_as_the_robot_steps_on_is_a_cut(tmp_path, monkeypatch):
+    """The policy went on over the last readings, its goals switched the legs on again one by one, and nobody called it a cut."""
+    monkeypatch.setattr(simbus, "GOAL", "on")
+    walker, c = walked_to(tmp_path, monkeypatch, 240)
+    servos, status = c.hwi.bus.port.servos, c._status
+
+    def turn():
+        c.inject.append(STICK)
+        walker.once()
+    servos[13].mute = True
+    for _ in range(15):
+        turn()
+    assert c.machine.stepping_on
+    for servo in servos.values():
+        servo.power_cycle()
+        servo.mute = True
+    for _ in range(3):
+        turn()
+    for i in (12, 22, 23):
+        servos[i].true_position -= 15 * 4096 / 360
+    was = {i: servo.true_position for i, servo in servos.items()}
+
+    def wakes(*args):                                    # after the last reading without an answer, and before its goals
+        out = status(*args)
+        for servo in servos.values():
+            servo.mute = False
+        return out
+    c._status = wakes
+    for _ in range(50):
+        turn()
+    assert c.cut and all(abs(servo.true_position - was[i]) < 1 for i, servo in servos.items())
 
 
 @needs_upstream
