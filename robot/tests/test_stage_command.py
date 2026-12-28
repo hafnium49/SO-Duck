@@ -60,12 +60,15 @@ if [[ $FAULT == full ]]; then echo "/dev/root 15000000 14900000 23456 100% /"; e
     "touch": "#!/bin/bash\n[[ $FAULT != read-only || $1 != */.so_duck_room ]] || { echo 'Read-only file system' >&2; exit 1; }\nexec /bin/touch \"$@\"\n",
     "vcgencmd": "#!/bin/bash\necho stand-in\n",
     "nmcli": """#!/bin/bash
+file() { if [[ $1 == so-duck-second ]]; then echo "$PI/added"; else echo "$PI/net.$1"; fi; }
 case $* in
     *"NAME,TYPE connection show") printf 'the shop:802-11-wireless\\nlo:loopback\\nhome 5:802-11-wireless\\n';;
     *"NAME connection show") [[ ! -e $PI/added ]] || echo so-duck-second;;
     *"TYPE connection show") /bin/cat "$PI/networks";;
     *"802-11-wireless.ssid connection show"*) grep -A1 -x ssid "$PI/added" | tail -1;;
-    *"connection add"*) printf '%s\\n' "$@" > "$PI/added";;
+    *"connection add"*) [[ $* != *wifi-sec.psk* || $(printf %s "${@: -1}" | wc -c) -ge 8 ]] || exit 2; printf '%s\\n' "$@" > "$(file "$6")";;
+    "connection delete"*) rm -f "$(file "$3")";;
+    "connection modify"*) mv "$(file "$3")" "$(file "$5")";;
     *"-g connection.autoconnect"*) echo yes;;
 esac
 """,
@@ -225,6 +228,9 @@ def test_a_mistyped_password_of_the_second_network_can_be_typed_anew(desk):
     code, out = desk("1", "\nphone\nsecret 123\nn\n")
     added = (desk.pi / "added").read_text().splitlines()
     assert code == 0 and "a second network is stored" in out and added[added.index("wifi-sec.psk") + 1] == "secret 123", out
+    for typed in ("\nphone\nshort\nn\n", "\ny\nn\n"):            # one that the Pi refuses took the good one with it, and a y became a network's name
+        code, out = desk("1", typed)
+        assert code == 0 and (desk.pi / "added").read_text().splitlines()[1:] == added[1:] and ("the Pi refused it" in out) == ("short" in typed), out
 
 
 def test_a_later_stage_stops_when_the_sellers_program_runs(desk):
@@ -866,10 +872,10 @@ def test_an_older_pc_does_not_replace_a_newer_program_unseen(brought_up):
 
 def test_new_cells_on_a_duck_whose_program_does_not_know_them_are_a_stop(brought_up):
     """After a git pull `changed cells` ended in Python's own words, and the walk asked nothing."""
-    write(brought_up.home / "so_duck/robot/soduck/cli.py", 'choices=("all", *PARTS)')
+    write(brought_up.home / "so_duck/robot/soduck/cli.py", 'choices=("all", *PARTS), keys = [*keys, "cells", "body"]')
     code, out = brought_up("changed cells", "n\n")
     assert code == 1 and "STOP: the Duck's program is from before new cells could be written down" in out and "stage.sh 3 comes first" in out, out
-    write(brought_up.home / "so_duck/robot/soduck/cli.py", 'choices=("all", "cells", *PARTS)')
+    write(brought_up.home / "so_duck/robot/soduck/cli.py", 'if args.part == "cells":')
     code, out = brought_up("changed cells", "n\n")
     assert "from before new cells" not in out, out
 
