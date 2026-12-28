@@ -44,10 +44,16 @@ def test_status_reads_all_seventeen_and_names_what_is_wrong():
     assert "missing [44]" in said[-3] and ": low" in said[-2] and said[-1] == "old head IDs: ANSWER [31]"
 
 
-def test_on_holds_each_servo_where_it_is_and_gives_back_its_own_p():
+@pytest.mark.parametrize("lost", [None, "P_Coefficient", "Goal_Position"])
+def test_on_holds_each_servo_where_it_is_and_gives_back_its_own_p(lost):
+    from test_walk_faults import drops_the_first
     port = SimPort([SimServo(i, position=ft.CENTRE + 100 + i, P_Coefficient=16 if i >= 40 else 32)
                     for i in config.ALL_IDS.values()])
+    for s in port.servos.values():
+        s.set("Goal_Position", 0)                   # as after a power cycle
     seen = {}
+    if lost:
+        drops_the_first(port, lost)
 
     def wait(seconds):                              # during the second at low stiffness
         port.step(seconds)

@@ -98,7 +98,8 @@ class Room:
         desk.write(self.folder / f"gate/cleared/{sha}.json", json.dumps(json.loads(cleared.read_text()), indent=1))
         shutil.move(cleared, self.pc / ".so-duck/policy.cleared.json")
 
-    def run(self, what, typed, slip=""):
+    def run(self, what, typed, slip="", answers=()):
+        """answers: typed one by one, each after another "Type y or n" is there, for what is typed ahead is no answer. `typed` comes after them."""
         for name in ("down",):                           # the Duck is switched on again
             (self.pi / name).unlink(missing_ok=True)
         env = os.environ | {"HOME": str(self.pc), "PATH": f"{self.folder / 'bin'}:{os.environ['PATH']}", "PI": str(self.pi), "FAULT": "", "SODUCK_WAIT": "1",
@@ -106,12 +107,20 @@ class Room:
                             "SODUCK_GATE": str(self.folder / "gate/walk_gate.json"), "REHEARSAL_GATE": str(self.folder / "gate/walk_gate.json"),
                             "REHEARSAL_ROOM": str(self.folder), "REHEARSAL_TESTS": str(TESTS), "REHEARSAL_LEGS_OFF": json.dumps(LEGS_OFF), "REHEARSAL_SLIP": slip, "OPENBLAS_NUM_THREADS": "1"}
         log = self.folder / f"{what.replace(' ', '_')}.log"
+        had = log.read_text().count("Type y or n") if log.exists() else 0
         with open(log, "a") as out:
-            code = subprocess.run(["bash", str(ROBOT / "stage.sh"), *what.split()], input=typed, stdout=out, stderr=subprocess.STDOUT, text=True, env=env).returncode
-        return code, log.read_text()
+            command = subprocess.Popen(["bash", str(ROBOT / "stage.sh"), *what.split()], stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT, text=True, env=env)
+            for n, answer in enumerate(answers, had + 1):
+                while command.poll() is None and log.read_text().count("Type y or n") < n:
+                    time.sleep(0.05)
+                time.sleep(0.2)
+                command.stdin.write(answer)
+                command.stdin.flush()
+            command.communicate(typed)
+        return command.returncode, log.read_text()
 
 
-TYPED = {"prepare": "", "1": "\n\n\n", "2": "\n", "3": "\n\n", "4": "\n\n", "5": "\n\n", "6": "\n\n", "walk": "\n\n\n"}         # the Enter after stage.sh's own prompts
+TYPED = {"prepare": "", "1": "\n\ny\n", "2": "\n", "3": "\ny\n", "4": "\ny\n", "5": "\ny\n", "6": "\ny\n", "walk": "\n\nn\n"}         # after stage.sh's own prompts; y: switch the Duck off
 
 
 # with --slips: where the person ends each stage by hand, before starting the same command again
@@ -146,10 +155,10 @@ def plain(rows):
 
 def upkeep(room):
     """The commands that stand between two walks (MAINTENANCE.md), one after the other. 0 if each says what it should."""
-    for what, wanted, words in (("inspection", 0, "warmest servo"), ("inspected", 0, "inspection recorded"), ("changed mount 1", 0, "Now stage 1"), ("walk", 1, "STOP: not walking: ")):
+    for what, wanted, words in (("inspection", 0, "warmest servo"), ("inspected", 0, "Nothing was changed, so every pass stands"), ("changed mount 1", 0, "Now stage 1"), ("walk", 1, "STOP: not walking: ")):
         log = room.folder / f"{what.replace(' ', '_')}.log"
         before = len(log.read_text()) if log.exists() else 0
-        code, said = room.run(what, "\n\n")
+        code, said = room.run(what, "\n\n", answers=("y\n",) * 5 if what == "inspected" else ())
         if code != wanted or words not in said[before:]:
             print(what, code, said[before:][-1500:])
             return 1

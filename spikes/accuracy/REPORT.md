@@ -67,6 +67,10 @@ The uncorrected sum depends strongly on the servo model: 84.9 mm with BAM's m6 i
 
 Feet: moved as one body the placement term is 11.0 mm at the pickup. Each sole moved on its own within 5 mm and 3° forces the legs to bend to close the chain, and gives 89 mm. Placing within 1 mm and 0.5° brings that to 12.2 mm. So the template must hold the two soles as one: a single plate with both outlines, not two marks.
 
+### The zeros set by hand
+
+Added 2026-12-27, by hand calculation on the same model. The table's "Arm offset error" takes each arm zero as good to two servo steps, 0.18°. By hand, with a gauge that is good to 0.2°, it is nearer half a degree, and that is what stage 2's second look asks for. One degree off moves the tool at the pickup by 6.6 mm (forearm pitch), 3.3 (shoulder yaw), 2.8 (wrist flex), 2.0 (shoulder pitch), 1.2 (forearm roll) and 0.1 mm (wrist roll). The yaw is measured against the stand's sheet, on which the trunk is placed by a ruler: 1 mm to a side is half a degree of yaw, so that one is good to 1.5°, and the roll, whose line is the shelf's, to 1°. With half a degree for the others that is 12 mm at the worst and 6 mm root-sum-square, in place of 2.74 mm at the worst: the corrected pickup then comes to about 40 mm worst case and 16 mm root-sum-square, not 30.3 and 14.6. The program takes out one part by itself: held servos give one to two degrees under the arm's weight, and a forearm set upright over a shoulder that gives would carry that in its own zero.
+
 ## What the gripper forgives (`pickup.py`)
 
 The cube is the 20 mm cube of the viewer's pickup clip, on the floor, turned −2.8°.

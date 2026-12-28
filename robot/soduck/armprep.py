@@ -19,6 +19,7 @@ import json
 import math
 import os
 import queue
+import re
 import sys
 import threading
 import time
@@ -46,23 +47,36 @@ SWING_MIN_DEG = 10.0                        # the swing by hand that shows a joi
 NOD_DEG = 8.0                               # what a joint turns itself to show the direction that was stored
 
 # Where a hand sets each joint, and which way is positive in the model. The robot is on its stand, its trunk level. "The
-# gauge" is the purchase list's angle gauge, zeroed on the flat roof; "the thread" is a thread with the 100 g weight on it.
+# gauge" is the purchase list's angle gauge, zeroed on the flat roof, for the wrist roll on the stand's board; "the thread" is a thread with the 100 g weight on it.
 # The faces and their angles are the model's in its zero pose (hollow/tests/test_zero_marks.py). The order: the two joints
 # that the gauge reads first, then the yaw, sighted along the forearm laid forward.
 ZERO = (
-    ("shoulder_pitch", "the upper arm", "forward", "its flat rear face upright (gauge: 90)"),
-    ("forearm_pitch", "the forearm", "forward", "its flat rear face, beside the roll servo, upright (gauge: 90)"),
+    ("shoulder_pitch", "the upper arm", "forward", "its flat rear face upright (gauge: 90), the gauge on the upper half of the face"),
+    ("forearm_pitch", "the forearm", "forward", "its flat rear face, beside the roll servo, upright (gauge: 90), the gauge hanging over at the bottom"),
     ("shoulder_yaw", "the forearm, now lying forward", "to the robot's left",
-     "straight ahead: the thread with the 100 g weight, held over its middle, hangs on the sheet's centre line at the board's front edge"),
+     "straight ahead over the sheet's centre line, by eye: the thread measures it afterwards"),
     ("forearm_roll", "the gripper", "to the robot's right",
-     "straight back: the thread with the weight, held over the jaws' tips, hangs on the centre line of the stand's tail shelf"),
-    ("wrist_flex", "the gripper", "so that its tip rises", "the flat top of the wrist level (gauge: 0)"),
-    ("wrist_roll", "the gripper", "clockwise, seen from its tip",
+     "straight back over the centre line of the stand's tail shelf, by eye: the thread measures it afterwards"),
+    ("wrist_flex", "the gripper", "upward at its tip", "its flat top level along the robot (gauge: 0), the gauge on its middle"),
+    ("wrist_roll", "the gripper", "clockwise, seen from behind the robot, its tip pointing at you",
      "its flat top 2.8 degrees higher on the robot's right side (gauge: 2.8)"),
     (config.JAW, "the moving jaw", "open", "closed, tip on tip"),
 )
 MARK_DEG = {config.JAW: config.JAW_SHUT_DEG}   # where the model has a joint on its mark, if not at zero
-YAW_POSE = {"forearm_pitch": 90.0}          # deg: the forearm laid forward, so that the yaw is sighted over 0.2 m
+BY_THREAD = ("shoulder_yaw", "forearm_roll")
+BY_EYE_DEG = 5.0                            # (call) how far off its line one of these may be set by eye
+YAW_POSE = {"forearm_pitch": 90.0}          # deg: the forearm laid forward, so that the yaw is measured over the board's front edge
+
+PITCHES = ("shoulder_pitch", "forearm_pitch", "wrist_flex")      # one above the other, all positive the same way
+
+# The second look, once the joint holds itself and both hands are free: a hand that sank while it put the gauge down, a gauge on a tie or a
+# rim, a line judged by eye. A zero up to half a tooth off would be stored, and nothing would say so before the pickup misses.
+READS = {"shoulder_pitch": 90.0, "forearm_pitch": 90.0, "wrist_flex": 0.0, "wrist_roll": 2.8}      # what the gauge shows on the mark
+GIVES_DEG = 4.0                             # (call) more than a sound joint gives under the arm's own weight here, 1.6 at the forearm
+STEERS_DEG = 2.5                            # (call) so far a joint turns itself to its mark at the second look: more is another face, or a gauge set to zero elsewhere
+AGAIN_DEG = 0.5                             # (call) as near as the gauge, 0.2, and a hand are
+YAW_MM, YAW_MIDDLE_MM, FOREARM_MM = 2.1, -0.8, 65.0       # over the board's front edge: a degree, where the forearm's middle is (left +), its width
+ROLL_MM = 3.5                               # at the jaw's tips: a degree, to the robot's right
 
 
 class Refused(RuntimeError):
@@ -242,7 +256,7 @@ def prepare_spare(bus, directory, joint, hands, say=print, wait=time.sleep, reco
         raise Refused(f"this servo was prepared for the arm (ID {servo_id}), with the arm's limits: a leg takes one of the head's old ones, or a new one")
     _supply(bus, [servo_id])
     _kind(bus, [servo_id], hands)
-    say(f"\n{joint}: ID {servo_id} -> {ids[joint]}. The servo turns now, to its middle and a little both ways.")
+    say(f"\n{joint}{ELBOW * (joint == 'forearm_pitch')}: ID {servo_id} -> {ids[joint]}. The servo turns now, to its middle and a little both ways.")
     before = dump(bus, servo_id)
     say(f"filed before writing anything: {file_registers(directory, servo_id, before)}")
     if not prepare_one(bus, servo_id, joint, directory, say, wait, before=before):
@@ -304,6 +318,9 @@ def _alone(bus, joint, found):
     return found[0]
 
 
+ELBOW = " (the elbow)"                    # as hollow/BUILD.md calls it
+
+
 def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     """All seven. Returns the joints prepared, in order. Raises Refused at the first that is not as the table.
 
@@ -311,7 +328,7 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     done, firmware = [], {}
 
     def one(joint, servo_id, last):
-        say(f"\n{joint}: ID {servo_id} -> {config.ARM_IDS[joint]}. One servo turns now, to its middle and a little both ways.")
+        say(f"\n{joint}{ELBOW * (joint == 'forearm_pitch')}: ID {servo_id} -> {config.ARM_IDS[joint]}. One servo turns now, to its middle and a little both ways.")
         before = dump(bus, servo_id)
         firmware[joint] = before["Firmware_Major_Version"], before["Firmware_Minor_Version"]
         say(f"filed before writing anything: {file_registers(directory, servo_id, before)}")
@@ -326,7 +343,7 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     # the new one first, alone: a supply lead with + and - turned round then ends one servo, not seven
     hands.ask("Servos out of any arm, nothing on their shafts, the stop between the supply and the board pressed: plug in only the new "
               "seventh servo, the one that was in no arm, so that a fault in the supply's lead meets one servo and not seven. Then put the supply's mains plug in "
-              "and release the stop, then press Enter.")
+              "and release the stop, then press Enter. It is the first power through your own wiring: if the servo or the board gets hot, smells or smokes, press the stop and pull the mains plug.")
     found = scan(bus) if reconnect is None else scan(reconnect())
     if not found:                               # mostly the stop, still pressed: that is no reason to begin again
         hands.ask("The servo does not answer. Release the stop, see that the supply is on and that the plug is home at both ends, then press Enter.")
@@ -484,18 +501,124 @@ def _nods(bus, joint, positive, zero, sign, hands, wait):
     out = zero + round(sign * NOD_DEG * ft.STEPS_PER_TURN / 360)
     _glide(bus, i, zero, out, wait)
     _glide(bus, i, out, zero, wait)
-    while True:
-        said = hands.ask(f"Did it go {positive} first? Type y or n, then press Enter.").lower()
-        if said in ("y", "yes", "n", "no"):
-            return said[0] == "y"
+    return _yes(hands, f"Did it go first {positive}? Type y or n, then press Enter.")
 
 
 def _gap(bus, i, mark, zero, hands, wait):
     """The jaw goes from its mark to its zero, and a ruler says whether that is where the model has it."""
     hands.ask("Hands off: on Enter the jaw opens a little.")
     _glide(bus, i, mark, zero, wait)
+    return _yes(hands, "Hold a ruler to the gripper's two tips. Are they 14.5 to 17 mm apart where they are closest? Type y or n, then press Enter.")
+
+
+AS_DIGITS = str.maketrans(",\u3002\uff61\u2212\u30fc\u2010\u2013", "...----")    # a comma, a Japanese keyboard's full stops, and what stands for a minus
+
+
+def _number(hands, text):
+    for _ in range(5):
+        try:
+            value = float(re.sub(r"\s*(\u00b0|deg|degrees|mm)$", "", hands.ask(text).translate(AS_DIGITS)))
+        except ValueError:
+            value = math.nan
+        if math.isfinite(value):
+            return value
+        text = "A number is meant, like 89.8. " + text.removeprefix("A number is meant, like 89.8. ")
+    raise Refused("no number was typed, five times over: have the gauge, the thread and the ruler at hand and start the same command again")
+
+
+def _thread(joint, hands, say):
+    """How far the joint is from its mark by the plumb line, deg, its positive way."""
+    if joint == "forearm_roll":
+        return _number(hands, "Hold the thread with the weight over the middle of the closed jaw's tips. How many mm to the robot's right of the tail shelf's centre line does it hang? "
+                              "To its left with a minus, on the line 0. Type it, then press Enter.") / ROLL_MM
+    for _ in range(5):
+        left, right = (_number(hands, f"Hold the thread with the weight against the forearm's {side} side (the robot's {side}), over the front edge of the stand's board. How many mm from the A3 sheet's centre line does it hang? "
+                                      "Type it, then press Enter.") for side in ("left", "right"))
+        if abs(left + right - FOREARM_MM) <= 4.0:
+            return ((left - right) / 2 - YAW_MIDDLE_MM) / YAW_MM
+        say(f"the two make {left + right:g} mm, and the forearm is {FOREARM_MM:g} wide there: measure both again")
+    raise Refused(f"the forearm's two sides do not make {FOREARM_MM:g} mm, five times over: see that the thread hangs free along the forearm's own sides, then start the same command again")
+
+
+def _as_held(bus, stood, wait):
+    """The joints back where they stood while a hand held them on the mark: let go, they give under their load, and the gauge would show that."""
+    ids, goal, near = list(stood), dict(stood), 2
+    for _ in range(12):
+        now = {i: bus.read_register(i, "Present_Position") for i in ids}
+        if all(abs(now[i] - stood[i]) <= near for i in ids):
+            return
+        for i in ids:
+            goal[i] += max(-6, min(6, stood[i] - now[i]))
+            if abs(goal[i] - stood[i]) * 360 / ft.STEPS_PER_TURN > GIVES_DEG:
+                raise Refused(f"servo {i} does not hold its place: it stands {abs(now[i] - stood[i]) * 360 / ft.STEPS_PER_TURN:.1f} deg off. Support the arm, press the stop, and look "
+                              "whether something pulls at it. Then the same command again")
+            bus.write_register(i, "Goal_Position", goal[i])
+        wait(0.3)
+
+
+def _second_look(bus, joint, sign, zero, stood, hands, wait, say):
+    """The mark measured with both hands free. stood: where every joint of the arm stood when the mark was read, steps. Returns the zero in steps,
+    by the thread moved to where it belongs, or None: once more by hand."""
+    i = config.ARM_IDS[joint]
+    if joint in READS:
+        goals = {n: bus.read_register(n, "Goal_Position") for n in stood}
+        _as_held(bus, stood, wait)
+        way, last, found = 1, None, None
+        for turns in range(4):
+            read = _number(hands, f"Hands off: {joint} holds itself. Lay the gauge on that face once more, no cable or tie under it and its display to the side it faced when it was set to zero. "
+                                  "Type what it reads, then press Enter.")
+            off = abs(abs(read) - READS[joint])
+            if joint == "wrist_roll" and not _yes(hands, "Is the robot's right side of that face the higher one? Type y or n, then press Enter."):
+                say("then it leans the wrong way: once more")
+                break
+            if off <= AGAIN_DEG and turns:               # the hand's mark and this gauge did not agree: which of them was off, only a gauge set anew says
+                read = _number(hands, "By that reading it stands on its mark. To be sure, set the gauge to zero anew where you set it before, then lay it on the same face again, nothing under it. Type what it reads, then press Enter.")
+                off = abs(abs(read) - READS[joint])
+                if off > AGAIN_DEG:
+                    say(f"then the gauge was off before: {off:.1f} deg from {READS[joint]:g} now. Once more")
+                    break
+            if off <= AGAIN_DEG:
+                found = zero if turns == 0 else int(np.median([bus.read_register(i, "Present_Position") for _ in range(10)]))
+                break
+            # A hand that holds a joint on its mark and presses Enter too is off by a degree now and then. The joint goes there by itself, and as the gauge
+            # does not say to which side it leans, the first turn may be the wrong one: then it reads twice as much. Anything else is no turn that the gauge saw
+            if off > STEERS_DEG * (1 if last is None else 2) or turns == 3 or last is not None and AGAIN_DEG < abs(off - 2 * last) and off > max(last / 2, AGAIN_DEG + 0.3):
+                say(f"that is {off:.1f} deg from {READS[joint]:g}: once more")
+                break
+            way = -way if last is not None and off > last else way
+            here = bus.read_register(i, "Goal_Position")
+            goal, last = here + way * round(off * ft.STEPS_PER_TURN / 360), off
+            hands.ask(f"That is {off:.1f} deg from {READS[joint]:g}. Gauge and hands away: on Enter {joint} turns itself by so much. If the gauge then reads twice as far off, that was the wrong way, and it goes back.")
+            _glide(bus, i, here, goal, wait)
+        now = {n: bus.read_register(n, "Goal_Position") for n in goals}
+        if found is not None and turns:
+            goals[i] = found
+        if now != goals:                                 # as before: the next joint is marked against them
+            hands.ask("Gauge and hands away: on Enter the arm settles back by a degree or two.")
+            for k in range(1, 26):
+                for n, at in goals.items():
+                    bus.write_register(n, "Goal_Position", round(now[n] + (at - now[n]) * k / 25))
+                wait(config.LOOP_S)
+        return found
+    say(f"Hands off: {joint} holds itself.")
+    for turns in range(4):
+        off = _thread(joint, hands, say)
+        if abs(off) <= AGAIN_DEG:                        # where it stands, not where it was sent: the gears' friction leaves up to half a degree between them
+            return int(np.median([bus.read_register(i, "Present_Position") for _ in range(10)]))
+        goal = zero - round(sign * off * ft.STEPS_PER_TURN / 360)
+        if abs(math.degrees(ft.steps_to_rad(goal))) > OFFSET_MAX_DEG:
+            raise _tooth(joint, ft.steps_to_rad(goal))
+        if turns < 3:
+            hands.ask(f"That is {off:+.1f} deg off. Hands and thread away: on Enter {joint} turns itself there.")
+            _glide(bus, i, zero, goal, wait)
+            zero = goal
+    say("the thread does not come to its line: once more")
+    return None
+
+
+def _yes(hands, text):
     while True:
-        said = hands.ask("Hold a ruler to the gripper's two tips. Are they 14.5 to 17 mm apart where they are closest? Type y or n, then press Enter.").lower()
+        said = hands.ask(text).lower()
         if said in ("y", "yes", "n", "no"):
             return said[0] == "y"
 
@@ -508,6 +631,18 @@ def _hold(bus, ids, wait):
         raise BusError(str(exc)) from None
 
 
+def _leans(joint, stood, signs, offs):
+    """How far the joints under this one lean its link by themselves, rad: held servos give one to two degrees under the arm's weight."""
+    under = PITCHES[:PITCHES.index(joint)] if joint in PITCHES else ()
+    return sum(signs[j] * (ft.steps_to_rad(stood[config.ARM_IDS[j]]) - offs[j]) for j in under if j in signs and j in offs)
+
+
+def _tooth(joint, offset):
+    return Refused(f"{joint} sits {math.degrees(offset):+.1f} deg from its servo's middle, more than half a tooth "
+                   f"({TOOTH_DEG / 2:.1f}): its horn is a tooth off. Support the arm, switch off, index that horn again "
+                   "(hollow/BUILD.md), then run offsets again")
+
+
 def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
     """Each joint's zero and direction. The arm holds itself; only the joint in hand is free. Returns (signs, offsets)."""
     if joints and set(joints) - set(config.ARM_IDS):
@@ -515,7 +650,7 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
     _all_seven(bus)
     saved = load_config(path)
     signs, offs = dict(saved.get("arm_signs") or {}), dict(saved.get("arm_offsets") or {})
-    hands.ask("First set the angle gauge to zero on the flat roof, along the robot, front to back. Then stand the arm up in its zero pose (hollow/BUILD.md): upper arm and forearm "
+    hands.ask("First set the angle gauge to zero on the flat roof, along the robot, front to back, between the parking pad and the cord, the stop's plug laid aside: nothing may lie under it. Then stand the arm up in its zero pose (hollow/BUILD.md): upper arm and forearm "
               "upright, the gripper level and pointing back over the tail, the jaw closed. Hold the arm, press Enter, and keep holding until this says hands off.")
     _hold(bus, list(config.ARM_IDS.values()), wait)
     wait(0.5)
@@ -533,13 +668,13 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
             there = ft.rad_to_steps(signs[other] * math.radians(degrees) + offs[other])
             _glide(bus, config.ARM_IDS[other], home, there, wait)
             posed.append((config.ARM_IDS[other], there, home))
-        gaps = 0
+        gaps = looks = 0
         while True:
             if joint == "wrist_roll":                     # the only mark that is read across the robot
-                hands.ask("\nSet the gauge to zero anew on the flat roof, this time across the robot, side to side.")
+                hands.ask("\nSet the gauge to zero anew, this time across the robot, side to side: on the stand's board, beside the post. On the roof it would ride on the hold-down cord, and the wrist would be off by as much.")
             hands.ask(f"\n{joint}: take hold of {part}. On Enter this joint goes free, the others hold.")
             bus.write_register(i, "Torque_Enable", 0)
-            path_steps = hands.watch(f"Swing it about 20 degrees {positive} and back, then set it: {mark}. {'Put the gauge down, hold' if 'gauge' in mark else 'Hold'} it "
+            path_steps = hands.watch(f"Swing it about 20 degrees {positive}. Swing it back and set it: {mark}. {'Lay the gauge aside, hold' if 'gauge' in mark else 'Hold'} it "
                                      "still and press Enter.", lambda: bus.read_register(i, "Present_Position"), wait)
             held = []                                # until ten readings in a fifth of a second agree: the Enter shakes the other hand too
             for _ in range(150):
@@ -548,20 +683,20 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
                     break
                 wait(0.02)
             zero = int(np.median(held[-10:]))
+            stood = {n: zero if n == i else bus.read_register(n, "Present_Position") for n in config.ARM_IDS.values()}
             bus.write_register(i, "Goal_Position", zero)
             bus.write_register(i, "Torque_Enable", 1)
             _all_hold(bus)                           # the mark was set against the other joints
             shake, moved = ((max(held[-10:]) - min(held[-10:])) * 360 / ft.STEPS_PER_TURN, abs(zero - held[0]) * 360 / ft.STEPS_PER_TURN)
             sign = direction(path_steps, zero)
-            offset = ft.steps_to_rad(zero) - (sign or 0) * math.radians(MARK_DEG.get(joint, 0.0))
+            leans = _leans(joint, stood, signs, offs)     # rad: a face is set upright against the world, and what stands under it gives a little
+            offset = ft.steps_to_rad(zero) - (sign or 0) * (math.radians(MARK_DEG.get(joint, 0.0)) - leans)
             if shake > STILL_DEG or moved > OFF_MARK_DEG:
                 say(f"it moved {max(shake, moved):.1f} deg while it was read: once more")
             elif sign is None:
                 say("the swing was too small or went both ways: once more")
-            elif abs(math.degrees(offset)) > OFFSET_MAX_DEG:
-                raise Refused(f"{joint} sits {math.degrees(offset):+.1f} deg from its servo's middle, more than half a tooth "
-                              f"({TOOTH_DEG / 2:.1f}): its horn is a tooth off. Support the arm, switch off, index that horn again "
-                              "(hollow/BUILD.md), then run offsets again")
+            elif abs(math.degrees(offset)) > OFFSET_MAX_DEG + (BY_EYE_DEG if joint in BY_THREAD else 0.0):
+                raise _tooth(joint, offset)              # by eye the mark itself is some degrees off, and the thread looks at it next
             elif not _nods(bus, joint, positive, zero, sign, hands, wait):
                 say("then the hand swung it the other way: once more")
             elif joint in MARK_DEG and not _gap(bus, i, zero, ft.rad_to_steps(offset), hands, wait):
@@ -570,14 +705,30 @@ def offsets(bus, path, hands, joints=None, say=print, wait=time.sleep):
                     raise Refused("the gripper's tips do not stand 16 mm apart at its zero, three times over: write down what the ruler says, "
                                   "and start a session on this repository with it")
                 say("then its tips did not touch when it was read: once more, and press them together")
-            else:
+            elif joint in MARK_DEG:                   # the jaw has had the ruler
                 break
+            else:
+                zero = _second_look(bus, joint, sign, zero, stood, hands, wait, say)
+                if zero is not None:
+                    offset = ft.steps_to_rad(zero) + sign * leans
+                    if abs(math.degrees(offset)) > OFFSET_MAX_DEG:
+                        raise _tooth(joint, offset)
+                    break
+                looks += 1
+                if looks == 3:
+                    if joint in BY_THREAD:
+                        raise Refused(f"{joint}: the thread did not come to its line, three times over. See that the thread hangs free and still, the ruler lies square to the centre line and "
+                                      "nothing pulls at the arm, then start the same command again. If it comes back, write down what the ruler says and start a session on this repository with it")
+                    raise Refused(f"{joint}: the second look did not agree with the mark, three times over. Set the gauge to zero anew and see that nothing lies under it, then start the same command "
+                                  "again. If it comes back, write down what the gauge reads and start a session on this repository with it")
         signs[joint], offs[joint] = sign, round(offset, 6)
         merge_config(path, arm_signs=signs, arm_offsets=offs)
         say(f"{joint}: zero {math.degrees(offset):+.2f} deg, direction {'+' if sign > 0 else '-'}; stored")
         for other, there, home in posed:
             hands.ask("Hands off: the forearm goes back up. Press Enter.")
             _glide(bus, other, there, home, wait)
+    if joints and "shoulder_yaw" in joints and "forearm_roll" not in joints:
+        say("the forearm roll's line hangs on the yaw: set that zero again too (--joint forearm_roll)")
     say(f"stored in {Path(path).expanduser()}. The arm still holds itself")
     return signs, offs
 

@@ -65,6 +65,15 @@ class Refused(ValueError):
     """The policy is not started, and why."""
 
 
+def session(path):
+    """The policy file, opened to run on one of the Pi's cores, as the walks in simulation ran it. By itself the library takes all four and has them spin
+    between two runs: on the owner's Duck two cores were busy all the time, and the Pi reached 82 °C and slowed itself down."""
+    import onnxruntime
+    options = onnxruntime.SessionOptions()
+    options.intra_op_num_threads = options.inter_op_num_threads = 1
+    return onnxruntime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+
+
 @dataclass(frozen=True)
 class Contract:
     policy_sha256: str

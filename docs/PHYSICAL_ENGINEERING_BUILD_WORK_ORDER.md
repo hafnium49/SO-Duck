@@ -25,7 +25,7 @@ These targets are met in simulation since 2026-12-23 ([strength](../hollow/STREN
 
 The [stored-motion study](../spikes/stored_motions/REPORT.md) puts the reference standing pose 21.0 mm and 6.8° from the walking hub. The walking tolerances are 10 mm and 5°. Reproduce the difference with the same joint order, sole frames and stance definition. Test that [Walk to Arm](../robot/soduck/modes.py) refuses the out-of-tolerance pose and accepts a valid stationary case with the other guards satisfied.
 
-Keep the limits in force. A hub change depends on [the walking decision](../BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) and requires a [new walking search](../spikes/stored_motions/README.md), export and replay including the seven mass cases. Leave policy qualification in the walking repository.
+Keep the limits in force. A hub change depends on [the walking decision](../BUILD_PLAN.md#10-what-the-walking-repository-still-has-to-settle) and requires a [new walking search](../spikes/stored_motions/README.md), export and replay including the eleven mass cases. Leave policy qualification in the walking repository.
 
 ## 3. Wiring and driver integration
 

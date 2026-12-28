@@ -6,10 +6,11 @@ later stage, and only if they rest on the stage 1 that it has itself: after anot
 """
 
 import json
+import os
 import time
 from pathlib import Path
 
-from . import armprep
+from . import armprep, stage
 
 FOUND = ("arm_signs", "arm_offsets", "saturation")       # what stage 2 stores in duck_config.json
 FILE = "for_the_duck.json"
@@ -35,9 +36,16 @@ def to_pc(fetched, config, progress):
     if progress.data["passed"].get("1") != first:
         progress.withdraw(1)
         progress.data["passed"]["1"] = first
+        progress.data.pop("known_asks", None)
         progress.save()
-    if "body" in (known.get("asks") or ()):              # asked before the arm goes back on, for stage 1 is taken without it
-        progress.ask("body")
+    theirs_ask = [k for k in ("body", "mount", "arm", "forearm", "shoulder") if k in (known.get("asks") or ()) or k == "body" and known.get("floor") is not None]         # asked before the arm goes back on, for stage 1 is taken without it
+    if theirs_ask != progress.data.get("known_asks", []):        # once each: a y stands until the Duck is asked itself, and an n has taken stage 1's pass back
+        # what stage 2 measures itself is asked only of one left half way: it would go on with the old zero, and its pass calls them measured
+        progress.ask(*(k for k in theirs_ask if k not in progress.data.get("known_asks", []) and (k in ("body", "mount") or progress.steps(2))))
+        progress.data["known_asks"] = theirs_ask
+        progress.save()
+    progress.data["known_floor"] = known.get("floor") is not None               # for pack(): this stage 2 comes after what ended on the floor
+    progress.save()
     own = _read(config) or {}
     config = Path(config)
     config.parent.mkdir(parents=True, exist_ok=True)
@@ -58,8 +66,10 @@ def begun(progress, folder, when=None, fetched=None):
 def pack(config, progress, folder):
     """After a pass of stage 2, on the PC: the file that goes to the Pi."""
     data = armprep.load_config(config)
+    if progress.data.pop("known_asks", None) is not None:    # answered for this pass. After the next one's fall it is asked anew
+        progress.save()
     path = Path(folder) / FILE
-    path.write_text(json.dumps({"after": progress.data["passed"]["1"], "passed": progress.data["passed"]["2"],
+    path.write_text(json.dumps({"after_floor": bool(progress.data.get("known_floor")), "after": progress.data["passed"]["1"], "passed": progress.data["passed"]["2"],
                                 "config": {k: data[k] for k in FOUND}}, indent=1), encoding="utf-8")
     return path
 
@@ -86,7 +96,22 @@ def to_pi(record, config, progress, say=print):
     progress.data["taken"] = [*progress.data.get("taken", ()), found["passed"]]
     progress.data["passed"]["2"] = found["passed"]
     progress.withdraw(3, steps_too=True)
+    if progress.sent().get("to") == 2:
+        del progress.data["sent"]
     progress.asked("arm", "forearm", "shoulder")             # measured since
+    if progress.floor() is not None and found.get("after_floor"):        # it fell and the PC's stage 2 came at once: asked at stage 3, a fall would take this new pass back
+        progress.off_floor()
+        progress.ask("body")
     progress.save()
     say("stage 2's zeros and figures are stored on the Duck")
     return True
+
+
+def not_brought_up(record=None, config=None):
+    """Before a walk, on the Pi: stage 2 can have been taken again on the PC, or begun, since the last stage here."""
+    record = stage.RECORD if record is None else record
+    try:
+        to_pi(record, config or os.path.expanduser("~/duck_config.json"), stage.Progress(record, stage.program_digest()), lambda *a: None)
+    except OSError as exc:
+        return f"the Duck's card cannot be written ({exc})"
+    return stage.not_brought_up(record)

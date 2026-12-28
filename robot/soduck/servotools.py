@@ -106,11 +106,12 @@ def turn_on(bus, ids, wait=time.sleep):
     for i, p in own_p.items():
         if p <= LOW_P:                       # left so by a start that was broken off: no servo here has so little of its own
             own_p[i] = (config.NEW_LEG_SERVO if i in config.LEG_IDS.values() else config.ARM_GAINS)["P_Coefficient"]
-    bus.sync_write("Goal_Position", {i: state[i]["position"] for i in ids})
     for _ in range(2):                               # no answer comes
         bus.sync_write("Lock", {i: 1 for i in ids})  # or the low P is saved
     try:
-        bus.sync_write("P_Coefficient", {i: LOW_P for i in ids})
+        for _ in range(2):                           # soft before the goal: on the real servo a goal alone may switch the torque on
+            bus.sync_write("P_Coefficient", {i: LOW_P for i in ids})
+            bus.sync_write("Goal_Position", {i: state[i]["position"] for i in ids})
         bus.sync_write("Torque_Enable", {i: 1 for i in ids})
         wait(LOW_P_S)
     finally:

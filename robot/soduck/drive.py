@@ -31,7 +31,7 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"^another gamepad", OTHER_PAD),
     (r"link lost", "Switch the gamepad on, or put fresh batteries in it"),
     (r"IMU", "Press the Pi's expansion board onto its header (MAINTENANCE.md, Inside the body)"),
-    (r"battery critical|the battery reads", "Charge the battery"),
+    (r"battery critical|the battery reads", "Charge the battery (MAINTENANCE.md, Charging)"),
     (r"battery low", "Charge the battery; in stage 2, where the Duck is off, check the 7.5 V supply's plugs"),
     (r"harms 7.4 V servos", "Pull the supply's mains plug now. The arm takes the 7.5 V supply of WIRING.md"),
     (r"V at the servos", "See that it is the 7.5 V supply of WIRING.md, and check its plugs"),

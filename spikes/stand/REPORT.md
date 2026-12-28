@@ -40,7 +40,9 @@ Print [`print_a3.pdf`](print_a3.pdf) at 100 %. Page 2 is the stand's sheet, and 
 | Feet's blocks | four of 120 mm, in two pairs | 2×4 |
 | Beam | 308 mm | 2×2 timber (38 × 38 mm) |
 
-Wood glue goes in every joint, and every screw head below the surface. Drill 4 mm holes where a screw passes through, and 2.5 mm ones where it bites, so that nothing splits. A 2.5 mm bit is too short to go through the beam into the wood under it: mark through the hole with a nail, take the piece off, and drill there.
+**For the home centre:** one sheet of 12 mm plywood or MDF, 910 × 300 mm, cut into 390, 420 and 84 mm (the last one then to 70 mm wide): the 420 mm piece is the board under the feet at stages 4 to 6, not a part of the stand. One 2×4 of 910 mm: 150, 60 and four of 120 mm; the rest becomes the stop's handle. One 2×2 of 910 mm: 308 mm.
+
+Wood glue goes in every joint, and every screw head below the surface. Drill 4 mm holes where a screw passes through, and 2.5 mm ones where it bites, so that nothing splits. A 2.5 mm bit is too short to go through the beam into the wood under it: mark through the hole with a nail, take the piece off, and drill there. **Glasses on, and every piece clamped to the table while you drill it, never held by hand:** the small plate would spin with the bit.
 
 One person can build it:
 
@@ -55,7 +57,7 @@ One person can build it:
 6. The tape, in 25 mm strips across, hooks and loops pressed together to about 4 mm. One pair goes on the plate's front end and one on its back end. Their upper sides stick to the belly when the robot is first set down. On the shelf's front edge goes a strip of the loops alone, about 2 mm.
 7. Four 38 mm screws for the hold-down's cord, two on each side of the shelf: 27 and 78 mm behind its front edge, clear of the two on its centreline, 19 mm above its underside. Drill 2.5 mm, since this is end grain, and let them stand out by 12 mm. Cut 1.5 m of the 5 mm cord, and tie one end to the two screws on the left.
 8. Four rubber feet under the board, their middles 15 mm in from both edges at each corner.
-9. Clamp the board to the table at its two back corners whenever the robot is on it, each clamp over a rubber foot.
+9. Clamp the board to the table at its two back corners whenever the robot is on it there (from stage 4 on the stand is on the floor, unclamped, [why](../../BRINGUP.md)), each clamp over a rubber foot.
 
 A length that is 1 to 2 mm off does no harm (below): stage 2's paths stay clear, and before the arm moves at stage 3 the legs go the last degrees by themselves.
 
@@ -157,14 +159,16 @@ Stage 3 checks the ten zeros on this stand. How far the trunk's place spoils tha
 | The trunk off its place by | A leg joint against the model | Against its twin in the other leg |
 | --- | ---: | ---: |
 | 5 mm high | 6.3° | 0.0° |
-| 5 mm forward | 2.7° | 0.0° |
-| 2° nose down | 2.6° | 0.0° |
+| 5 mm forward | 2.7° | 0.4° |
+| 2° nose down | 2.6° | 0.7° |
 | 3 mm to the left | 1.1° | 2.1° |
-| 2° leaning | 2.0° | 3.9° |
-| 3 mm high, 5 back, 3 left, 1° up and 1° right | 4.6° | 3.5° |
-| 5 mm high, 5 forward, 5 left, 2° down and 2° right | 7.4° | 6.4° |
+| 2° leaning | 2.0° | 2.7° |
+| 3 mm high, 5 back, 3 left, 1° up and 1° right | 4.6° | 1.2° |
+| 5 mm high, 5 forward, 5 left, 2° down and 2° right | 7.4° | 1.9° |
 
-So the stand cannot give a zero better than some degrees, and the stage stores none. It holds each joint against its twin, within 4°, and against the model within 8°. A trunk as crooked as the last row is stopped by that too: then the robot is set down once more. One joint that is 6° off shows; two that are off alike by less than 8° do not.
+So the stand cannot give a zero better than some degrees, and as long as the two legs agree the stage stores none. It holds each joint against its twin, within 4°, and against the model within 8°. Yaw and roll turn both legs about the same axes, so a trunk that leans or turns moves them alike, and twins read the same there (the other three joints of a trunk turned by 2° differ by 1.6° at the most); the pitches are mirrored. Until 2026-12-27 all ten were held as mirrored: a lean then counted twice, and two hips off in opposite ways, 7° between the soles, passed as twins. One joint that is 6° off shows; two that are off alike by less than 8° do not, for that would be the trunk. Off alike sideways the robot leans on the floor, and the slope that its soles read there stops it (stage 4); off alike in yaw nothing later shows it, so both feet turned the same way by more than 4° stop stage 3.
+
+**Legs that were never trimmed** read further apart than that. A horn goes on by teeth of 14.4°, all 14 zeros in the owner's configuration are 0, and what each servo holds has not been read, so each joint may sit up to half a tooth off. If the legs read so at two seatings alike, within 2.5° a joint and between the soles, stage 3 offers to set all ten zeros from the stand, as the second seating reads them. A stand that leans reads as such legs too: with the post's foot 2 mm out a sound Duck's knees would take 6° each, and nothing later would show it, since the robot leans on the floor as it did there. So the offer first has you type what the gauge reads on the post and on the plate, and asks whether the belly lies down on the tape and the trunk 20 mm over the plate on each side: a trunk 5 mm too high would be stored as two knees 5° crooked. More than 8° alike in both legs is such a trunk, and nothing is stored. Where both feet read turned alike, how the trunk lies along the plate's edge. Then a quarter of what both legs read alike is taken for the trunk's place, the rest for the horns' (call: the trunk lies within some 2° and 2 mm, a horn within some 3°). What is left of it stays, alike in both. With the new zeros the two legs have to agree at one more seating, within 2.5° and sideways within 2°. If they do not, or the run stops before it, the zeros from before go back. The record has each zero before and after. Tried on simulated legs with zeros up to 6° off. Counted on 400 made-up Ducks with every horn up to 7.2° off and the trunk up to 2° and 2 mm off its place in every direction: 94 of 100 have their zeros after one run of the stage, 97 after two, and the joint left furthest off is by 2.4° in the middle case and by 4.2° in 19 of 20. The others stop, most of them with "a horn is a tooth off" or a trunk to be looked at. Where the trunk is up to 3 mm off and lies a little otherwise at each seating, 84 pass at once and 96 after two runs, and in 2 of 100 a pair is left over 4° off alike. With zeros 2.5° off alike the simulated sound robot fell in 1 of 400 walks, with 4° in 13 of 240 ([walks](../walking/REPORT.md#leg-zeros-off-alike-in-both-legs)); one joint over 3.5° off alike reads as a floor that slopes, and the program does not walk on it.
 
 ## The tether of stages 4 and 5
 

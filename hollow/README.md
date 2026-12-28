@@ -80,7 +80,7 @@ The parts reuse the features that mate with SO-101 hardware. The material connec
 
 ![Sections of the forearm showing the added material at the seat and the bevel on the upper plate](forearm-sections.svg)
 
-This section is the record of the link before its corners were filled on 2026-12-23 ([study](LINK_STIFFNESS.md)). The comparison is against the custom link at `a0ac58c`. The deep parts of both plates used to end 17.2 mm before the roll servo seat. They now run to the seat at 8.2 and 16 mm depth. A 10 mm, 45° bevel on the upper plate saves weight along the free edge. The horn faces, four screw passages, servo fit and joint positions stay the same. The gap between the plates still clears the folded gripper at target 91 and leaves room for the connectors.
+This section is the record of the plate-built link, which was replaced on 2026-12-25: do not hold a print against it ([study](LINK_STIFFNESS.md)). The comparison is against the custom link at `a0ac58c`. The deep parts of both plates used to end 17.2 mm before the roll servo seat. They now run to the seat at 8.2 and 16 mm depth. A 10 mm, 45° bevel on the upper plate saves weight along the free edge. The horn faces, four screw passages, servo fit and joint positions stay the same. The gap between the plates still clears the folded gripper at target 91 and leaves room for the connectors.
 
 For the same applied moment, rotational stiffness per gram varies as the reciprocal of seat rotation times mass. The model gives **8.6 % more rotational stiffness per gram** from `(0.451 × 48.0) / (0.417 × 47.8)`. Tool deflection falls from 0.71 to 0.69 mm. The stock under arm with its holder is still about twice as stiff per gram in this model. The calculation cannot establish layer adhesion, strength at failure or fatigue life.
 
@@ -177,7 +177,7 @@ OPENBLAS_NUM_THREADS=1 python hollow/postures.py
 python hollow/stiffness.py --check
 ```
 
-These need PrusaSlicer or more time and are run by hand after a change to a part or its settings: `print_project.py --slice`, `print_replay.py --settings print --verify`, `strength.py`, `fine_strength.py`, `walk_strength.py`, `saddle_loads.py` and `path_stiffness.py`.
+These need PrusaSlicer or more time and are run by hand after a change to a part or its settings: `print_project.py --slice`, `print_replay.py --settings print --verify`, `strength.py`, `fine_strength.py`, `walk_strength.py`, `saddle_loads.py`, `link_strength.py`, `trunk_brackets.py` and `path_stiffness.py`.
 
 [`tests/`](tests/) checks the parts in CAD.
 
@@ -203,7 +203,7 @@ These need PrusaSlicer or more time and are run by hand after a change to a part
 [`inspect_viewer.py`](inspect_viewer.py) works from the viewer alone. Without options it needs only NumPy. Its meshes are rounded to 0.1 mm, so it names a touch within that and lets it go; `postures.py` tests the exact ones.
 
 - **Files.** Frame counts, triangle indices, and each part mesh holding the same triangles as its print file on the viewer's 0.1 mm grid. It fails if either jaw overlaps the cube in the pickup clip.
-- **Mesh screen.** `--screen` intersects the display meshes of every pair of separately moving bodies in 404 stored frames. The six targets without a passing posture are left out. It fails if a printed part meets a body other than the servo it sits on, or if any other pair intersects in some frames only.
+- **Mesh screen.** `--screen` intersects the display meshes of every pair of separately moving bodies in 404 stored frames. The five targets without a passing posture are left out. It fails if a printed part meets a body other than the servo it sits on, or if any other pair intersects in some frames only.
 - **Legs.** `--legs` fails if a leg link intersects the trunk in any endpoint, pickup frame or folding frame.
 - **Targets and margin.** `--replay` compares the stored tool poses and soles with the targets and anchors and computes the support margin with the masses of `robot.xml`.
 
