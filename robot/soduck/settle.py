@@ -25,6 +25,11 @@ quite flat. There the trim is held back, or it lifts a sole's edge until the rob
 the ankles' zeros a degree off in opposite directions). There is no feed-forward: how the feet share the load is not known. The
 policy walks without all this.
 
+Zeros that are a little off stand the trunk a little otherwise than the readings say, and no trim on readings sees it. On such robots a far
+reach tipped over backward, slowly: seconds before, the trunk leaned one degree and then two further than the posture has it. The IMU sees
+that. So the legs lean against it (Upright): by no more than three degrees, with both soles planted, and against how it stood at the hub, for the
+IMU's own error is the same there.
+
 The pickup needs more: a trunk that still sits lower or tilted carries the gripper with it. At each rest
 of the pickup from the hover over the cube on, once the arm and the legs are still, the arm is solved again so that the
 gripper stands where it was stored, seen from the soles as the legs now read. The whole rest of the path, moved by that
@@ -39,6 +44,7 @@ import numpy as np
 
 from . import config, guard
 from .motions import MAX_SPEED
+from .watches import turned
 
 KT, R_OHM = 1.2753202369175398, 2.753421214375944      # Rhoban BAM m6, the 7.4 V STS3215 (tools/saturation.py)
 DUTY_PER_RAD_P = 0.166 * 1.1616979929275297            # duty per radian of error per unit of the servo's P
@@ -79,6 +85,7 @@ LEG_GAIN_UP = 0.01                                     # the same while it strai
 LEG_RATE = math.radians(20.0)                          # rad/s
 STIFFER = 4.0                                          # against each other the legs become 1 + this times as stiff, not rigid
 PLANTED_RAD = math.radians(2.0)
+SMALL = 1e-4                                           # rad: a leg joint's step to see what it does to the trunk
 LEG_BOUND = math.radians(8.0)                          # rad (call): the trim reaches 6.6 degrees in simulation
 
 
@@ -125,6 +132,128 @@ def up_in_trunk(arm, legs):
     """The world's up in the trunk's frame with the left sole flat on the floor, for the ten leg angles."""
     from .arm import sole_frames
     return arm.anchor_left[2, :3] @ sole_frames(arm, legs)[0][:3, :3].T
+
+
+UPRIGHT_GAIN = 0.4                                     # 1/s: the share of the trunk's departure that is taken up. Alone it feeds a slow swing: with 1 degree of play in
+#                                                        the gears the trunk rocks over it once in 2 s, and 24 of 1,080 reaches tipped where 11 did without
+SWING_GAIN, SWING_S = 0.8, 0.2                         # so the quick part of the departure is leant against at once, less what has lasted for so long (s): that takes the
+#                                                        swing out, and a steady tilt does not change it. Under 1, so that the servos' lag cannot make it ring
+UPRIGHT_BOUND = math.radians(3.0)                      # rad of the trunk, ahead or to a side
+BOARD_TURN = math.radians(8.0)                         # the IMU's board may sit turned about the vertical by so much (stage_robot.BOARD_DEG)
+HEAVY = 1.0                                            # m/s2: and its accelerometer may read so much too much or too little of gravity
+UPRIGHT_REST = math.radians(0.1)                       # rad: back at the hub, with no more than this left, it stands as it stands
+UPRIGHT_FADE = math.radians(3.0)                       # rad/s: how fast it is given back once the robot is off its feet or nothing is known
+UPRIGHT_SPEED = math.radians(10.0)                     # rad/s: and how fast it changes at most. A swing of 2 degrees, once in 2 s, asks 6
+UPRIGHT_JUMP = math.radians(1.5)                       # (call) rad: further from one reading to the next, 75 deg/s, is one bad reading of the gyro and not the trunk
+JUMP_BACK, JUMP_S = math.radians(1.0), 2.0             # rad, s: then nothing changes until the departure is back so near to where it was, or for so long
+GAP = 10                                               # cycles: a reading after no more than these without one is still held against the last
+LEANT_JOINT = math.radians(6.0)                        # (call) rad: no leg joint is moved further for it. Near walking target 28, 3 degrees to a side would ask 12 of a knee
+
+
+class Upright:
+    """What the ten held legs' goals are moved by, so that the trunk leans as the posture has it. `reference` is how it stood at the hub: what
+    the IMU read as up, and what the legs' targets have as up."""
+
+    def __init__(self, arm, dt=config.LOOP_S):
+        from .policy import LEG_RANGES
+        self.arm, self.dt = arm, dt
+        self.low, self.high = np.array(LEG_RANGES).T
+        self.reference, self.lean, self.off = None, np.zeros(2), np.zeros(10)
+        self.at, self.moves, self.heavy = None, None, 0.0
+        self.slow, self.swing = None, np.zeros(2)     # the departure without its quick part, and what is leant against that part
+        self.gap = 0                                  # cycles without a reading
+        self.last, self.jumped, self.jumped_s = None, None, 0.0      # the departure a cycle ago; the one before a bad reading, and since when
+
+    def stands(self, seen, target, pull=guard.G):
+        """It stands at the hub on both feet: this is upright, once next to nothing is leant against any more. pull: what the accelerometer reads there, m/s2."""
+        if seen is not None and np.abs(self.lean + self.swing).max() < UPRIGHT_REST:
+            self.lean, self.slow, self.swing, self.last, self.jumped = np.zeros(2), None, np.zeros(2), None, None
+            self.reference, self.heavy = (np.array(seen, float), up_in_trunk(self.arm, target)), min(max(float(pull) - guard.G, -HEAVY), HEAVY)
+
+    def forget(self):
+        """The policy walks, or the feet are off the floor: what was seen before holds no more, and the legs come back."""
+        self.reference, self.last, self.jumped = None, None, None
+
+    def away(self, seen, told):
+        """How far the trunk leans beyond the posture (rad, ahead and to the left), less what the IMU itself could make of it. A board turned about the
+        vertical reads a lean ahead as one to a side as well, and an accelerometer that reads too much along its up axis reads every lean as smaller:
+        at the hub neither shows, and the further the posture leans the trunk, the more they do."""
+        read, before = self.reference
+        ahead = (told - before)[:2]
+        size = np.linalg.norm(ahead)
+        if size < 1e-3:
+            return (seen - turned(read, before, told))[:2]
+        ahead, turn = ahead / size, 0.0
+        for _ in range(2):                               # the turn of the board that explains the most of it
+            off = seen - self._read(told, turn)
+            turn = min(max(turn + float(ahead[0] * off[1] - ahead[1] * off[0]) / size, -BOARD_TURN), BOARD_TURN)
+        told = self._read(told, turn)
+        off = (seen - told)[:2]
+        along = float(off @ ahead)
+        aside = off - along * ahead
+        if self.heavy:
+            s = self.heavy * seen[2] + math.sqrt(guard.G ** 2 - self.heavy ** 2 * (1.0 - seen[2] ** 2))
+            other = float(((s * seen - (0.0, 0.0, self.heavy)) / guard.G - told)[:2] @ ahead)
+            along = 0.0 if along * other <= 0 else min(along, other, key=abs)
+        return aside + along * ahead
+
+    def _read(self, told, turn):
+        """What the IMU should read as up with the trunk so, if its board sits turned by so much and is off as it was at the hub."""
+        c, s = math.cos(turn), math.sin(turn)
+        read, before = self.reference
+        before, told = (np.array([c * v[0] - s * v[1], s * v[0] + c * v[1], v[2]]) for v in (before, told))
+        return turned(told, before, read)
+
+    def update(self, legs, target, seen):
+        """One cycle. legs: the Legs, for the moves that leave the soles planted. seen: the world's up in the trunk by the IMU, or None: it stays as it is."""
+        target, was = np.asarray(target, float), self.lean + self.swing
+        if self.reference is None:
+            self.lean, self.slow, self.swing = self.lean + self.swing, None, np.zeros(2)
+            size = np.linalg.norm(self.lean)
+            self.lean = self.lean * max(0.0, 1.0 - UPRIGHT_FADE * self.dt / size) if size > 1e-9 else np.zeros(2)
+        elif seen is not None:
+            away = self.away(np.asarray(seen, float), up_in_trunk(self.arm, target))
+            self.gap = 0
+            if not self._bad(away):
+                self.slow = away if self.slow is None else self.slow + self.dt / (SWING_S + self.dt) * (away - self.slow)
+                self.lean = np.clip(self.lean - UPRIGHT_GAIN * self.dt * away, -UPRIGHT_BOUND, UPRIGHT_BOUND)
+                self.swing = np.clip(self.lean - SWING_GAIN * (away - self.slow), -UPRIGHT_BOUND, UPRIGHT_BOUND) - self.lean
+                step = self.lean + self.swing - was
+                self.swing += was + step * min(1.0, UPRIGHT_SPEED * self.dt / max(np.linalg.norm(step), 1e-9)) - (self.lean + self.swing)
+        else:
+            self.gap += 1
+            if self.gap > GAP:                           # after a long one nothing tells a jump
+                self.last = None
+        lean = self.lean + self.swing
+        if not lean.any():
+            self.off = np.zeros(10)
+            return self.off
+        free = legs.planted(target)
+        if self.at is not legs.at:                       # the matrix was renewed
+            self.at, up = legs.at, up_in_trunk(self.arm, legs.at)
+            by = np.array([(up_in_trunk(self.arm, legs.at + SMALL * move) - up)[:2] / SMALL for move in free.T]).T
+            self.moves = free @ np.linalg.pinv(by, rcond=0.05)
+        self.lean = self.lean * self._room(target, self.moves @ self.lean)       # what the joints have no room for is not saved up
+        lean = self.lean + self.swing
+        self.off = self.moves @ lean
+        self.off = self.off * self._room(target, self.off)
+        return self.off
+
+    def _bad(self, away):
+        """Whether this departure comes from a reading that no trunk can have made. One such reading of the gyro is in what is seen for a second or more."""
+        if self.jumped is None and self.last is not None and np.abs(away - self.last).max() > UPRIGHT_JUMP:
+            self.jumped, self.jumped_s = self.last, 0.0
+        self.last = away
+        if self.jumped is not None:
+            self.jumped_s += self.dt
+            if np.abs(away - self.jumped).max() <= JUMP_BACK or self.jumped_s >= JUMP_S:
+                self.jumped = None
+        return self.jumped is not None
+
+    def _room(self, target, off):
+        """The share of these moves that the joints have room for: none further than LEANT_JOINT, and none beyond its end."""
+        room = np.maximum(np.where(off > 0, self.high - target, target - self.low), 0.0)
+        return min(1.0, float((np.minimum(room, LEANT_JOINT) / np.maximum(np.abs(off), 1e-9)).min()))
 
 
 class Settle:

@@ -168,13 +168,27 @@ def test_the_reaches_with_play_in_the_gears_are_the_record():
     text = (WALKING / "play_reach.txt").read_text(encoding="utf-8")
     rows = [(stance, robot, int(n), int(of), names.split(", ") if names else []) for stance, robot, n, of, names in
             re.findall(r"^(walking|study), (.+): (\d+) of (\d+) tip over(?: \(([^)]*)\))?", text, re.M)]
-    report, page = ((WALKING / n).read_text(encoding="utf-8") for n in ("REPORT.md", "../../robot/OPERATOR.md"))
+    report = (WALKING / "REPORT.md").read_text(encoding="utf-8")
     assert len(rows) == 18 and f"{sum(r[2] for r in rows)} in {sum(r[3] for r in rows):,} tipped a robot over" in report
-    assert not any(r[2] for r in rows if r[1] == "nominal") and f"all {sum(r[3] for r in rows if r[1] == 'nominal')} stored motions" in report
-    tipped = [t for r in rows if r[0] == "walking" for t in r[4]]
-    assert tipped.count("66") == 3 and all(tipped.count(t) == 1 for t in tipped if t != "66") and "tipped three of nine simulated robots over" in page
+    assert not any(r[2] for r in rows) and "with 1° of play none of them tips a robot over now" in report
+    assert f"all {sum(r[3] for r in rows if r[1] == 'nominal')} stored motions" in report
     parks = [[int(v) for v in re.findall(r"(\d+) in (\d+)", line)[1]] for line in (WALKING / "play.txt").read_text(encoding="utf-8").splitlines() if line.startswith("| park") and "dead IMU" not in line]
     assert f"{sum(of - n for n, of in parks)} of {sum(of for _, of in parks)} parks" in report
+
+
+def test_the_reaches_on_ducks_as_stage_3_leaves_them_are_the_record():
+    text = (WALKING / "levelled_reach.txt").read_text(encoding="utf-8")
+    rows = [(stance, duck, int(n), int(of), names.split(", ") if names else []) for stance, duck, n, of, names in
+            re.findall(r"^(walking|study), (Duck \d+): (\d+) of (\d+) tip over(?: \(([^)]*)\))?", text, re.M)]
+    assert len(rows) == 40 and not any(r[2] for r in rows if r[0] == "walking")
+    lies = [r for r in rows if r[2] == r[3]]                                         # its trunk lay 2 degrees askew: it does not stand up there
+    assert [r[:2] for r in lies] == [("study", "Duck 0")]
+    rest = [r for r in rows if r not in lies]
+    tipped = [t for r in rest for t in r[4]]
+    assert sorted(tipped) == ["92", "park"] and all(r[2] < 2 for r in rest)
+    report, page = ((WALKING / n).read_text(encoding="utf-8") for n in ("REPORT.md", "../../BRINGUP.md"))
+    assert f"it is {len(tipped)} of {sum(r[3] for r in rest):,} reaches" in report
+    assert f"In simulation {sum(r[2] > 0 for r in rest)} of 20 Ducks with horns" in page
 
 
 def test_the_bare_floor_is_chosen_by_the_mats_last_figures():

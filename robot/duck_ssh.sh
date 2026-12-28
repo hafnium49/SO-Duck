@@ -58,7 +58,7 @@ reach() {  # sets target: the first address that answers, within two minutes
                 echo "STOP: the Duck at $shut answers, and does not know this PC's key. Type: ssh-copy-id ${SODUCK_KEY:+-i \"${SODUCK_KEY/#\~/$HOME}\" }$shut   and run this again. Do not log in as it then offers: on the Duck as you bought it that starts the walking program once more. If you have done that and the key has a passphrase, type first, in this window: eval \"\$(ssh-agent -s)\" && ssh-add ${SODUCK_KEY:+\"${SODUCK_KEY/#\~/$HOME}\"}" >&2
                 ended=yes; exit 1
             fi
-            echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? If its address has changed, change it in that file." >&2
+            echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? If its address has changed, change it in that file. If your Wi-Fi is another one or has a new password: MAINTENANCE.md, Another Wi-Fi at home. If it was left switched on for a day or more, do not charge it before its cells are measured: MAINTENANCE.md, Charging." >&2
             ended=yes; exit 1
         fi
         echo "waiting for the Duck to start..."

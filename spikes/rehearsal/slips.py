@@ -111,7 +111,8 @@ def main():
     print("\n" + text)
     if args.write:
         (HERE / "slips.txt").write_text(text, encoding="utf-8")
-    return 1 if any(k[0] == "again" and not v.startswith("PASS") for k, v in found.items()) else 0
+    # a jaw whose zero was off needs a new zero, from stage 2, and says so: the one stop that a second try may have
+    return 1 if any(k[0] == "again" and not v.startswith("PASS") and "take stage 2 again" not in v for k, v in found.items()) else 0
 
 
 if __name__ == "__main__":

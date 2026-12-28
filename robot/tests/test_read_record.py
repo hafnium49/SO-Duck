@@ -84,6 +84,21 @@ def test_what_led_to_the_stop_is_packed_first_whatever_its_date(tmp_path, monkey
     stage.hand_in(SimpleNamespace(folder=folder, record=tmp_path, config=tmp_path / "none"), drive)
     names = zipfile.ZipFile(folder / stage.HANDED).namelist()
     assert len(names) == 2 and f"stage3/{stage.LAST}" in names
+    for k in range(60):                                  # the small files of some thirty rounds of new mounts
+        (folder / f"stage3_2027-01-01_{k:06}.json").write_text(json.dumps({"k": "x" * 90}))
+        os.utime(folder / f"stage3_2027-01-01_{k:06}.json", (1000 + k, 1000 + k))
+    stage.hand_in(SimpleNamespace(folder=folder, record=tmp_path, config=tmp_path / "none"), drive)
+    names = zipfile.ZipFile(folder / stage.HANDED).namelist()
+    assert names[0] == f"stage3/{stage.LAST}" and "stage3/stage3_2027-01-01_000059.json" in names and "stage3/stage3_2027-01-01_000000.json" not in names
+
+
+def test_a_lost_answer_from_before_stage_1_is_no_first_one(tmp_path):
+    """Every plug was in a hand since. A year later one more lost answer sent the person to the plugs inside the body."""
+    progress = stage.Progress(tmp_path, "x")
+    progress.data["lost"] = [23]
+    for number, kept in ((3, [23]), (1, None)):
+        progress.set_passed(number, "2027-01-01 10:00:00")
+        assert stage.Progress(tmp_path, "x").data.get("lost") == kept
 
 
 def test_a_reading_unlike_the_sound_robots_is_told_though_it_passed(tmp_path, capsys):
@@ -271,7 +286,7 @@ def test_a_joint_that_is_held_against_its_servo_keeps_its_advice(tmp_path):
     stop = stage.Stop("servo 44 (wrist_flex): 9.0 deg behind its target", "See that nothing touches the arm")
     for load, told in ((-280, None), (-60, "hardly pushed")):
         do = stage.by_evidence(stop, cycles(44, [load] * 60, 9.0), servos, progress)
-        assert do is None if told is None else told in do and "hold the robot by its body" in do and "arm" in stage.sent_to(stage.Stop(stop.what, do), 3)
+        assert do is None if told is None else told in do and "pressed as said above" in do and "arm" in stage.sent_to(stage.Stop(stop.what, do), 3)
     # Lowered onto something, the sag's correction and the lag cancel: the servo stands near its goal as sent, and a sound one pushes little
     assert stage.by_evidence(stop, cycles(44, [-60] * 60, 1.5), servos, progress) is None
     sagging = cycles(44, [-60] * 60, 9.0)

@@ -288,6 +288,17 @@ def test_a_regenerated_inventory_is_part_of_the_merge_that_lands():
         assert code == 0 and "a.txt 12" in sums and "a1.txt 5" in sums and "<<<" not in sums, (out, sums)
 
 
+def test_the_numbers_that_a_question_and_its_answer_name():
+    """A question that said "117 to 125" named seven of them to no program, and "all but 103" would have landed 103."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from land import told
+    asked = 'May I merge 113, 114, 115, 117 to 125, and your progress report, 103? Reply "merge all", or "merge all but 103".'
+    assert told([113, 117, 118, 124, 125, 103], "Merge all", asked) is None and told([113, 125], "Merge all but 103", asked) is None
+    assert "leaves out #103" in told([113, 103], "Merge all but 103", asked) and "leaves out #118" in told([118], "Merge all except 117-119", asked)
+    assert "names #116" in told([113, 116], "Merge all", asked) and "names #126" in told([126], "Merge all", asked) and "names #17" in told([17], "Merge all", asked)
+    assert "names #17" in told([17], "Merge 7", "Should I merge the work of 2026-12-28?")
+
+
 def test_nothing_lands_without_the_owners_word_or_with_a_fault():
     with Case() as c:
         c.branch("good", {"c.txt": "new\n"})

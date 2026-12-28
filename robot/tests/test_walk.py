@@ -480,6 +480,111 @@ def test_a_fall_in_a_walk_is_written_down_for_the_mount_and_the_end_says_what_to
         assert last in capsys.readouterr().out.splitlines()[-1]
 
 
+@needs_upstream
+@pytest.mark.parametrize("ends", ["power", "typed", "power, stage 5"])
+def test_a_walk_that_the_power_ends_leaves_the_question_whether_it_fell(tmp_path, monkeypatch, ends):
+    """The battery or its plug goes in mid-stride: nothing was written, and the next walk asked nothing about a fall."""
+    from soduck import stage
+
+    class PowerCut(BaseException):
+        pass
+
+    class Hand(Clock):
+        def sleep(self, seconds):
+            super().sleep(seconds)
+            if self.count == 400:
+                kept.append(stage.Progress(tmp_path, "a digest").floor())
+                if "power" in ends:
+                    raise PowerCut
+    kept = []
+    walker, said = live_walker(tmp_path, monkeypatch, 420, START, clock_class=Hand)
+    walker.brought_up, walker.alone = stage.Progress(tmp_path, "a digest"), ends != "power, stage 5"     # a stage writes its own
+    monkeypatch.setattr(walker, "finish", lambda: None) if "power" in ends else None                    # there is no end of the program then
+    if "power" in ends:
+        with pytest.raises(PowerCut):
+            walker.run()
+    else:
+        walker.run()
+    assert len(walker.seen) > 50 and kept == [stage.WALK if walker.alone else None]                      # it walked, and had been written before
+    assert stage.Progress(tmp_path, "a digest").floor() == (stage.WALK if ends == "power" else None)
+
+
+@needs_upstream
+def test_the_mark_that_it_walks_outlives_an_imu_that_comes_back(tmp_path, monkeypatch):
+    """Blind for a while before the walk began: once it read again, the mark of the walk went with the mark of the blind time."""
+    from soduck import stage
+
+    class Gone(FakeImu):
+        def get_data(self):
+            data = super().get_data()
+            return {"gyro": np.zeros(3), "accelero": np.zeros(3)} if 176 < self.n < 240 else data
+    seen = []
+
+    class Hand(Clock):
+        def sleep(self, seconds):
+            super().sleep(seconds)
+            seen.append((stage.Progress(tmp_path, "a digest").floor(), walker.controller.machine.mode if walker.controller else None))
+    walker, said = live_walker(tmp_path, monkeypatch, 420, START, imu=Gone, clock_class=Hand)
+    walker.brought_up, walker.alone = stage.Progress(tmp_path, "a digest"), True
+    walker.run()
+    marked = [floor for floor, mode in seen if mode == "walk"]
+    assert len(marked) > 100 and set(marked[marked.index(stage.WALK):]) == {stage.WALK}, said[-8:]
+    assert stage.Progress(tmp_path, "a digest").floor() is None
+
+
+@needs_upstream
+def test_a_walk_that_ends_with_a_dead_imu_keeps_the_mark(tmp_path, monkeypatch):
+    """Nothing saw whether it fell."""
+    from soduck import stage
+
+    class Dies(FakeImu):
+        def get_data(self):
+            data = super().get_data()
+            return {"gyro": np.zeros(3), "accelero": np.zeros(3)} if self.n > 300 else data
+    walker, said = live_walker(tmp_path, monkeypatch, 420, START, imu=Dies)
+    walker.brought_up, walker.alone = stage.Progress(tmp_path, "a digest"), True
+    walker.run()
+    assert walker.faults.get("floor") and stage.Progress(tmp_path, "a digest").floor() == stage.WALK
+
+
+@needs_upstream
+@pytest.mark.parametrize("before", [None, 5])
+def test_a_run_that_never_came_to_walk_writes_and_clears_no_mark(tmp_path, monkeypatch, before):
+    """On its feet with the arm at its hub, or a pickup: a stage's open question is not its own to answer."""
+    from soduck import stage
+
+    class Hand(Clock):
+        def sleep(self, seconds):
+            super().sleep(seconds)
+            seen.append(stage.Progress(tmp_path, "a digest").floor())
+    seen = []
+    if before:
+        stage.Progress(tmp_path, "a digest").set_floor(before)
+    walker, said = live_walker(tmp_path, monkeypatch, 160, START, clock_class=Hand)
+    walker.brought_up, walker.alone = stage.Progress(tmp_path, "a digest"), True
+    walker.run()
+    assert walker.controller.machine.mode not in ("walk", "off") and set(seen) == {before} == {stage.Progress(tmp_path, "a digest").floor()}
+
+
+@needs_upstream
+def test_a_walk_that_an_error_ends_in_the_middle_of_a_step_keeps_the_mark(tmp_path, monkeypatch):
+    from soduck import stage
+    walker, said = live_walker(tmp_path, monkeypatch, 420, START)
+    walker.brought_up, walker.alone, real = stage.Progress(tmp_path, "a digest"), True, walker.once
+
+    def once(*args, **kwargs):
+        if len(walker.seen) > 60:
+            raise ValueError("no such number")
+        return real(*args, **kwargs)
+    monkeypatch.setattr(walker, "once", once)
+    try:
+        walker.run()
+    except ValueError:
+        pass
+    m = walker.controller.machine
+    assert m.mode == "walk" and not m.held and stage.Progress(tmp_path, "a digest").floor() == stage.WALK
+
+
 def cut_run(tmp_path, monkeypatch, happens, goal=("on",), alone=True, cycles=900):
     """A walk in which happens[n](servos, walker) is done after cycle n. Returns the walker, what it said and where the servos stood at the last of them."""
     from soduck import simbus
