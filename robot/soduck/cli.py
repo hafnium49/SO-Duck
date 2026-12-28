@@ -529,6 +529,22 @@ def cmd_inspected(args, say=print, hands=None):
     try:
         if args.interval is not None and args.interval > MOST_BETWEEN_H:
             raise ValueError(f"interval: {MOST_BETWEEN_H:g} hours at the most, not {args.interval:g} (MAINTENANCE.md)")
+        # A loose screw that waits for its day is no change, and five times y had said that all is well
+        progress = stage.Progress(stage.RECORD, stage.program_digest())
+        if progress.passed(1) or progress.steps(1):
+            hands = hands or armprep.Hands(say=say)
+            line = ""
+            try:
+                while line not in ("y", "yes", "n", "no"):
+                    line = hands.ask("\n>>> Is everything mended that the inspection found? y: yes, or it found nothing. n: something still waits, and the robot neither walks nor picks up before.\n    Type y or n, then press Enter.").strip().lower()
+            except (armprep.Refused, KeyboardInterrupt, EOFError):
+                say("Nothing is recorded: the inspection's first question is still to be answered. The same command asks again")
+                return 1
+            progress.data["unmended"] = line[0] == "n"
+            progress.save()
+            if line[0] == "n":
+                say("The inspection is not recorded, and the robot does not walk. Mend what was found, then the same command again")
+                return 0
         interval = hours.inspected(args.interval)
     except ValueError as exc:
         say(f"not recorded: {exc}")

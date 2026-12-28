@@ -800,8 +800,8 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
     light = leaned_by <= LIGHT_DEG and all(feet[-1]) and longest_run(not any(f) for f in feet) * config.LOOP_S <= 0.1 and longest * config.LOOP_S <= LIGHT_S
     each = [longest_run(not f[k] for f in feet) * config.LOOP_S for k in (0, 1)]
     dead = max((0, 1), key=lambda k: each[k])
-    # a foot that is in the air for so long, while the trunk stands as its legs have it on two flat soles
-    if not light and each[dead] > DEAD_S and each[1 - dead] <= 0.1 and leaned_by <= LIGHT_DEG:
+    # a switch that opened and stayed so to the end, the arm back, while the trunk stands as its legs have it on two flat soles
+    if not feet[-1][dead] and each[dead] > DEAD_S and each[1 - dead] <= 0.1 and leaned_by <= LIGHT_DEG / 2:
         sheet.reading(f"{what}: the {FOOT[dead]} switch open for", each[dead], "s", high=DEAD_S, do=SWITCH_OPEN)
     ticks = [sum(1 for a, b, c in zip(feet, feet[1:], feet[2:]) if a[k] and not b[k] and c[k]) for k in (0, 1)]
     if max(ticks) >= FLICKERS:
