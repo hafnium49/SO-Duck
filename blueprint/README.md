@@ -30,9 +30,9 @@ The whole robot in one drawing: the Duck's body and legs, the three new printed 
 | Speaker, regulator, foot switches, lever connectors, XT60 plug | [WIRING.md](../WIRING.md) and the [mass model](../spikes/handoff/handoff.json) | **Approximate.** Markers: the repository has no sizes, and some places are only points of the mass model |
 | Independent stop | [WIRING.md](../WIRING.md#the-independent-stop) | **Approximate.** Its 81 × 48 mm outline, drawn closer than its 2 m lead lets it be |
 | Arm cables, the arm's lead | [cable spike](../spikes/cables/REPORT.md), [mount spike](../spikes/mount_access/REPORT.md) | The plugs and the lead's first 111 mm are computed. The rest of each path is only drawn |
-| Stand and foot blocks | [`stand.txt`](../spikes/stand/stand.txt) | The checked pieces. Tape, screws and rubber feet are left out |
+| Stand and foot blocks | [`stand.txt`](../spikes/stand/stand.txt) | The checked pieces. Tape, the cord, screws and rubber feet are left out |
 
-**Not drawn:** the head with its shell, antennas, eyes and projector (it comes off, and the repository has no mesh of it), the Duck's own wires and screws, the screws of the stock SO-101 joints, the horns' centre screws, the tether, the floor template and stage 2's supply.
+**Not drawn:** the head with its shell, antennas, eyes and projector (it comes off, and the repository has no mesh of it), the Duck's own wires and screws, the screws of the stock SO-101 joints, the horns' centre screws, the stand's cord, the tether, the floor template and stage 2's supply.
 
 ## Two things the drawing showed
 

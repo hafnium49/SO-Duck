@@ -11,6 +11,7 @@ from collections import deque
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from soduck import config, library, policy, settle, simbus, stage, stage_arm, stage_robot
@@ -54,7 +55,7 @@ def duck(tmp_path, number, targets=("20",), legs_off=None, answers=None, load=No
     person.answers = {
         "Release the stop": lambda p: switch(p, True), "Press the stop.": lambda p: switch(p, False), "Release it again": lambda p: switch(p, True),
         "Pull both blocks": feet(False), "Set the blocks back": feet(True), "back onto its stand": feet(False), "Push the blocks under its feet": feet(True),
-        "set it down on the floor template": feet(True), "on Enter the legs change their stance": feet(False), "Set it down on the floor": feet(True),
+        "set it down on the floor template": feet(True), "on Enter the legs change their stance": feet(False), "Set it down on the floor": feet(True), "set it down on the place that you measured, clear of the mat": feet(True),
         "20 mm cube into its square": cube, "The jaw opens on Enter": lambda p: rig.free_jaw(),
         "press A on the gamepad and let it go": lambda p: body.presses.extend(
             [("A", {}, 0.1), (None, {}, 3.0), (None, {"left_y": -0.8}, 2.2), (None, {}, 60.0)]),
@@ -1192,6 +1193,64 @@ def test_a_walk_is_judged_by_the_ranges_its_policy_was_cleared_for(tmp_path, pus
         stopped(rig, 5, "sideways to its left: walked")
 
 
+def test_a_policy_that_stands_still_on_its_command_has_not_walked(tmp_path):
+    """The owner's policy walks nowhere on 0.10 m/s to its right, and the stage took the time on the stick for a walk."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.steps = lambda commands: False
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "forward, slowly: each foot left the floor: 0 times")
+
+
+def round_to_its_left(rig):
+    cleared(rig, commands=[{"say": "round to its left", "axis": "yaw", "sign": 1, "seconds": 2}])
+    walking(rig, {"right_x": -0.9})
+
+
+@pytest.mark.parametrize("change, words", [
+    (lambda r: (cleared(r), setattr(r, "lifts_feet", (True, False))), "each foot left the floor"),                     # it treads on the spot, or drags a foot
+    (lambda r: (cleared(r), setattr(r, "gyro_axes", (1.0, 0.03, 1.0))), "about its quietest axis the trunk turned"),
+    (lambda r: (cleared(r), setattr(r, "gyro_axes", (1.0, 0.0, 1.0))), "IMU not working"),                             # exactly one value: the program itself sees that
+    (lambda r: (round_to_its_left(r), setattr(r, "gyro_axes", (1.0, 1.0, 0.1))), "turned that way by"),
+    (lambda r: (cleared(r), setattr(r, "stride", jitter())), "the legs stood still on it for")])
+def test_a_walk_has_steps_and_an_imu_that_tells_of_them(tmp_path, change, words):
+    rig, _ = duck(tmp_path, 5)
+    change(rig)
+    walk = rig.gate_file.read_text().replace('"seconds": 2}', '"seconds": 3}')
+    rig.gate_file.write_text(walk)
+    walking(rig, {"right_x": -0.9} if '"axis": "yaw"' in walk else {"left_y": -0.9}, 3.4)
+    assert take(rig, 5) == 1, tail(rig)
+    stopped(rig, 5, words)
+
+
+def jitter():
+    noise = np.random.default_rng(1)
+    return lambda commands: np.radians(noise.normal(0.0, 0.5, 10) * any(commands[:3]))
+
+
+def test_a_turn_on_the_spot_passes_too(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    round_to_its_left(rig)
+    assert take(rig, 5) == 0, tail(rig)
+
+
+def test_how_often_each_foot_left_the_floor():
+    def rows(left, right):
+        return [{"feet": [a == "x", b == "x"], "imu": [0.0] * 6} for a, b in zip(left, right)]
+    assert stage_robot.steps_of(rows("xxooooxxooooxx", "xxxxxxooooxxxx"))["lifts"] == 1
+    assert stage_robot.steps_of(rows("xxoxxoxxoxxoxx", "xxooooxxooooxx"))["lifts"] == 0             # a switch that bounces is no step
+    assert stage_robot.steps_of([])["lifts"] == 0 and math.isnan(stage_robot.steps_of([{"feet": None}])["gyro_rad_s"])
+
+
+def test_how_long_the_legs_stood_still(tmp_path):
+    def rows(angles):
+        return [{"present": [a] * 10 + [0.0] * 7} for a in angles]
+    still, going = [0.001 * (n % 2) for n in range(60)], [0.1 * math.sin(2 * math.pi * n / 27) for n in range(200)]
+    assert stage_robot.stood_s(rows(going)) < 0.2 and stage_robot.stood_s([]) == 0
+    assert stage_robot.stood_s(rows(going + still + going)) == pytest.approx(1.2, abs=0.2)
+    assert stage_robot.stood_s([{"present": None}] + rows(still)) == pytest.approx(1.2, abs=0.03)
+
+
 def test_stage_5_is_walked_on_the_floor_not_on_the_stand(tmp_path):
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
@@ -1323,7 +1382,9 @@ def test_stage_5_waits_for_the_walking_simulation(tmp_path):
     pytest.param(lambda r: (cleared(r), (r.record / "stage3" / "delays.json").unlink()), ("loop's delay", "nan"), id="no measured delay"),
     pytest.param(lambda r: (cleared(r), when(r, "forward, slowly for", lambda q: None), r.hands.answers.update(
         {"press A on the gamepad and let it go": lambda p: None})), ("walked",), id="never walked"),
-    pytest.param(lambda r: (cleared(r), r.hands.answers.update({"after Enter the policy runs": lambda p: setattr(r.body, "tilt", 15.0)})), ("trunk tilted",), id="it tilts"),
+    pytest.param(lambda r: (cleared(r), setattr(r, "steps", lambda commands: (setattr(r.body, "tilt", 15.0 * any(commands[:3])), any(commands[:3]))[1])),
+                 ("forward, slowly: the trunk tilted",), id="it tilts as it walks"),
+    pytest.param(lambda r: (cleared(r), r.hands.answers.update({"after Enter the policy runs": lambda p: setattr(r.body, "tilt", 15.0)})), ("off level",), id="it stands tilted"),
     pytest.param(lambda r: (cleared(r), r.policy.with_suffix(".contract.json").unlink()), ("no contract for the policy file",), id="a contract that is not there"),
     pytest.param(lambda r: (cleared(r), r.policy.with_suffix(".cleared.json").unlink()), ("has not been cleared",), id="a policy without a clearance"),
     pytest.param(lambda r: (cleared(r), walking(r, {"left_y": -0.3})), ("walked",), id="a stick barely over"),
@@ -1438,48 +1499,13 @@ def test_a_plug_that_works_loose_in_the_walks_stops_stage_5(tmp_path):
     stopped(rig, 5, "asked for twice", "Check the plugs")
 
 
-@pytest.mark.parametrize("tilts, stops", [((15.0, 0.0), False), ((15.0, 15.0), True)])
-def test_a_walk_that_tilts_more_is_walked_once_more(tmp_path, tilts, stops):
-    """The limit is what nine in ten of the simulation's walks stay under, so six walks would pass it only every other time (review of PR #115)."""
+def test_a_walk_that_tilts_too_far_stops_the_stage(tmp_path):
+    """No sound walk of the simulation comes to the limit since the gyro is in the figure, so none is walked again for it."""
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
-    left = list(tilts)
-    when(rig, "Let the stick go", lambda r: setattr(r.body, "tilt", left.pop(0)))
-    rig.on_say["walked once more"] = lambda r: (setattr(r.body, "tilt", 0.0), when(r, "Let the stick go", lambda q: setattr(q.body, "tilt", left.pop(0))))
-    assert take(rig, 5) == int(stops), tail(rig)
-    assert not left
-    if stops:
-        stopped(rig, 5, "forward, slowly: the trunk tilted")
-    else:
-        assert (rig.folder / "walk_0_tilted.jsonl.gz").exists() and (rig.folder / "walk_0.jsonl.gz").exists()
-
-
-def test_a_tilted_walk_is_judged_by_all_the_rest_before_it_is_walked_again(tmp_path):
-    rig, _ = duck(tmp_path, 5)
-    cleared(rig)
-    answer = rig.sim._answer
-    when(rig, "Let the stick go", lambda r: (setattr(r.body, "tilt", 15.0), misses(r, 13, 3)))
-    rig.on_say["walked once more"] = lambda r: (setattr(r.body, "tilt", 0.0), setattr(r.sim, "_answer", answer))
+    when(rig, "Let the stick go", lambda r: setattr(r.body, "tilt", 14.0))
     assert take(rig, 5) == 1
-    stopped(rig, 5, "the first time: answers that had to be asked for twice")
-
-
-def test_a_walk_that_tilts_far_more_is_not_walked_again(tmp_path):
-    rig, _ = duck(tmp_path, 5)
-    cleared(rig)
-    when(rig, "Let the stick go", lambda r: setattr(r.body, "tilt", 17.0))
-    assert take(rig, 5) == 1 and not any("walked once more" in t for t in rig.said)
     stopped(rig, 5, "forward, slowly: the trunk tilted")
-
-
-def test_no_third_walk_of_a_stage_is_walked_again(tmp_path):
-    rig, _ = duck(tmp_path, 5)
-    cleared(rig, commands=[{"say": s, "axis": "x", "sign": 1, "seconds": 2} for s in ("forward one", "forward two", "forward three")])
-    n = []
-    rig.on_say["Let the stick go"] = lambda r: (n.append(1), setattr(r.body, "tilt", 15.0 * (len(n) % 2)))
-    rig.on_say["stands still after"] = lambda r: setattr(r.body, "tilt", 0.0)
-    assert take(rig, 5) == 1 and len(n) == 5, len(n)
-    stopped(rig, 5, "forward three: the trunk tilted")
 
 
 @pytest.mark.parametrize("deg, stops", [(0.9, False), (2.0, True)])
@@ -1802,7 +1828,7 @@ def test_the_stand_is_not_judged_by_what_was_read_on_held_legs(tmp_path):
             seen[0] += 1
             if seen[0] == 8:
                 rig.body.feet = (True, False)
-    rig.hands.answers["Take the tether short"] = lambda p: [rig.held.cycle() for _ in range(45)] and None
+    rig.hands.answers["Three seconds after Enter the policy runs, and the robot stands by itself for ten"] = lambda p: [rig.held.cycle() for _ in range(45)] and None
     port.step = step
     assert take(rig, 5) == 1 and seen[0] > 100
     stopped(rig, 5, "a sole reads nose up or down off level by at most: nan")
@@ -1814,6 +1840,28 @@ def test_a_tilt_that_is_not_a_number_is_not_left_out():
     rows = [row | dict(imu=[0, 0, 0, 0, 0, 9.81])] * 30 + [row | dict(imu=[0, 0, 0, 0, 0, 0])] * 30
     limits = {i: 1000 for i in config.ARM_IDS.values()}
     assert math.isnan(walk_figures(rows, limits)["tilt_deg"]) and walk_figures(rows[:30], limits)["tilt_deg"] == 0.0
+
+
+def test_a_gyro_that_tells_no_number_is_not_read_as_level_nor_a_pause_as_tilt():
+    from soduck.stage_robot import walk_figures
+    row, limits = dict(policy=True, load={i: 0 for i in config.ARM_IDS.values()}), {i: 1000 for i in config.ARM_IDS.values()}
+    at = lambda deg, k, gyro=0.0: row | dict(t=k * config.LOOP_S, imu=[gyro, 0, 0, 0, 9.81 * math.sin(math.radians(deg)), 9.81 * math.cos(math.radians(deg))])        # noqa: E731
+    assert not walk_figures([at(0, k, math.nan if k == 5 else 0.0) for k in range(10)] + [at(40, k) for k in range(10, 160)], limits)["tilt_deg"] < 35
+    going = lambda start: [at(min(15.0, 0.6 * k), start + k, math.radians(30) if 0 < k <= 25 else 0.0) for k in range(75)]        # noqa: E731
+    assert walk_figures(going(0) + going(300), limits)["tilt_deg"] == pytest.approx(15, abs=0.5)               # set upright in the pause
+
+
+def test_the_steps_of_a_walk_are_not_read_as_tilt():
+    """Pushes of half a g sideways, a fifth of a second long each way, on a level trunk that stood still before; and a trunk that really goes over to 30 degrees in one second."""
+    from soduck.stage_robot import walk_figures
+    row, limits = dict(policy=True, load={i: 0 for i in config.ARM_IDS.values()}), {i: 1000 for i in config.ARM_IDS.values()}
+    shaken = [row | dict(imu=[0, 0, 0, 0, 4.9 * (0 if k < 25 else 1 if (k // 10) % 2 else -1), 9.81]) for k in range(200)]
+    assert walk_figures(shaken, limits)["tilt_deg"] < 14                         # the accelerometer alone: 26.5
+    angles = [math.radians(min(30.0, max(0.0, 0.6 * (k - 25)))) for k in range(85)]             # it stands for half a second first
+    rate = math.radians(30.0)
+    for sign in (1, -1):
+        tipped = [row | dict(imu=[sign * rate if 25 < k <= 75 else 0, 0, 0, 0, sign * 9.81 * math.sin(a), 9.81 * math.cos(a)]) for k, a in enumerate(angles)]
+        assert walk_figures(tipped, limits)["tilt_deg"] == pytest.approx(30, abs=1)
 
 
 def test_a_walk_that_ends_with_a_silent_leg_servo_steps_on_until_a_hand_can_have_the_robot(tmp_path):
@@ -1869,9 +1917,9 @@ def test_a_stage_5_that_goes_on_at_its_walks_has_the_robot_stand_first(tmp_path,
     rig.hands.answers["press A on the gamepad and let it go"] = lambda p: rig.body.presses.extend(
         [("A", {}, 0.1), (None, {}, counts), (None, {"left_y": -0.8}, 2.2), (None, {}, 60.0)])
     assert take(rig, 5, "walks") == code, tail(rig)
-    assert any("count to three" in t for t in rig.hands.asked)
+    assert any("count to four" in t for t in rig.hands.asked)
     if code:
-        assert "count to three" in stopped(rig, 5, "walked")["do"]
+        assert "count to four" in stopped(rig, 5, "walked")["do"]
 
 
 def test_a_leg_joint_that_something_holds_as_the_legs_change_is_named(tmp_path):
@@ -1937,7 +1985,7 @@ def test_a_crack_in_the_mount_after_the_first_walks_ends_the_walking(tmp_path):
     rig, port = duck(tmp_path, 5)
     rig.hands.answers["Look at the neck mount"] = "n"
     assert stage.run(5, [s for s in stage_robot.STAGES[5] if s.key == "mount"], rig) == 1
-    assert "printed again" in stopped(rig, 5, "Is it whole, with no crack")["do"]
+    assert "the second mount goes in" in stopped(rig, 5, "Is it whole, with no crack")["do"]
     assert stage_robot.STAGES[5][-1].key == "mount" and stage_robot.STAGES[5][-1].every
 
 
@@ -1955,3 +2003,110 @@ def test_a_stage_5_that_stopped_after_its_walks_begins_with_the_look_at_the_moun
     for asked in (1, 1):                                         # and once it was looked at, not again
         assert stage.run(5, again, rig) in (0, 1)
         assert sum(look in t for t in rig.hands.asked) == asked
+
+
+LEVEL = [0.0, 0.0, 0.0, 0.0, 0.0, 9.81]
+
+
+def test_a_missing_foot_reading_is_no_step():
+    rows = [{"feet": f, "imu": LEVEL} for f in ([True, True], [True, True], None, None, None, None, None, [True, True]) * 4]
+    assert stage_robot.steps_of(rows)["lifts"] == 0
+
+
+def test_one_jolt_does_not_make_a_dead_axis_live():
+    rows = [{"feet": [True, True], "imu": [0.3 * math.sin(n / 4), 0.3 * math.cos(n / 4), 0.0 if n != 77 else 2.0, 0.0, 0.0, 9.81]} for n in range(250)]
+    assert stage_robot.steps_of(rows)["gyro_rad_s"] < stage_robot.GYRO_RAD_S
+
+
+def test_only_the_cycles_in_which_the_policy_ran_count():
+    held = types.SimpleNamespace(walk_share=1.0, limits=None)
+    forward = {"say": "forward", "axis": "x", "sign": 1, "speed": 0.5}
+    rows = [{"policy": p, "command": [0.15, 0.0, 0.0]} for p in (True, False, True)]
+    assert len(stage_robot.on_command_rows(rows, held, forward)) == 2
+
+
+def test_a_turn_the_wrong_way_does_not_pass(tmp_path):
+    """The sign was in the check, and no test needed it."""
+    rig, _ = duck(tmp_path, 5)
+    round_to_its_left(rig)
+    rig.gyro_axes = (1.0, 1.0, -1.0)
+    rig.gate_file.write_text(rig.gate_file.read_text().replace('"seconds": 2}', '"seconds": 3}'))
+    walking(rig, {"right_x": -0.9}, 3.4)
+    assert take(rig, 5) == 1, tail(rig)
+    stopped(rig, 5, "turned that way by")
+
+
+def test_the_first_stand_is_on_the_mat_and_the_walks_on_the_bare_floor(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    assert take(rig, 5) == 0, tail(rig)
+    asked = [next(n for n, t in enumerate(rig.hands.asked) if words in t) for words in (
+        "Choose the place and measure it", "lay the thin board on its middle", "on the board on the mat", "ten seconds: by then",
+        "clear of the mat, facing the clear side", "Now take up the mat", "walk it forward")]
+    assert asked == sorted(asked)                        # nothing stands on a floor that nobody has measured
+    assert sum("take up the mat" in t for t in rig.hands.asked) == 1
+
+
+def test_a_run_that_begins_with_the_walks_goes_to_the_bare_floor_at_once(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    assert take(rig, 5, "stop", "walks", "off") == 0, tail(rig)
+    assert not any("clear of the mat" in t or "on the board on the mat" in t for t in rig.hands.asked)
+    asked = [next(n for n, t in enumerate(rig.hands.asked) if words in t) for words in ("Choose the place and measure it", "on the place that you measured, facing")]
+    assert asked == sorted(asked)
+
+
+def test_a_foot_that_is_not_down_beside_the_mat_stops_the_stage(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.hands.answers["set it down on the place that you measured, clear of the mat"] = lambda p: setattr(rig.body, "feet", (True, False))
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "on the bare floor both foot switches are closed")
+    assert sum("A foot switch is open. Lift the robot once more" in t for t in rig.hands.asked) == 2
+
+
+def test_a_foot_that_comes_down_at_the_second_try_goes_on(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.hands.answers["set it down on the place that you measured, clear of the mat"] = lambda p: setattr(rig.body, "feet", (True, False))
+    rig.hands.answers["set it down on that place anew"] = lambda p: setattr(rig.body, "feet", (True, True))
+    assert take(rig, 5) == 0, tail(rig)
+
+
+def test_a_robot_that_steps_on_its_spot_is_seen_by_the_person_alone(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.hands.answers["by the length of its foot"] = lambda p: "n"
+    assert take(rig, 5) == 1
+    stopped(rig, 5, "Did it go forward", "on its spot")
+
+
+def test_a_walk_to_its_side_is_asked_about_too(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig, commands=[{"say": "sideways to its left", "axis": "y", "sign": 1, "seconds": 2}])
+    walking(rig, {"left_x": -0.9}, 2.4)
+    rig.hands.answers["by the length of its foot"] = lambda p: "n"
+    assert take(rig, 5) == 1, tail(rig)
+    stopped(rig, 5, "Did it go sideways to its left", "on its spot")
+
+
+def test_the_second_look_at_the_soles_on_the_mat_stays_on_the_board(tmp_path):
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.hands.answers["Three seconds after Enter the policy runs, and the robot stands by itself for ten"] = lambda p: setattr(rig.body, "feet", (True, False))
+    take(rig, 5, "stand")
+    again = [t for t in rig.hands.asked if "The soles could not be read" in t]
+    assert again and "board" in again[0] and "level floor" not in again[0], again
+
+
+def test_the_person_is_told_where_to_be_for_each_way_the_robot_goes(tmp_path):
+    """Backward it comes at whoever stands behind it, and in a turn the cord of one who stands still winds round the arm."""
+    words = {("x", 1): "Walk along behind it", ("x", -1): "comes towards you", ("y", 1): "to that side with it", ("y", -1): "to that side with it",
+             ("yaw", 1): "Go round with it", ("yaw", -1): "Go round with it"}
+    said = []
+    rig = types.SimpleNamespace(ask=said.append)
+    drive = types.SimpleNamespace(rows=[], cycle=lambda: {}, controller=types.SimpleNamespace(raw=(9.0, 9.0), floor=(0.0, 0.0), walk_share=1.0, limits=None))
+    for (axis, sign), where in words.items():
+        assert stage_robot.walk_it(rig, drive, {"say": "that way", "axis": axis, "seconds": 5}, stage_robot.AXES[axis], sign) is None
+        assert where in said[-1] and "press A on the gamepad and let it go" in said[-1] and "press the stop" in said[-1]
+    assert "never by its arm" in said[0] and all(len(t) < 0.6 * len(said[0]) for t in said[1:])       # the whole of it once

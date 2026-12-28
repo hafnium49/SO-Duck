@@ -1,0 +1,90 @@
+stock Duck, the full stick
+  ahead:                      0 falls in   11; on the nominal robot 0 in 1
+                           nominal 1.84 m ahead, +0.39 m to its left, turned +15 deg; all robots 1.48 to 2.04 m
+  stand:                      0 falls in   11; on the nominal robot 0 in 1
+  command:                    0 falls in  440; on the nominal robot 0 in 40
+                           forward for 8 s: +0.72 m ahead, +0.09 m to its left, turned -0 deg
+                           backward for 8 s: -0.29 m ahead, -0.11 m to its left, turned +27 deg
+                           left for 8 s: -0.03 m ahead, +0.68 m to its left, turned +6 deg
+                           right for 8 s: -0.00 m ahead, -0.00 m to its left, turned -0 deg
+                           turn left for 8 s: -0.01 m ahead, +0.01 m to its left, turned +360 deg
+                           turn right for 8 s: +0.03 m ahead, +0.01 m to its left, turned -356 deg
+  stop:                       0 falls in   44; on the nominal robot 0 in 4
+  dead IMU:                   0 falls in   36
+stock Duck, the ranges the program holds the SO-Duck to
+  ahead:                      0 falls in   11; on the nominal robot 0 in 1
+                           nominal 1.84 m ahead, +0.39 m to its left, turned +15 deg; all robots 1.48 to 2.04 m
+  stand:                      0 falls in   11; on the nominal robot 0 in 1
+  command:                    0 falls in  440; on the nominal robot 0 in 40
+                           forward for 8 s: +0.72 m ahead, +0.09 m to its left, turned -0 deg
+                           backward for 8 s: -0.29 m ahead, -0.11 m to its left, turned +27 deg
+                           left for 8 s: -0.00 m ahead, -0.00 m to its left, turned +0 deg
+                           right for 8 s: -0.00 m ahead, -0.00 m to its left, turned -0 deg
+                           turn left for 8 s: -0.04 m ahead, -0.04 m to its left, turned +286 deg
+                           turn right for 8 s: -0.05 m ahead, +0.03 m to its left, turned -272 deg
+  stop:                       0 falls in   44; on the nominal robot 0 in 4
+  dead IMU:                   0 falls in   36
+  slope 1 deg:                0 falls in  120; on the nominal robot 0 in 24
+  slope 2 deg:                0 falls in  120; on the nominal robot 0 in 24
+  slope 3 deg:                0 falls in  120; on the nominal robot 0 in 24
+  slope 4 deg:               11 falls in  120; on the nominal robot 0 in 24
+  slope 6 deg:               52 falls in  120; on the nominal robot 9 in 24
+  pull 0.5 N:                 0 falls in  120; on the nominal robot 0 in 24
+  pull 1 N:                   2 falls in  120; on the nominal robot 0 in 24
+  pull 2 N:                  41 falls in  120; on the nominal robot 2 in 24
+  uneven by 3 mm:             0 falls in  180; on the nominal robot 0 in 36
+  uneven by 6 mm:             0 falls in  180; on the nominal robot 0 in 36
+  uneven by 10 mm:           12 falls in  180; on the nominal robot 2 in 36
+  push 5 N, standing:         0 falls in  160; on the nominal robot 0 in 32
+  push 5 N, walking:          0 falls in  160; on the nominal robot 0 in 32
+  push 10 N, standing:       24 falls in  160; on the nominal robot 4 in 32
+  push 10 N, walking:        16 falls in  160; on the nominal robot 0 in 32
+  push 15 N, standing:       72 falls in  160; on the nominal robot 14 in 32
+  push 15 N, walking:        63 falls in  160; on the nominal robot 12 in 32
+  push 20 N, standing:      123 falls in  160; on the nominal robot 23 in 32
+  push 20 N, walking:       123 falls in  160; on the nominal robot 24 in 32
+SO-Duck, the full stick
+  ahead:                      0 falls in   11; on the nominal robot 0 in 1
+                           nominal 2.18 m ahead, -0.10 m to its left, turned +14 deg; all robots 1.46 to 2.19 m
+  stand:                      0 falls in   11; on the nominal robot 0 in 1
+  command:                    1 falls in  440; on the nominal robot 0 in 40
+                           forward for 8 s: +0.86 m ahead, -0.13 m to its left, turned +5 deg
+                           backward for 8 s: -1.03 m ahead, -0.08 m to its left, turned +4 deg
+                           left for 8 s: +0.01 m ahead, +0.99 m to its left, turned -7 deg
+                           right for 8 s: +0.02 m ahead, -1.10 m to its left, turned +16 deg
+                           turn left for 8 s: -0.04 m ahead, +0.01 m to its left, turned +466 deg
+                           turn right for 8 s: -0.16 m ahead, -0.07 m to its left, turned -463 deg
+  stop:                       0 falls in   44; on the nominal robot 0 in 4
+  dead IMU:                   8 falls in   36
+SO-Duck, the ranges the program holds the SO-Duck to
+  ahead:                      0 falls in   11; on the nominal robot 0 in 1
+                           nominal 2.18 m ahead, -0.10 m to its left, turned +14 deg; all robots 1.46 to 2.19 m
+  stand:                      0 falls in   11; on the nominal robot 0 in 1
+  command:                    0 falls in  440; on the nominal robot 0 in 40
+                           forward for 8 s: +0.86 m ahead, -0.13 m to its left, turned +5 deg
+                           backward for 8 s: -1.03 m ahead, -0.08 m to its left, turned +4 deg
+                           left for 8 s: -0.15 m ahead, +0.76 m to its left, turned +8 deg
+                           right for 8 s: +0.02 m ahead, -0.91 m to its left, turned +18 deg
+                           turn left for 8 s: -0.01 m ahead, -0.01 m to its left, turned +372 deg
+                           turn right for 8 s: -0.02 m ahead, -0.01 m to its left, turned -368 deg
+  stop:                       0 falls in   44; on the nominal robot 0 in 4
+  dead IMU:                   4 falls in   36
+  slope 1 deg:                0 falls in  120; on the nominal robot 0 in 24
+  slope 2 deg:                0 falls in  120; on the nominal robot 0 in 24
+  slope 3 deg:                6 falls in  120; on the nominal robot 0 in 24
+  slope 4 deg:               28 falls in  120; on the nominal robot 4 in 24
+  slope 6 deg:              106 falls in  120; on the nominal robot 23 in 24
+  pull 0.5 N:                 0 falls in  120; on the nominal robot 0 in 24
+  pull 1 N:                   1 falls in  120; on the nominal robot 0 in 24
+  pull 2 N:                  31 falls in  120; on the nominal robot 6 in 24
+  uneven by 3 mm:             0 falls in  180; on the nominal robot 0 in 36
+  uneven by 6 mm:             3 falls in  180; on the nominal robot 0 in 36
+  uneven by 10 mm:           17 falls in  180; on the nominal robot 2 in 36
+  push 5 N, standing:         0 falls in  160; on the nominal robot 0 in 32
+  push 5 N, walking:          0 falls in  160; on the nominal robot 0 in 32
+  push 10 N, standing:       27 falls in  160; on the nominal robot 4 in 32
+  push 10 N, walking:         0 falls in  160; on the nominal robot 0 in 32
+  push 15 N, standing:       47 falls in  160; on the nominal robot 8 in 32
+  push 15 N, walking:        14 falls in  160; on the nominal robot 4 in 32
+  push 20 N, standing:       71 falls in  160; on the nominal robot 12 in 32
+  push 20 N, walking:        57 falls in  160; on the nominal robot 7 in 32

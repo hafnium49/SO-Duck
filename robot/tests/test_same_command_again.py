@@ -106,7 +106,7 @@ def test_another_gamepad_is_asked_for_its_buttons_too(tmp_path):
     rig.duck.jitter = 0.0                                   # its lost link shows after two seconds, and no sooner
     rig.duck.late_s = 30.0
     assert stage.run(1, stage_pi.STEPS, rig) == 1
-    stopped(rig, 1, "walking speed allowed")
+    stopped(rig, 1, "notices the lost gamepad")
     rig = pi(tmp_path)
     other_pad(rig.duck)
     assert stage.run(1, stage_pi.STEPS, rig) == 0, "\n".join(rig.said[-20:])
