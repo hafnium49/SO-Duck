@@ -262,7 +262,7 @@ def test_a_ctrl_c_while_all_are_asked_after_a_stop_leaves_nobody_untold(tmp_path
     finally:
         signal.signal(signal.SIGINT, before)
     stopped(rig, 4, "22")
-    assert rig.held is None and any("Hold the robot" in t or "hold the robot" in t for t in rig.said[-3:]), rig.said[-3:]
+    assert rig.held is None and any("hold it by its body" in t for t in rig.said[-3:]), rig.said[-3:]
 
 
 def test_a_stop_that_comes_in_while_the_servos_are_asked_is_told_as_one_that_does_not_cut(tmp_path):

@@ -144,7 +144,7 @@ def test_a_stage_2_run_at_once_after_a_fall_is_not_taken_back_by_the_question_ab
     assert on_pc(pc, fetched).asks() == ["body"]                            # and stage 2 asks about the look inside, before the arm goes back on
     after_stage_2(pi, pc, fetched, "2026-12-26 09:00:00")
     there = take(pi)[1]
-    assert there.floor() is None and there.passed(2) and there.asks() == ["body"]
+    assert there.floor() is None and there.passed(2) and there.asks() == ["body", "fell"]            # whether it fell is asked by itself: an n takes no pass back
 
 
 def test_a_stage_2_from_before_the_fall_leaves_the_question_about_the_floor(two):

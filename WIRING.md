@@ -147,6 +147,8 @@ The black lead in the socket COM, the red one in the socket marked V, **never in
 
 **A cell** is measured alone, out of the holder, on something that is not metal: red on its + end, black on the other. A sound one shows +3.0 to +4.2 V, and the two of a pair are within 0.1 V of each other. Between 2.5 and 3.0 V a cell that was in use is only empty: both go in, and are charged with you in the room. Under 2.5 V: [Charging](MAINTENANCE.md#charging). A pack with a wire instead of two cells is measured at its plug: +6.0 to +8.4 V. With a minus sign the ends are the other way round from what you thought: mark the + end now.
 
+**A blade fuse** is pulled out of its holder with the switch off and the cells out. A sound one has a metal strip from blade to blade in its clear window, and shows near 0 on Ω between them. A blown one has the strip broken or the window black, and shows no connection. First the bare or turned wire is found that blew it, then one with the same number goes in.
+
 ## The arm's lead
 
 The arm's current must not cross a leg's chain ([below](#voltage-drop-to-the-arm)), nor share the few centimetres of thin wire and the one small plug at a port of the board with a leg. So its + and − come from the two lever connectors of the stop's step 3 and 4, and only its signal wire comes from the board. The board has two ports, one for each leg, so the signal is joined in there. One 40 cm servo cable of the purchase list is cut, and one of 20 or 40 cm, and no original.
@@ -376,7 +378,7 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 
 **From the house:** a folded towel, printer paper and thin card for packing, a lamp, a kitchen scale if there is one (what 1 kg feels like under the thumb), a phone that takes pictures, a sewing needle (the prints' 1.8 mm holes), a craft knife (the paper out of the post's outline on the stand's board, and the mount's inner wall scraped smooth), the Duck's charger, a bucket, a closed box that is not of metal for the two cells, a small one for the neck's old servo, the Duck's gamepad with a set of fresh batteries, and a PC with a free USB port.
 
-**Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And PLA filament for the printed parts, two spools of 1 kg, unless as much is at hand, **plain and dark, fresh or dried, no silk, matte, foaming or fibre-filled kind** ([why](hollow/BUILD.md#printing)): the [two plates](OWNER_TASKS.md#3-print-and-buy) take about 560 g, and every two hours of walking another 286 g. One spool ends with the first change.
+**Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And PLA filament for the printed parts, two spools of 1 kg, unless as much is at hand, **plain and dark, fresh or dried, no silk, matte, foaming or fibre-filled kind** ([why](hollow/BUILD.md#printing)): the [two plates](OWNER_TASKS.md#3-print-and-buy) take about 520 g, and every two hours of walking another 264 g. One spool ends with the first change.
 
 ## When the parcels come
 
@@ -394,7 +396,7 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 | The barrel plug | It goes into the follower's board, nothing powered, and sits firmly | Order the other size, 5.5 × 2.5 mm mostly |
 | The breaker | Its red button makes the lever jump out, the lever can be pushed in again and stays in, and an M6 ring goes over its studs | Order it again |
 
-**Before each plate is printed,** the slicer's own figure for the filament: 271 g for the first and 286 g for the second, a few grams more or less. **About 245 g and 250 g mean that it has dropped the solid zones** (both sliced so to see): walking would crack those parts within minutes, so nothing is printed with it then ([what to do](hollow/BUILD.md#printing)).
+**Before each plate is printed,** the slicer's own figure for the filament: 251 g for the first and 264 g for the second, within 4 g. **About 222 g and 228 g mean that it has dropped the solid zones** (both sliced so to see): walking would crack those parts within minutes, so nothing is printed with it then ([what to do](hollow/BUILD.md#printing)).
 
 **Nothing has to wait for the last parcel:**
 - **With nothing from the shops but the filament:** both plates, the two A3 pages, the room measured.
