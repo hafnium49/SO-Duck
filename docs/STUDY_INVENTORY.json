@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 62826,
-      "sha256": "2e31faaddba567b94cde4ec4c00f03eb489ee130b0dfda66147b938bc25d7e3f"
+      "bytes": 62923,
+      "sha256": "ce180bf9cd87b5e226e398fd381c6a40dae4c1b4d1f0fc661bc4c371515a0d2e"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 40944,
-      "sha256": "0c8063380a1f2727c1ddead55742924f12031e1a42d348413b2f42bbde89d3fe"
+      "bytes": 43739,
+      "sha256": "441e818d18049dfabf6939293391c6d7dfbde19ffe911e83a158e963038a413b"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -1782,8 +1782,8 @@
     },
     {
       "path": "robot/duck_ssh.sh",
-      "bytes": 10040,
-      "sha256": "cbef08ebc2f3a31378e65a315725bf3fd8d5d76d16b324dffeba892881fa0af0"
+      "bytes": 10160,
+      "sha256": "f19a1b199b35315f8f6de02f713b5c2da752f2fa5b85720ee809e48149019926"
     },
     {
       "path": "robot/first_look.py",
@@ -3781,5 +3781,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124206288
+  "total_bytes": 124209300
 }
