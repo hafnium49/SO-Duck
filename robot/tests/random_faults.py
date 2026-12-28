@@ -731,8 +731,8 @@ class LoosePlug:
             self.go(min(seconds or 1.0, 0.1))
             for servo in deaf:
                 servo.mute = False
-        self.go(seconds or 1.0)
-        if (seconds or 1.0) >= 1.0 and run.c.powered and not any(f"servo {behind[0]}" in t for t in run.said[said:]):
+        self.go(seconds or 1.2)                          # each is told at once, and then once a second: after a moment in which all were silent, within that second
+        if (seconds or 1.2) > 1.0 and run.c.powered and not any(f"servo {behind[0]}" in t for t in run.said[said:]):
             raise Broken(f"no word of servo {behind[0]}: {run.said[said:]}")
         if seconds is not None:
             for i in behind:
