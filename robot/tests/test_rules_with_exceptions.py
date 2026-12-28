@@ -102,7 +102,7 @@ def test_what_stopped_the_arm_is_not_pushed_while_the_link_is_lost_or_it_is_paus
     s.go(3.2)
     servo = s.run.port.servos[ARM_IDS[1]]
     s.hold(servo)
-    s.go(1.0)
+    s.go(1.4)
     if how == "link":
         s.run.c.pad.on = False
     else:
@@ -294,6 +294,56 @@ def test_a_leg_whose_plug_was_out_for_a_moment_stays_limp_and_is_told_at_once(mo
     assert max(abs(servos[i].true_position - was[i]) for i in LEFT) < 1 and not any(servos[i].get("Torque_Enable") for i in LEFT)
     assert np.degrees(np.abs(s.run.joints()[10:] - arm)).max() < 2.0
     assert not walks or not any(s.run.step.commands[:3])
+
+
+@pytest.mark.parametrize("cycles", [1, 4])
+@pytest.mark.parametrize("chain", ["left leg", "arm's last three", "arm"])
+def test_a_plug_that_takes_the_others_answers_with_it_costs_its_own_chain_alone(monkeypatch, chain, cycles):
+    """All were silent, and three of the arm's were asked for all: a leg went back at full speed, or sound legs were left as they stood in mid-stride."""
+    monkeypatch.setattr(simbus, "GOAL", "on")
+    s = Story(1)
+    s.watch.look = lambda: None
+    s.go(1.0)
+    servos, n = s.run.port.servos, len(s.run.said)
+    behind = LEFT if "leg" in chain else [44, 45, 46] if "three" in chain else [*ARM_IDS, JAW]
+    for i, servo in servos.items():
+        servo.mute = True
+        if i in behind:
+            servo.power_cycle()
+    s.go(0.02 * cycles)
+    if "leg" in chain:
+        servos[LEFT[-1]].true_position -= 15 * STEPS
+    was = {i: servos[i].true_position for i in behind}
+    for servo in servos.values():
+        servo.mute = False
+    s.go(1.0)
+    assert set(behind) == s.run.c.let_go and not s.run.c.cut and told(s, n, "torque off by itself")
+    assert max(abs(servos[i].true_position - was[i]) for i in behind) < 1
+    assert all(bool(servo.get("Torque_Enable")) == (i not in behind) for i, servo in servos.items())
+
+
+@pytest.mark.parametrize("cycles", [1, 2])
+def test_a_held_leg_gets_no_goal_from_the_first_answer_that_it_misses(monkeypatch, cycles):
+    """It heard the goals of the turn in which it did not answer."""
+    monkeypatch.setattr(simbus, "GOAL", "on")
+    s = Story(1)
+    s.watch.look = lambda: None
+    s.go(1.0)
+    servos, sent = s.run.port.servos, s.run.c._send_legs
+    for i in LEFT:
+        servos[i].power_cycle()
+        servos[i].mute = True
+        servos[i].true_position -= 15 * STEPS
+
+    def back_before_the_goals(*args):
+        cycle.append(1)
+        for i in LEFT:
+            servos[i].mute = len(cycle) < cycles
+        return sent(*args)
+    cycle = []
+    s.run.c._send_legs = back_before_the_goals
+    s.go(1.0)
+    assert set(LEFT) <= s.run.c.let_go and not any(servos[i].get("Torque_Enable") for i in LEFT)
 
 
 @pytest.mark.parametrize("damped", [True, False])
