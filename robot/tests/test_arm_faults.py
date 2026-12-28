@@ -167,6 +167,18 @@ def test_the_robot_comes_back_from_a_pickup_whose_cube_is_too_large():
     assert off < 5.0, (round(off), Counter(run.said).most_common(5))
 
 
+def test_the_way_back_with_the_cube_does_not_ask_for_the_next_pickup():
+    """It said "press A again there": a person did, with a hand under the cube, and three seconds after the jaw was empty the arm set off."""
+    motion = STUDY.library["hub_to_pickup"]
+    run = begun("go pickup")
+    assert run.go(seconds=60, until=lambda: run.c.machine.player.motion is not None and run.c.machine.player.t > motion.widest_t + 0.5)
+    between_the_jaws(run, 3.3)                               # the 20 mm cube
+    assert run.go(seconds=60, until=lambda: run.c.machine.mode == "arm")
+    run.go("go pickup", seconds=30.0)
+    assert np.degrees(np.abs(run.joints() - STUDY.hub)).max() < 5.0
+    assert any("hands away until it stands there" in t for t in run.said) and not any("press A again" in t for t in run.said), Counter(run.said).most_common(5)
+
+
 # ------------------------------------------------------------------ 5: leaving the pad
 def off_the_pad_with_the_jaw_held():
     run = begun("park", seconds=16.0)
