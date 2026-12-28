@@ -74,6 +74,7 @@ All changes below landed with explicit authorization. #65 and #66 were closed af
 | #103 | The first progress report, 2026-11-22 to 2026-12-23 | 2026-12-28 |
 | #127 | What GitHub's own runs showed after #103 to #126 had landed: two lines that Python 3.11 cannot read, a stand-in Duck without NumPy or, on Windows, without a Python, and this list and the handoff brought to the landing. `run_checks.py` runs each workflow with the Python that it names | Open when written |
 | #128 | The robot stands firmer as it reaches: the held legs lean against a tilt that only the IMU sees and damp the trunk's slow swing over play in the gears, and four targets have postures with more support. The stages' pages and prompts mended after readers followed them literally, from the servos' preparation to a second neck mount | Open when written |
+| #129 | The trunk's swing is damped from the first moment off the hub, also when a reach is asked for at once after a walk. On a flat battery the press that takes a paused arm to its pad does that: it sent the arm on outward, and B did not stop it. `stage.sh` deletes, overwrites and shows nothing of the owner's unseen, and the privacy scan knows the walking policy under any name. Tests for lines that none had run | Open when written |
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 
