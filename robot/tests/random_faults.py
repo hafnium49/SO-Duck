@@ -618,7 +618,7 @@ class WalkWatch(Watch):
         self.goals = goals
         walks = step is not None and step.policy and any(step.commands[:3])
         if step is not None and step.policy:                # parked, the arm would strike the legs, and its shaking tires the neck mount in minutes (hollow/STRENGTH.md)
-            off = max(abs(ft.steps_to_rad(run.port.servos[i].get("Goal_Position")) - angle) for i, angle in zip(ARM_IDS, SETS["walking"].hub[10:]))
+            off = max((abs(ft.steps_to_rad(run.port.servos[i].get("Goal_Position")) - angle) for i, angle in zip(ARM_IDS, SETS["walking"].hub[10:]) if i not in c.hwi.no_goals | self.limp), default=0.0)      # a limp one is sent none
             if not off <= modes.CARRY_RAD:
                 raise Broken(f"the policy has the legs with the arm {math.degrees(off):.0f} deg off its carry posture")
         self.bad = getattr(self, "bad", {})
