@@ -46,7 +46,10 @@ class Watch:
         self.known, self.hold = None, None
         self.quiet_since = 0.0
         self.said = 0
-        self.stopped_at = None
+        self.rest, self.stands = None, None
+
+    def rests(self, why, seconds=math.inf):
+        self.rest, self.stands = (why, self.run.t + 2.5, self.run.t + seconds), None
 
     def look(self):
         run, servos = self.run, self.run.port.servos
@@ -72,6 +75,12 @@ class Watch:
                 raise Broken(f"the arm goes on with no torque in {sorted(run.c.let_go)}")
         else:
             self.known = None
+        # after a B, or without the gamepad, the arm comes to rest and stays there: its goals, but for the few degrees of a hold taken anew from the readings
+        if self.rest is not None and m.mode in ("arm", "moving") and self.rest[1] < run.t < self.rest[2]:
+            if self.stands is None:
+                self.stands = hold.copy()
+            elif np.degrees(np.abs(hold - self.stands)[10:]).max() > 8.0:
+                raise Broken(f"{self.rest[0]}, and the arm goes on")
         # a flat battery with the arm off its pad is never left without a word
         if len(run.said) != self.said:
             self.said, self.quiet_since = len(run.said), run.t
@@ -129,6 +138,7 @@ class Story:
     # ------------------------------------------------------------ what a person does
     def command(self):
         r = self.random
+        self.watch.rest = None
         k = r.randrange(12)
         if k < 3:
             self.type(f"go {r.choice(self.run.c.machine.targets)}")
@@ -144,6 +154,7 @@ class Story:
             self.press("Y", r.choice([0.2, 1.2]))
         elif k == 8:
             self.press("B", r.choice([0.2, 1.2]))
+            self.watch.rests("B pressed", 9.0)           # on a flat battery it parks ten seconds after it
         elif k == 9:
             self.press("A", r.choice([0.2, 0.2, 1.2]))
         elif k == 10:
@@ -183,6 +194,7 @@ class Story:
         elif k == 0:
             run.c.pad.on = not run.c.pad.on
             self.note(f"gamepad {'back' if run.c.pad.on else 'lost'}")
+            self.watch.rests("the gamepad only back", 4.5) if run.c.pad.on else self.watch.rests("the gamepad lost")
         elif k == 1:
             self.dead = not self.dead
             self.note(f"IMU {'dead' if self.dead else 'back'}")
