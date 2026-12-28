@@ -73,6 +73,7 @@ All changes below landed with explicit authorization. #65 and #66 were closed af
 | #126 | The first look at the Duck's computer: how it is switched on, the body held until the power switch is off, the gamepad off and no test login | 2026-12-28 |
 | #103 | The first progress report, 2026-11-22 to 2026-12-23 | 2026-12-28 |
 | #127 | What GitHub's own runs showed after #103 to #126 had landed: two lines that Python 3.11 cannot read, a stand-in Duck without NumPy or, on Windows, without a Python, and this list and the handoff brought to the landing. `run_checks.py` runs each workflow with the Python that it names | Open when written |
+| #128 | The robot stands firmer as it reaches: the held legs lean against a tilt that only the IMU sees and damp the trunk's slow swing over play in the gears, and four targets have postures with more support. The stages' pages and prompts mended after readers followed them literally, from the servos' preparation to a second neck mount | Open when written |
 
 On 2026-12-14 the accuracy spike was also run again with the three revised parts (`spikes/accuracy/REPORT.md`): no sum of the budget moved by more than 0.1 mm, and the proposed pickup came out the same.
 
