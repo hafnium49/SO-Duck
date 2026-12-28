@@ -1,15 +1,19 @@
-"""One print project: the three parts and the parking pad on one bed, each with its own settings.
+"""Two print projects, one plate each: the parts to build with, and the part and the spares that go with them, each with its own settings.
 
-    python hollow/print_project.py                 # write hollow/parts/print_project.3mf
-    python hollow/print_project.py --check         # exit 1 unless the committed project is what this writes
-    python hollow/print_project.py --slice         # also slice it and compare each part with the model's mass
+    python hollow/print_project.py                 # write hollow/parts/print_project.3mf and print_second.3mf
+    python hollow/print_project.py --check         # exit 1 unless the committed projects are what this writes
+    python hollow/print_project.py --slice         # also slice them and compare each part with the model's mass
 
-The file opens in PrusaSlicer 2.7 or later. It holds no printer and no filament: the slicer's
+print_project.3mf holds the three custom parts, the trunk's two brackets and the parking pad. print_second.3mf holds the shoulder
+part, a stock SO-101 part printed solid in places, with a second neck mount, its brackets and a second forearm link: walking and
+falls use these up.
+
+The files open in PrusaSlicer 2.7 or later. They hold no printer and no filament: the slicer's
 own printer and PLA profile are used, and what shapes the parts (walls, end layers, infill and
-how it is anchored, layer height, line width, supports, brim, and the mount's solid zones) is
-stored with each object, from params.PRINT_PROFILE, params.MOUNT_ZONES_MM and FIXED. The first
+how it is anchored, layer height, line width, supports, brim, and the solid zones) is
+stored with each object, from params.PRINT_PROFILE and BRACKET_PROFILE, params.MOUNT_ZONES_MM, params.LINK_ZONES_MM and FIXED. The first
 layer's height and width cannot be stored so: they come from the printer's profile, and --slice
-shows what they change. The layout fits a 180 mm bed.
+shows what they change. Each layout fits a 180 mm bed.
 
 --slice needs prusa-slicer on the path. The other modes need NumPy and trimesh. Run from the
 repository root.
@@ -34,24 +38,38 @@ sys.path.insert(0, str(HERE / "cad"))
 
 import params  # noqa: E402
 
-OUT = HERE / "parts" / "print_project.3mf"
+FIRST, SECOND = "print_project", "print_second"
 PAD = "park_pad"
 # Turn about the vertical, degrees, and shift on the bed, mm, after the part is turned to its print
-# orientation. The gaps between parts are at least 7 mm, 12 mm round the mount with its 5 mm brim, so that
-# their supports and brims stay apart: the slicer reports paths that cross.
+# orientation. The gaps between parts are at least 6 mm, 12 mm round the mount with its 5 mm brim, so that
+# their supports and brims stay apart: the slicer reports paths that cross. For that the supports' first layer
+# spreads by 0.5 mm and not by the slicer's usual 3 mm (FIXED).
 LAYOUT = {
-    "neck_socket_mount": (90.2, (-13.5, 159.1)),
-    "elbow_to_forearm_roll": (352.6, (69.4, 66.9)),
-    "forearm_roll_to_wrist": (268.6, (28.4, 63.7)),
-    PAD: (168.6, (172.6, 76.5)),
+    FIRST: {
+        "neck_socket_mount": (270.1, (194.0, 107.9)),
+        "elbow_to_forearm_roll": (183.1, (111.7, 29.8)),
+        "forearm_roll_to_wrist": (68.9, (167.1, 95.6)),
+        PAD: (34.6, (8.1, 84.2)),
+        "trunk_bracket_left": (107.2, (144.3, 105.6)),
+        "trunk_bracket_right": (188.0, (3.9, 7.3)),
+    },
+    SECOND: {
+        "neck_socket_mount": (358.6, (75.6, 211.8)),
+        "elbow_to_forearm_roll": (84.2, (113.0, 68.5)),
+        "Rotation_Pitch_SO101": (269.3, (131.1, 51.1)),
+        "trunk_bracket_left": (194.5, (44.1, 92.4)),
+        "trunk_bracket_right": (157.4, (-55.6, 165.4)),
+    },
 }
 BED_MM = params.BED_MM
+PROFILES = {**params.PRINT_PROFILE, **params.BRACKET_PROFILE}
 UP = {
     "+x": np.array([[0, 0, -1.0], [0, 1, 0], [1, 0, 0]]),
     "+y": np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]]),
     "+z": np.eye(3),
 }
-TOLERANCE_G = 0.3  # between the slicer's plastic and the mass the model gives a part; support is shown for 0.5 g (PRINT_REPLAY.md)
+TOLERANCE_G = 0.5  # between the slicer's plastic and the mass the model gives a part. The infill's lines lie fixed on the bed, so the same part
+#                     comes out up to 0.4 g apart from place to place. Every stored posture holds with each part 1 g off (PRINT_REPLAY.md)
 TOLERANCE_MM = 0.3  # and between their centres
 
 
@@ -71,7 +89,7 @@ FIXED = {
     "overhangs": 1, "thin_walls": 1, "gap_fill_enabled": 1, "perimeter_generator": "arachne", "wall_transition_length": "100%",
     "wall_transition_filter_deviation": "25%", "wall_transition_angle": 10, "wall_distribution_count": 1, "min_feature_size": "25%",
     "min_bead_width": "85%", "bridge_flow_ratio": 1, "thick_bridges": 1, "elefant_foot_compensation": 0, "xy_size_compensation": 0,
-    "slice_closing_radius": 0.049, "slicing_mode": "regular", "interface_shells": 0, "infill_first": 0, "fuzzy_skin": "none",
+    "slice_closing_radius": 0.049, "slicing_mode": "regular", "raft_first_layer_expansion": 0.5, "interface_shells": 0, "infill_first": 0, "fuzzy_skin": "none",
 }
 
 
@@ -86,7 +104,7 @@ OTHER_PROFILE = {
 
 def settings(name):
     """PrusaSlicer's own names for what is set on one object."""
-    profile = params.PRINT_PROFILE.get(name, {"walls": 2, "caps": 4, "infill": 0.15})
+    profile = PROFILES.get(name, {"walls": 2, "caps": 4, "infill": 0.15})
     line = f"{params.LINE_MM:g}"
     out = {
         "layer_height": f"{params.LAYER_MM:g}",
@@ -96,7 +114,7 @@ def settings(name):
         "top_solid_min_thickness": 0,
         "bottom_solid_min_thickness": 0,
         "fill_density": f"{100 * profile['infill']:g}%",
-        "fill_pattern": "gyroid",
+        "fill_pattern": "gyroid" if profile["infill"] < 1 else "rectilinear",
         **{f"{kind}extrusion_width": line for kind in ("", "perimeter_", "external_perimeter_", "infill_", "solid_infill_", "top_infill_")},
         **FIXED,
         "support_material": int(name != PAD),
@@ -108,11 +126,12 @@ def settings(name):
     return out
 
 
-def zones():
-    """The mount's solid zones as closed boxes in the trunk frame, both sides of y = 0."""
-    for x0, x1, y0, y1, z0, z1 in params.MOUNT_ZONES_MM:
-        for low, high in ((y0, y1), (-y1, -y0)):
-            yield trimesh.creation.box(bounds=[[x0, low, z0], [x1, high, z1]])
+def zones(name):
+    """A part's solid zones as closed boxes in its own frame: the mount's one by one and on both sides of y = 0, another part's as one mesh."""
+    if name != "neck_socket_mount":
+        boxes = [trimesh.creation.box(bounds=np.reshape(zone, (3, 2)).T) for zone in params.link_zones(name)]
+        return [trimesh.util.concatenate(boxes)] if boxes else []
+    return [trimesh.creation.box(bounds=[[x0, low, z0], [x1, high, z1]]) for x0, x1, y0, y1, z0, z1 in params.MOUNT_ZONES_MM for low, high in ((y0, y1), (-y1, -y0))]
 
 
 def bores(name):
@@ -124,20 +143,26 @@ def bores(name):
 ZONE = {"volume_type": "ParameterModifier", "modifier": 1, "fill_density": "100%", "fill_pattern": "rectilinear"}
 
 
-def bodies():
-    """Name, print orientation and the meshes of each object, each with what the slicer is told of it: the part first."""
-    for name, profile in params.PRINT_PROFILE.items():
+def file(plate):
+    return HERE / "parts" / f"{plate}.3mf"
+
+
+def bodies(plate=FIRST):
+    """Name, print orientation and the meshes of each object on a plate, each with what the slicer is told of it: the part first."""
+    for name in LAYOUT[plate]:
+        if name == PAD:
+            yield PAD, UP["+z"], [({"name": PAD, "volume_type": "ModelPart"}, trimesh.load(HERE.parent / "crosswise" / "park_pad.stl"))]
+            continue
         part = trimesh.load(HERE / "parts" / f"{name}.stl")
-        extra = [({"name": f"solid zone {k}", **ZONE}, box) for k, box in enumerate(zones() if name == "neck_socket_mount" else (), 1)]
+        extra = [({"name": f"solid zone {k}", **ZONE}, box) for k, box in enumerate(zones(name), 1)]
         extra += [({"name": f"no support {k}", "volume_type": "SupportBlocker"}, bore) for k, bore in enumerate(bores(name), 1)]
-        yield name, UP[profile["up"]], [({"name": name, "volume_type": "ModelPart"}, part), *extra]
-    yield PAD, UP["+z"], [({"name": PAD, "volume_type": "ModelPart"}, trimesh.load(HERE.parent / "crosswise" / "park_pad.stl"))]
+        yield name, UP[PROFILES[name]["up"]], [({"name": name, "volume_type": "ModelPart"}, part), *extra]
 
 
-def placed():
+def placed(plate=FIRST):
     """Each object's meshes where they lie on the bed, z = 0 at the bed, as (what the slicer is told, mesh)."""
-    for name, up, meshes in bodies():
-        angle, shift = LAYOUT[name]
+    for name, up, meshes in bodies(plate):
+        angle, shift = LAYOUT[plate][name]
         turn = np.radians(angle)
         spin = np.array([[math.cos(turn), -math.sin(turn), 0], [math.sin(turn), math.cos(turn), 0], [0, 0, 1]])
         matrix = np.eye(4)
@@ -147,10 +172,10 @@ def placed():
         yield name, [(about, mesh.copy().apply_transform(matrix)) for about, mesh in meshes], matrix
 
 
-def project():
-    """The bytes of the 3MF file. The same parts always give the same bytes."""
+def project(plate=FIRST):
+    """The bytes of a plate's 3MF file. The same parts always give the same bytes."""
     objects, items, configs = [], [], []
-    for number, (name, meshes, _) in enumerate(placed(), 1):
+    for number, (name, meshes, _) in enumerate(placed(plate), 1):
         centre = [*meshes[0][1].bounds.mean(axis=0)[:2], 0.0]
         points, faces, volumes = [], [], []
         for about, mesh in meshes:
@@ -190,7 +215,7 @@ def contents(data):
         return {name: archive.read(name) for name in archive.namelist()}
 
 
-def sliced(path=OUT, slicer="prusa-slicer", profile=None):
+def sliced(path, slicer="prusa-slicer", profile=None):
     """Grams of each object without supports and its centre on the bed, mm, from the slicer's paths. profile: settings that apply where the file has none."""
     with tempfile.TemporaryDirectory() as directory:
         gcode, base = Path(directory) / "project.gcode", Path(directory) / "profile.ini"
@@ -245,13 +270,13 @@ def paths(lines):
     return {name: (total[0], total[1:] / total[0]) for name, total in sums.items()}, support
 
 
-def compare(path=OUT, slicer="prusa-slicer", profile=None):
+def compare(plate=FIRST, slicer="prusa-slicer", profile=None):
     """Whether the sliced parts have the mass and centre the model gives them, in each part's own frame."""
     import cadquery as cq
 
-    found, support = sliced(path, slicer, profile)
-    good = set(found) == set(LAYOUT)
-    for name, _, matrix in placed():
+    found, support = sliced(file(plate), slicer, profile)
+    good = set(found) == set(LAYOUT[plate])
+    for name, _, matrix in placed(plate):
         if name not in found:
             print(f"{name}: not in the sliced file")
             continue
@@ -260,8 +285,9 @@ def compare(path=OUT, slicer="prusa-slicer", profile=None):
         text = f"{name}: {grams:.2f} g at {np.round(own, 2).tolist()} mm"
         if name != PAD:
             solid = cq.importers.importStep(str(HERE / "parts" / f"{name}.step")).val()
-            model = params.part_grams(name, solid)
-            at = params.part_centre_mm(name, solid)
+            bracket = name in params.BRACKET_PROFILE
+            model = params.bracket_grams(solid) if bracket else params.part_grams(name, solid)
+            at = np.array(solid.Center().toTuple()) if bracket else params.part_centre_mm(name, solid)
             good &= abs(grams - model) <= TOLERANCE_G and np.abs(own - at).max() <= TOLERANCE_MM
             text += f", the model gives {model:.2f} g at {np.round(at, 2).tolist()} mm"
         print(text)
@@ -275,19 +301,20 @@ def main():
     parser.add_argument("--slice", action="store_true")
     parser.add_argument("--slicer", default="prusa-slicer")
     args = parser.parse_args()
-    data = project()
-    if args.check:
-        if contents(OUT.read_bytes()) != contents(data):
-            raise SystemExit("print_project.3mf is not what the parts and the settings give; run hollow/print_project.py")
-        print("print_project.3mf agrees with the parts and the settings")
-    elif not (OUT.exists() and contents(OUT.read_bytes()) == contents(data)):
-        OUT.write_bytes(data)
-        print(f"Wrote {OUT.relative_to(HERE.parent)}")
-    if args.slice:
-        for title, profile in (("over the slicer's defaults", None), ("over a common printer profile", OTHER_PROFILE)):
-            print(f"Sliced {title}:")
-            if not compare(slicer=args.slicer, profile=profile):
-                raise SystemExit("a sliced part does not have the mass and centre that the model gives it")
+    for plate in LAYOUT:
+        data, out = project(plate), file(plate)
+        if args.check:
+            if contents(out.read_bytes()) != contents(data):
+                raise SystemExit(f"{out.name} is not what the parts and the settings give; run hollow/print_project.py")
+            print(f"{out.name} agrees with the parts and the settings")
+        elif not (out.exists() and contents(out.read_bytes()) == contents(data)):
+            out.write_bytes(data)
+            print(f"Wrote {out.relative_to(HERE.parent)}")
+        if args.slice:
+            for title, profile in (("over the slicer's defaults", None), ("over a common printer profile", OTHER_PROFILE)):
+                print(f"{out.name}, sliced {title}:")
+                if not compare(plate, args.slicer, profile):
+                    raise SystemExit("a sliced part does not have the mass and centre that the model gives it")
 
 
 if __name__ == "__main__":

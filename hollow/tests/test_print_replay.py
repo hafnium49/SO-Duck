@@ -77,3 +77,39 @@ def test_mount_mass_perturbation_is_diagnostic(monkeypatch):
     assert [case["fixed_m"] for case in trials] == pytest.approx([.999, 1.001])
     assert [case["fixed_m"] * case["fixed_c"][0] for case in trials] == pytest.approx([-.0001, .0001])
     assert mass["fixed_m"] == 1. and mass["fixed_c"] == [0., 0., 0.]
+
+
+def test_the_kept_profile_slices_the_links_solid_zones(monkeypatch):
+    import print_replay as replay
+
+    seen = {}
+
+    def note(slicer, mesh, up, walls, fill, caps, width, modifiers=()):
+        seen.setdefault((walls, fill), []).append(sum(m.volume for m in modifiers))
+        return np.array([18., 7., 30. + len(modifiers), 20.]), np.zeros(3)
+
+    monkeypatch.setattr(seat_slices, "slice_part", note)
+    replay.estimates("unused", "print", 12, "print")
+    forearm = np.array(replay.profiles.params.link_zones("elbow_to_forearm_roll"))
+    assert seen[2, 8] == [pytest.approx(np.prod(forearm[:, 1::2] - forearm[:, ::2], axis=1).sum()), 0]
+
+
+@pytest.mark.parametrize("over, margin, loads, passes", [((), 0.02, (0.9, 1.0), False), ((65,), 0.02, (0.9, 1.0), True), ((65,), 0.0049, (0.9, 1.0), False), ((66,), 0.02, (0.9, 1.0), False), ((), 0.02, (0.8, 1.0), True)])
+def test_a_target_may_only_go_over_the_shoulders_limit_if_it_is_named(monkeypatch, over, margin, loads, passes):
+    import postures
+    import print_replay as replay
+
+    class Arm:
+        margin_min, limit_empty, limit_loaded = 0.005, 0.864, 1.267
+
+        def __init__(self, data): pass
+        def set_stance(self, legs): self.at = legs[0]
+        def fk(self, arm): return ()
+        def balance(self): return (margin, *loads) if self.at == 65 else (0.02, 0.5, 0.7)
+
+    monkeypatch.setattr(postures, "read_targets", lambda: (np.arange(96.)[:, None] * np.ones(16), None))
+    monkeypatch.setattr(replay.as_built.armguard, "Arm", Arm)
+    monkeypatch.setattr(replay.as_built, "layouts", lambda parts: [("all", [])])
+    monkeypatch.setattr(replay.as_built, "additions", lambda: None)
+    monkeypatch.setattr(replay.as_built, "with_masses", lambda data, more: data)
+    assert replay.installed_targets({}, over) == passes

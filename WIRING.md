@@ -158,7 +158,7 @@ The servos run straight from the battery through the servo board, so their curre
 
 | Load | Current | Source |
 | --- | --- | --- |
-| Arm holding its heaviest covered posture (target 66), motor current | 2.20 A empty, 3.18 A with 100 g | **Computed:** [`arm_current.py`](spikes/electrical/arm_current.py) ([output](spikes/electrical/arm_current.txt)), static gravity torque / Kt; Kt 8 kg·cm/A at 7.4 V (STS3215 specification) |
+| Arm holding its heaviest covered posture (target 66), motor current | 2.23 A empty, 3.21 A with 100 g | **Computed:** [`arm_current.py`](spikes/electrical/arm_current.py) ([output](spikes/electrical/arm_current.txt)), static gravity torque / Kt; Kt 8 kg·cm/A at 7.4 V (STS3215 specification) |
 | The same, median over the 85 covered postures | 0.94 A empty, 1.20 A with 100 g | Computed |
 | Shoulder pitch alone, at its worst | 1.08 A empty, 1.47 A with 100 g | Computed |
 | The pickup, every frame | at most 1.06 A empty, 1.28 A with 100 g | Computed |
@@ -169,16 +169,16 @@ The servos run straight from the battery through the servo board, so their curre
 | 5 V regulator input | up to 0.6 A | About 3 W at 5 V for the Pi and the expression parts, through a regulator of at least 70 % from 7.4 V. *Assumed*. Nothing of the regulator is measured: stage 1 loads it with every core of the Pi and sees whether the Pi and the IMU hold. |
 
 **These servo figures are motor currents.** At standstill they are an upper bound on what the battery gives. The servo's H-bridge drives the motor at a duty d, and the supply carries d times the motor current. Holding still needs d = I·R/V, so the supply gives I²·R/V:
-- 0.57 A for the heaviest posture empty, and 1.09 A with 100 g (R 2.5 Ω; with the datasheet's stall current, 2.5 A at 7.4 V, R would be 2.96 Ω and these 0.67 and 1.29 A);
+- 0.59 A for the heaviest posture empty, and 1.11 A with 100 g (R 2.5 Ω; with the datasheet's stall current, 2.5 A at 7.4 V, R would be 2.96 Ω and these 0.69 and 1.32 A);
 - this assumes sign-magnitude drive, which is not confirmed for this servo.
 
 The budget keeps the bound.
 
 **The budget DESIGN 7.3 asks for:** the legs walking, plus the arm at its heaviest stored posture with 100 g, squeezing and moving:
 
-  I_walk × 1.05 + 3.18 A + 1.25 A + 0.9 A + 0.6 A (5 V) = **I_walk × 1.05 + 5.9 A**, which is **16.4 A** with the simulated 10.0 A.
+  I_walk × 1.05 + 3.21 A + 1.25 A + 0.9 A + 0.6 A (5 V) = **I_walk × 1.05 + 5.9 A**, which is **16.4 A** with the simulated 10.0 A.
 
-The 5 % was an allowance for the SO-Duck's extra 3.6 % of mass (2.183 kg against 2.107 kg) before the walking model gave the torques. The simulated I_walk already has that mass in it, so the 5 % is now margin.
+The 5 % was an allowance for the SO-Duck's extra 5.1 % of mass (2.215 kg against 2.107 kg) before the walking model gave the torques. The simulated I_walk already has that mass in it, so the 5 % is now margin.
 
 This never happens all at once. In Walk the arm holds a carry posture with the jaw open *(decision 3)*, and in Arm the legs stand. It is the figure to rate against, with 25 % margin:
 
@@ -244,8 +244,8 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
   - **It is far higher than the 12 mm that the search asked for.** With upstream's cells, boards and IMU where [upstream's CAD](stock/robot.xml) has them, a board of that size lying across the body has 62 mm from the shell's floor up to the IMU, and 3 mm beside it all the way up ([`pi_room.py`](spikes/ready-to-build/pi_room.py), [output](spikes/ready-to-build/pi_room.txt)). So height is no obstacle to the expansion board on its header, as long as that board is no larger than the Pi, which is not known. Cables, the regulator and the speaker are not in that model, and the owner's Duck may differ from it.
   - Whether it fits on the real robot, and where the servo board and the IMU actually sit, is tried at the conversion's step 5 with the body open. Only if it does not fit does the builder give another place ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 - **Weight there.** [`pi_place.py`](spikes/electrical/pi_place.py) ([output](spikes/electrical/pi_place.txt)) checks a point mass at the pocket and at slab centres along the body. This sensitivity study covers 91 targets and 81 pickup frames without the extra cables.
-  - At the pocket centre (−78, 1, −11) mm, the planned 61 g alone leaves at least 5.07 mm at the targets, against the 5 mm requirement; 90 g would leave 4.84 mm, at target 60. With all cables and electronics aboard the 85 targets keep at least 5.66 mm and every stored path at least 10.35 mm ([replay](hollow/PRINT_REPLAY.md#the-chosen-profile)).
-  - Further back, at x −105 mm, 60 g loses target 60. The [installation check](spikes/mount_access/INSTALLATION.md) assumes the pocket centre.
+  - At the pocket centre (−78, 1, −11) mm, the planned 61 g alone leaves at least 5.19 mm at the targets, against the 5 mm requirement, and 90 g would leave 5.11 mm. With all cables and electronics aboard the targets keep at least 5.24 mm and every stored path at least 10.73 mm ([replay](hollow/PRINT_REPLAY.md#the-chosen-profile)).
+  - Further back, at x −105 mm, 60 g loses targets 60 and 75. The [installation check](spikes/mount_access/INSTALLATION.md) assumes the pocket centre.
   - **Exported paths.** The [support simulations](spikes/handoff/REPORT.md) pass with all 61 g of electronics at the pocket and with either or both of the regulator and lighting group forward. The optional front centre for the regulator is (22, 31, −11) mm. The one simulated for the lights, (22, −31, −11) mm, is not used: they stay in the head. Each point is at least 12.88 mm from the nearest model mesh surface on the sampled outbound paths. Board dimensions, clearance to unmodelled equipment, fastening and cable reach remain unknown ([conversion gate](OWNER_TASKS.md#4-convert-the-body)).
 - **Cables in the body.** The USB cable to the servo board (15 cm now), the IMU's four wires, the foot switches' wires and the regulator's feed all ran up the neck. Step 6 of the conversion keeps the originals uncut, with slack tied. Reach to the optional front locations has not been verified.
 - **Hold-down.** The expansion board once worked 5 mm loose and cut off the IMU (DESIGN section 5). It is held down with spacers and screws, never by its header alone. A cable tie round both boards holds them together, and a patch of the hook-and-loop tape under the Pi holds it to the shell's floor. Insulating tape covers its solder side first.
@@ -282,7 +282,7 @@ Everything the build needs that is not on the Duck, on the follower arm or in th
 | Crimping pliers for them, unless at hand | 1 | Any for **insulated** ring terminals (絶縁被覆付圧着端子) that include 5.5 mm². Those for bare ones cut through the sleeve. Pull hard at each crimp: it must not move |
 | Wire, 18 AWG, red and black, for stage 2's adapter and the arm's lead | 0.5 m each | Any stranded hook-up wire of 0.75 to 1.0 mm² |
 | Wire, 16 AWG, red and black, for the tails into the servo board | 0.3 m each | Any stranded hook-up wire of 1.25 to 1.5 mm² |
-| Screws for the three parts: 4 × M2 × 10, 2 × M2 × 8 and 10 × M2 × 6, all thread-forming, and 12 × M3 × 6 | 1 pack of each | 41718047, 41718031 and 41718022 (all three thread-forming with a flat end, 50 in a pack; heads 3.5 mm wide, and a wider one does not go into the seats' recesses) and 49279413 (low socket heads: **two packs of 10**, ¥1,798 each). [Assembly breakdown](hollow/BUILD.md#screws-for-the-three-printed-parts). M3 heads at most 5.4 mm wide. Stock joints and horn centre screws are separate |
+| Screws for the printed parts: 8 × M2 × 10, 8 × M2 × 12, 2 × M2 × 8 and 10 × M2 × 6, all thread-forming, and 12 × M3 × 6 | 1 pack of each | 41718047, 41718056, 41718031 and 41718022 (all four thread-forming with a flat end, 50 in a pack at ¥593, the M2 × 12 34 at ¥539; heads 3.5 mm wide, and a wider one does not go into the seats' recesses) and 49279413 (low socket heads: **two packs of 10**, ¥1,798 each). [Assembly breakdown](hollow/BUILD.md#screws-for-the-printed-parts). M3 heads at most 5.4 mm wide. Stock joints and horn centre screws are separate |
 | Screwdriver, cross No. 1, shaft 3.0 to 3.5 mm thick and 70 to 150 mm long | 1 | 64543378: Esco EA552AM-6, +1 × 80, shaft 3.5 mm, ¥1,573. A No. 1 usually has a shaft of 4 or 5 mm, which jams: the M2 seat screws of the printed and the stock parts lie in recesses 3.7 to 4.0 mm wide in the model, and the mount's bores to the yaw servo's rear screws are 4.5 mm wide. It turns the SO-101 kit's M3 screws too |
 | Hexagon driver, 1.5 mm, straight shaft of at least 75 mm | 1 | 05236217: Engineer DH-15, shaft 90 mm, about ¥200. For the low M3 screws above, four of them 67 mm down the wrist link's bores, where a bent key does not reach |
 | Flat ratchet with a short cross No. 1 bit, at most 25 mm high with the bit in it | 1 | 67366434: SK11 SRD-210, 13 mm head and 12 mm bits No. 1 and 2, about ¥1,650. Buy it early: another shop lists it as discontinued. For four screws only: those that go up into the shoulder yaw servo's idler, between the mount and the arm's first part ([hollow/BUILD.md](hollow/BUILD.md#assembly), step 10). The shell's roof leaves 29 mm under them |
@@ -330,7 +330,7 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 
 **From the house:** a folded towel, printer paper and thin card for packing, a lamp, a phone that takes pictures, the Duck's charger, and a PC with a free USB port.
 
-**Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And PLA filament for the printed parts, a spool of 500 g or more, unless one is at hand: the job takes about 246 g, and the [second mount](OWNER_TASKS.md#3-print-and-buy) less than that again.
+**Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And PLA filament for the printed parts, a spool of 1 kg, unless as much is at hand: the [two plates](OWNER_TASKS.md#3-print-and-buy) take about 550 g.
 
 The spares that are worth keeping are in [MAINTENANCE.md](MAINTENANCE.md#spares-worth-keeping), and are not needed to start. The [roadmap's gate](ROADMAP.md#gates) for buying is open: nothing on this list waits for anything. What to do about a supply that turns out short is in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
 

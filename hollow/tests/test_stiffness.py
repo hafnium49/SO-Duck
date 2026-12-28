@@ -84,6 +84,6 @@ def test_forearm_stiffness_per_gram(rows):
     # With the same moment, stiffness per gram is 1 / (rotation * printed mass).
     before = 0.451 * 48.0  # stiffness.csv at a0ac58c
     cost = float(row["deg_per_Nm_worst"]) * float(row["grams"])
-    assert float(row["grams"]) <= 48.0
+    assert float(row["grams"]) <= 57.0  # 48 g until the walk had to be borne too (LINK_STRENGTH.md); more loads the shoulder beyond its limit at more targets
     assert float(row["tool_mm"]) <= 0.71
     assert before / cost >= 1.08

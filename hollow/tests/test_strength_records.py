@@ -213,10 +213,10 @@ def test_the_support_margins_are_the_outputs(root, text):
     reserve = {grams: min(float(v) for v in re.findall(r"(?:empty|loaded) reserve mN m: (-?[\d.]+)", body)) for grams, body in cases.items()}
     assert min(least.values()) >= 5
     assert reserve["1"] >= 0  # each part may come out a gram off: the shoulder keeps its torque there too
-    assert f"the parts of 2026-12-25 keep at least {least['0']:.2f} mm at the 85 targets" in text("hollow/PRINT_REPLAY.md")
+    assert f"the parts of 2026-12-27 keep at least {least['0']:.2f} mm at the 82 targets" in text("hollow/PRINT_REPLAY.md")
     assert f"the least support is {least['1']:.2f} mm, and the shoulder keeps {reserve['1']:.1f} mN·m" in text("hollow/PRINT_REPLAY.md")
     assert f"[{least['1']:.2f} mm](hollow/print_variation_project.txt)" in text("HANDOFF.md")
-    assert f"at ±1 g the shoulder keeps {reserve['1']:.1f} mN·m at target 65" in text("HANDOFF.md")
+    assert f"at ±1 g the shoulder keeps {reserve['1']:.1f} mN·m at target 95" in text("HANDOFF.md")
 
 
 def test_the_forearms_movement_is_the_output(root, text):

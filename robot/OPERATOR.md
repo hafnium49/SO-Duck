@@ -77,7 +77,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | --- | --- | --- |
 | walked … h since the last inspection; the next is due after … h | At start-up of the walking script: the hours walked since the last inspection (MAINTENANCE.md) | Nothing |
 | INSPECTION DUE: … | At start-up of the walking script: the hours since the last inspection reached the interval, the robot fell since then, or the count could not be read | Before walking, inspect the robot as [MAINTENANCE.md](../MAINTENANCE.md) says. Then type `bash robot/stage.sh inspected` on the PC (`inspected 10` or `inspected 2.5` if the inspections say to change the interval) |
-| MOUNT DUE: … | This neck mount has walked its hours, two for the first | Change it even if it looks whole ([how](../hollow/BUILD.md#changing-the-mount)), then type `bash robot/stage.sh mount-changed` on the PC |
+| MOUNT DUE: … | This neck mount has walked its hours, two for the first | Change it, and the forearm link with it, even if they look whole ([how](../hollow/BUILD.md#changing-the-mount)), then type `bash robot/stage.sh mount-changed` on the PC |
 | walked … minutes since the last look: … | In the middle of a walk, after a new mount's first three minutes and then after every five | Let the stick go, set the robot on its stand, press the stop, and look at the neck mount as it says ([maintenance](../MAINTENANCE.md#inspection)) |
 | It has walked. … | At the end of a run that walked | The same look |
 | start refused: a start check failed | A start line above it says which: files (the policy's, the gait's, the IMU's calibration), servo board, I2C, IMU, runtime, servos, old head IDs, servo limits, saturation figures | Fix that, then restart the program |

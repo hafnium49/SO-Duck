@@ -7,7 +7,7 @@ NetworkX and Shapely from crosswise/requirements.txt.
 
 The page's script and every mesh of the trunk, the legs, the stock arm links, the gripper
 and the unmoved servos stay as they are. This script replaces
-- the three part meshes, from hollow/parts/*.stl on the viewer's 0.1 mm grid,
+- the three part meshes and the trunk's two brackets, from hollow/parts/*.stl on the viewer's 0.1 mm grid,
 - their cutaways, cut at the same planes as before,
 - the two servos that moved with the shorter links,
 - every clip, from the CSV files (postures.viewer_clips),
@@ -23,7 +23,7 @@ import re
 import numpy as np
 
 import postures
-from inspect_viewer import HERE, PART_MESHES, decode_mesh, grid_triangles, load_viewer, read_stl
+from inspect_viewer import BRACKET_MESHES, HERE, PART_MESHES, decode_mesh, grid_triangles, load_viewer, read_stl
 
 # Viewer colour of each part, the axis its cutaway plane is normal to, and the plane's place in mm.
 # The half on the positive side is shown.
@@ -42,7 +42,7 @@ def texts(robot):
     count = 96 - len(postures.UNREACHED)
     none = ", ".join(str(t) for t in postures.UNREACHED[:-1]) + f" and {postures.UNREACHED[-1]}"
     return {
-        "mount": "A plug fills the Duck neck socket and takes its four screws. A hollow upright leans back to the whole SO-101 base holder, which holds the yaw motor with four screws. The motor slides in from behind.",
+        "mount": "A plug fills the Duck neck socket and takes its four screws. A hollow upright leans back to the whole SO-101 base holder, which holds the yaw motor with four screws. The motor slides in from behind. The two solid brackets beside it carry the load of the arm round the socket to the hip servos.",
         "forearm": "The fork of the SO-101 under arm: its round ends seat on the elbow horns, two thick hollow arms run outside the upper arm, a web joins them, and the SO-101 seat holds the roll motor.",
         "wrist": "A round end of the SO-101 under arm sits on the roll horn. A shaped hollow arm with one rounded hole flares into the SO-101 flex motor seat.",
         "fold": f"The gripper starts {postures.overhead_height_mm(robot):.1f} mm above the floor and finishes on the rear pad. The fixed fingertip seats on the rear pad.",
@@ -145,6 +145,11 @@ def main():
         store(shell, *indexed(grid_triangles(half)))
         store(cap, *indexed(grid_triangles(face)))
         print(f"{filename}: {len(decode_mesh(whole)[1])} triangles, cutaway {len(decode_mesh(shell)[1])} and a cut face of {len(decode_mesh(cap)[1])}")
+    data["meshes"] = [g for g in data["meshes"] if g.get("file") not in BRACKET_MESHES]
+    for filename in BRACKET_MESHES:  # after the mount, by whose mesh the page aims the view; "fit" shows them with the neck socket
+        group = dict(b=bodies.index("trunk_assembly"), color="mount", fit=True, file=filename)
+        store(group, *indexed(grid_triangles(read_stl(HERE / "parts" / filename))))
+        data["meshes"].append(group)
     for body, shift in MOVED_SERVOS.items():
         group = next(g for g in data["meshes"] if bodies[g["b"]] == body)
         vertices, faces = decode_mesh(group)

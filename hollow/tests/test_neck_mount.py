@@ -199,7 +199,8 @@ def test_connectors_are_open(mount):
 def test_mount_clears_the_trunk(mesh, trunk):
     assert not [name for name, part in trunk if name in NECK_SERVO and part.bounds.mean(axis=0)[0] > -5.0]  # the neck servo is gone
     for name, part in trunk:
-        assert checks.clearance_mm(mesh, part) >= 0.05, name
+        least = 0.03 if name.startswith("trunk_bracket") else 0.05  # their screws draw the brackets against the mount
+        assert checks.clearance_mm(mesh, part) >= least, name
 
 
 @pytest.mark.parametrize("shift", [(0.1, 0, 0), (0, 0, -0.25)])
