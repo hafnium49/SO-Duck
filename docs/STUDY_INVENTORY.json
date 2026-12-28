@@ -2402,8 +2402,8 @@
     },
     {
       "path": "scripts/land.py",
-      "bytes": 8105,
-      "sha256": "1168c2a57e0b9949a5638020967f0242a5ffd354b5ebcc45d0f6b2e1651bf2f0"
+      "bytes": 8670,
+      "sha256": "56107bf2f3c382efaf17f7c65430aecf9fe17fa424d58269f701fa03cd1fcd5a"
     },
     {
       "path": "scripts/privacy_scan.py",
@@ -2437,8 +2437,8 @@
     },
     {
       "path": "scripts/test_git_tools.py",
-      "bytes": 33234,
-      "sha256": "e7cab9ad38b111eb1d2696f10c5d90ea8c7352f0f56886ed391cdf7d3a36c60a"
+      "bytes": 34168,
+      "sha256": "4b62b6b2bca809adf044148afc4b7bcd4f6e20031ced657d5b3abbb748895748"
     },
     {
       "path": "scripts/test_handoff.py",
@@ -3781,5 +3781,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124219556
+  "total_bytes": 124221055
 }
