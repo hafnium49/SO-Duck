@@ -31,6 +31,8 @@ results/private/
 /spikes/accuracy/model/
 /spikes/ik_guard/assets/
 # The owner's own: the walking policy, its contract and the Duck's address. This repository is public
-*.onnx
-*.contract.json
+*.onnx*
+*.contract*
+policy.before
+policy.cleared.json
 sitting.env

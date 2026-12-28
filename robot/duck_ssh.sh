@@ -155,9 +155,10 @@ EOF
     fi
 )
 
-shut_down() {  # true once the Pi has stopped answering
-    local status=0 silent=0 deadline reply
-    reply=$(remote <<<"rm -rf ~/so_duck_sitting; echo 'shutdown requested'; sudo -n poweroff 2>/dev/null || systemctl poweroff 2>/dev/null") || status=$?
+shut_down() {  # true once the Pi has stopped answering. With "fetched" a sitting's walk goes too: its files are on this PC
+    local status=0 silent=0 deadline reply clear='rm -rf ~/so_duck_sitting'
+    [[ ${1:-} == fetched ]] || clear="if [[ -e ~/so_duck_sitting/.walk-start ]]; then echo 'note: the walk of the sitting has not been fetched and stays on the Duck. Step 3 of the sitting fetches it'; else $clear; fi"
+    reply=$(remote <<<"$clear; echo 'shutdown requested'; sudo -n poweroff 2>/dev/null || systemctl poweroff 2>/dev/null") || status=$?
     echo "$reply"
     [[ -z ${SODUCK_DRY:-} ]] || return 0
     # The request's status cannot settle it. A Pi that goes down quickly drops the connection, which ssh reports as
