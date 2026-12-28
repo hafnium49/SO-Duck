@@ -623,7 +623,9 @@ class Controller:
                 self.stood.append(reading[3:6])
                 if not self.was_held:
                     self.balanced.append(reading[3:6])
-                if self.still.seen:
+                if self.was_held and self.raw is not None:       # held legs give way little by little, and their soles no longer lie flat
+                    self.seen_soles.clear()
+                elif self.still.seen:
                     self.seen_soles.append((self.still.seen[-1][1], reading[3:6]))
                 self.stood_s += config.LOOP_S
                 self._read_soles()
@@ -645,15 +647,17 @@ class Controller:
             self.soles = self.raw = self.floor = None
             self.flat = self.flat and not self.was_held                         # held legs no longer stand as the policy laid the feet
         status.soles, status.floor = self.raw, self.floor
-        status.reading = self.flat and 0.0 < self.stood_s < SOLES_CYCLES * config.LOOP_S - 1e-9
+        status.reading = self.flat and not (self.was_held and self.raw is not None) and 0.0 < self.stood_s < SOLES_CYCLES * config.LOOP_S - 1e-9
         status.jaw_open = jaw is not None and jaw >= self.machine.jaw_open - JAW_OPEN_TOLERANCE
         return status
 
     def _read_soles(self):
         """Each sole against level, after each two seconds of standing still: the means of the readings, for single ones are noisy. Only once
-        the policy has stood in this Walk: it lays both feet flat. Legs held from elsewhere read their own goals, whatever their zeros."""
+        the policy has stood in this Walk: it lays both feet flat. Legs held from elsewhere read their own goals, whatever their zeros.
+        What the policy's stand has said is not read again on held legs, which give way as they are held: after a pause such a reading had
+        both ankles moved by 1.5 degrees, and the robot fell as it parked. A pause before the first reading has only them to read."""
         cycles = round(self.stood_s / config.LOOP_S)
-        if self.flat and cycles and cycles % SOLES_CYCLES == 0:
+        if self.flat and cycles % SOLES_CYCLES == 0 and len(self.seen_soles) > 0.9 * SOLES_CYCLES:
             legs, up = (np.mean(seen, axis=0) for seen in zip(*self.seen_soles))
             self.soles, self.floor = armlib.soles_off(self.arm, legs, up), armlib.floor_off(self.arm, legs, up)
             if self.level is not None:                   # the larger of the two counts: the policy stands by the IMU as it is

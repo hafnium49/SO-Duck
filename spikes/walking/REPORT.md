@@ -135,7 +135,7 @@ Under free control the legs stay where they are, and the guard takes a step only
 
 Each of these came out of the trials or of the review of this work. The program has them, with tests.
 
-1. **It never freezes the legs in stride.** A pause, a lost gamepad link, a park and a dead IMU used to switch the policy off at once, or to wait without an end. Holding the legs at once made the robot fall in **214 of 480** pauses. Now the policy is told to stop, and the legs are held once the robot stands still, after 1.5 s at the latest: **0 of 480**, and 0 of 192 on the four worst robots. They were held 0.76 to 1.52 s after the press, in 672 pauses.
+1. **It never freezes the legs in stride.** A pause, a lost gamepad link, a park and a dead IMU used to switch the policy off at once, or to wait without an end. Holding the legs at once made the robot fall in **214 of 480** pauses. Then the policy was told to stop, and the legs were held once the robot stood still, after 1.5 s at the latest: **0 of 480**, and 0 of 192 on the four worst robots. Since 2026-12-27 it goes on balancing for two seconds more, until the soles are read (item 13): the legs are held 2.8 to 3.4 s after the press, in 60 pauses.
 2. **A dead IMU.** The policy cannot balance on a dead reading, and the IMU's two halves are needed for different things. Gravity it gets as the robot last stood on the policy, or, when it walked off at once, from where the clearance says this policy stands: it leans, and the held legs do not. The turning it gets from the legs (since 2026-12-25): the feet on the floor do not turn, so what their joints did in one cycle is how the trunk turned. Then it is told to stop. A frozen reading counts as dead after 0.1 s while walking (0.5 s elsewhere).
 
    | An IMU that dies in mid-stride, owner's policy | Nominal robot | Four robots with every fault at once |
@@ -180,6 +180,13 @@ Each of these came out of the trials or of the review of this work. The program 
 
     The two limits were chosen on these same walks. The public policy, on which they were not, falls in 6 of the 96 that they let through and in 241 of the 324 that they refuse. So the limits stop most of those falls and not all: with both ankles 3° or 4° off a robot can pass and fall. The floor's slope and a tilted IMU read the same in both soles, and which joint is off does not show. An error in roll does not show either.
 11. **It takes the soles' twist out by itself** (since 2026-12-25). Two ankles that read 1° off in opposite directions press a twist into the floor once the legs are held, and a far reach then tipped the robot over. The policy stands with both soles flat, so the twist the legs read there is their zeros'. When it is more than the 1° that the reaches were tried with, the program moves both ankles' zeros by half of it, at 0.5° a second, and says so. The change to Arm and the park wait for the reading, two seconds of standing. One second was too short: on a robot that sways a little it could show 1.1° where no twist was, and the ankles were then moved the wrong way. In 1 of 32 runs of the worst robots the far reach to target 00 tipped the robot over for it, with the trunk leaning 32° where 28° is meant. Over two seconds, 128 such reaches after a walk, 32 on each of those four robots, all stayed up. Walking writes nothing to the configuration. [Stage 3](../../BRINGUP.md#stage-3-the-whole-robot-on-its-stand) and stage 5 keep there what they read (`soles_untwist_deg`, at most 2° each), so the next start already has it. A sole that is too far off to walk on is not corrected: that is a zero gone wrong, for a person to see.
+12. **It stands upright before it parks** (since 2026-12-27). After a walk the arm used to go to its pad with the legs held where the policy stopped, leaning by 15°. Its way back moves the weight backward, and that tipped some of the four worst robots over. Now the legs go to the hub first, as they do for Arm. With a foot off its place they may not go there under load, and the park goes as before.
+13. **It reads the soles only while the policy balances** (since 2026-12-27). After a pause it read them again on the held legs before a park. Held legs give way little by little: on one of the worst robots that looked like 2.9° of twist, both ankles were turned by 1.5° for nothing, and it fell as it parked. Now every stop keeps the policy on until the soles are read, two seconds of standing. That also helps the change to Arm: held after half a second, one of the worst robots fell in 2 of 128 changes after a pause as it righted itself, and none in 128 with the two seconds (both at steps 1.1 times as quick).
+
+    | Parks after a walk, on the program of before and of now | Before | Now |
+    | --- | --- | --- |
+    | The nominal robot: after the stick was let go, a pause, a lost gamepad, a flat battery, a dead IMU, and a battery that goes flat on the way to Arm | 0 falls in 72 | 0 falls in 72 |
+    | The four robots with every fault at once | 5 falls in 288 | 2 falls in 288: once the IMU died in mid-stride, and the robot fell as it came to a stand, before any park; once it tipped backward as it righted itself after a pause |
 
 ## The whole program
 
@@ -188,7 +195,8 @@ Each of these came out of the trials or of the review of this work. The program 
 | | The nominal robot | Four robots with every fault at once |
 | --- | --- | --- |
 | The whole round: out of Park, forward, a turn, back, sideways, a stop, Arm, three stored targets and back (the last leans the trunk by 36°), a second walk, a park from Walk, torque off | passes | all four pass |
-| A stop after a walk, then Arm, the settle, a stand and one target | 8 of 8 | 32 of 32 |
+| A stop, a pause or a lost gamepad, then Arm, the settle and one of 16 targets | 24 of 24 | 96 of 96 |
+| Any end of a walk, then the park | 72 of 72 | **286 of 288** |
 | A pause in mid-stride, then on again | 8 of 8 | 32 of 32 |
 | The gamepad gone in mid-stride | 8 of 8 | 32 of 32 |
 | The IMU dead in mid-stride or soon after the first steps: zeros, frozen, or raising an error | **1 fall in 32,** and 2 in 96 more at other moments | **3 falls in 128** (13 before 2026-12-25, on lighter parts) |

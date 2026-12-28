@@ -795,6 +795,33 @@ def test_the_twist_goes_out_without_a_jump_after_a_pause_too(tmp_path, then):
     assert c.untwisted == pytest.approx(1.9, abs=0.2)
 
 
+def test_held_legs_that_give_way_after_a_pause_are_not_read_as_a_twist(tmp_path):
+    """The policy's stand has read the soles flat. The legs held after it sag, the two feet not alike, and that is no error of their zeros."""
+    n = [0]
+
+    def imu():
+        n[0] += 1
+        return np.r_[0.01 * np.sin(n[0] + np.arange(3)), up]
+
+    c, port, _ = controller(tmp_path, imu)
+    up, c.feet = gravity(c.arm, HUB[:10]), lambda: (True, True)
+    said = []
+    for k in range(700):
+        if k == 200:
+            assert c.raw is not None and not c.was_held
+            c.inject.append(gp.Intent("pause"))
+        if 250 <= k < 300:                                          # 1.5 degrees in each ankle, over a second
+            for name, sign in (("left_ankle", 1), ("right_ankle", -1)):
+                servo = port.servos[config.LEG_IDS[name]]
+                servo.true_position += sign * math.degrees(math.radians(1.5) / 50) / 360 * ft.STEPS_PER_TURN
+                servo.set("Present_Position", int(servo.true_position))
+        if k == 550:
+            assert c.was_held
+            c.inject.append(gp.Intent("park"))
+        said += c.cycle(now=k * config.LOOP_S).messages
+    assert c.machine.mode == "park" and c.untwisted == 0.0 and not any("twisted" in s for s in said), said
+
+
 # ------------------------------------------------------------------ a gyro from the legs, for a dead IMU
 def test_the_legs_gyro_turns_the_way_gravity_does():
     """Gravity's direction in the trunk moves as u x w while the trunk turns at w."""
@@ -982,7 +1009,7 @@ def test_the_end_of_the_steps_is_told(tmp_path):
 
 @pytest.mark.parametrize("press", ["arm", "park"])
 def test_the_twist_is_read_before_the_arm_may_reach(tmp_path, press):
-    """Y or Park just after a stop: the arm waits for the reading, two seconds, and the twist goes out on the way to the hub."""
+    """Y or Park just after a stop: the arm waits for the reading, two seconds on the policy, and the twist goes out on the way to the hub."""
     from soduck import settle
     from soduck.arm import load_arm
     from soduck.cli import saturation_data
@@ -991,7 +1018,7 @@ def test_the_twist_is_read_before_the_arm_may_reach(tmp_path, press):
     leg_off(port, "right_ankle", -1.0)
     for servo in port.servos.values():
         servo.set("Torque_Enable", 1)
-    c.raw, said, left = (0.0, 0.0), [], None
+    c.raw, said, left, balanced = (0.0, 0.0), [], None, []
     for k in range(500):
         if k < 50:
             c.inject.append(STICK)
@@ -1001,8 +1028,24 @@ def test_the_twist_is_read_before_the_arm_may_reach(tmp_path, press):
         said += step.messages
         if left is None and c.machine.mode != "walk":
             left = k
+        balanced += [step.policy] if left is None else []
     assert 150 < left < 210 and c.untwisted == pytest.approx(1.0, abs=0.2)
+    assert all(balanced[:-1])                                       # it is read while the policy balances, not on held legs
     assert not any("staying in Walk" in s for s in said) and any("zeros are moved by" in s for s in c.messages)
+
+
+def test_a_pause_holds_the_legs_once_the_robot_has_stood_for_two_seconds(tmp_path):
+    """Half a second of stillness is not yet the policy's stand: held there, one of the worst simulated robots fell in 2 of 128 changes to Arm."""
+    c, port, _ = standing_robot(tmp_path)
+    c.raw, held = (0.0, 0.0), None
+    for k in range(300):
+        if k < 50:
+            c.inject.append(STICK)
+        if k == 50:
+            c.inject.append(gp.Intent("pause"))
+        if not c.cycle(now=k * config.LOOP_S).policy and held is None:
+            held = k
+    assert 50 + 100 < held < 50 + 150
 
 
 def cycles_of(c, t, cycles, *intents):
