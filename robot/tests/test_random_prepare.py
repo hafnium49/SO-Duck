@@ -14,6 +14,12 @@ def test_prepare_says_what_to_do_and_finishes_when_started_again(what):
         assert broken is None, broken
 
 
+def test_a_servo_that_goes_silent_as_it_gets_its_new_id_is_not_one_that_keeps_its_old_one():
+    """The stop was pressed in that very moment, and the advice was for a servo that forgets its settings."""
+    came, broken = stories.tell(700157)
+    assert broken is None and came.startswith("the stop is pressed"), (came, broken)
+
+
 @pytest.mark.parametrize("pressed", [1, 2])
 def test_a_stop_that_is_still_pressed_does_not_send_them_through_one_by_one(tmp_path, pressed):
     story = stories.Story(1, tmp_path, "nothing")
