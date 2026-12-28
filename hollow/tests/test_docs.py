@@ -66,7 +66,7 @@ def test_build_guide_measures_from_features_a_builder_can_find(robot, build):
     assert np.allclose(d.xaxis[yaw] @ rotation, [0, 0, 1])
     axis = 1000 * (d.xanchor[yaw] - origin) @ rotation
     pad = 1000 * (d.xpos[m.body("park_pad").id] - origin) @ rotation  # the pad's base, on the roof
-    assert f"its centre {axis[0] - pad[0]:.0f} mm behind the shoulder yaw axis and {pad[1] - axis[1]:.0f} mm to the left of it" in build
+    assert f"its centre {axis[0] - pad[0]:.0f} mm behind the middle of the yaw servo's horn and {pad[1] - axis[1]:.0f} mm to the robot's left of it" in build
     assert f"lies on the shoulder yaw axis, within {np.hypot(*axis[:2]):.0f} mm, and {pad[2]:.0f} mm below the flat top of the roof" in build
 
 
