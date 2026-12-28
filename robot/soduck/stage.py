@@ -670,7 +670,7 @@ def by_evidence(stop, drive, servos, progress):
         while seen and not seen[-1]["load"][i]:                                         # after it let go: a leg's is noticed only seconds later
             seen.pop()
         if seen and max(abs(r["load"][i]) for r in seen[-3 * config.LOOP_HZ:]) < 0.25 * limit:
-            return ("If the robot stands, hold it by its body. Support the arm, press the stop. Nothing blocked that servo: it was cool and hardly loaded. So push its plugs home at both ends, the Duck switched off, "
+            return ("If the robot stands, hold it by its body with one hand and press the stop with the other: the arm drops. Nothing blocked that servo: it was cool and hardly loaded. So push its plugs home at both ends, the Duck switched off, "
                     "and look along its cable. For one inside the body: MAINTENANCE.md, Inside the body. If it lets go once more without a load, it gets a new one, prepared first, off the robot (MAINTENANCE.md, Changing a servo)")
     if "behind its target" in stop.what and i in ARM_PLACE:
         # Its load register is the drive that its P makes of its distance to the goal as sent, which is not the target: the sag's correction lies between
