@@ -95,8 +95,10 @@ LEFT_DEG, LEFT_S = 1.5, 1.0           # the same once they have arrived: they se
 AIR_TRIM = math.radians(1.0)          # (call) that is 0.4 N m at the legs' stiffness; a leg that hangs asks 0.3 at the hip
 HUB_S = 1.0                          # s at the hub with both feet down and still, before how it stands counts as upright (settle.Upright)
 HUB_STILL = math.radians(0.3)        # (call) rad: still is that the trunk kept within so much of its mean in that second
-SWINGS_S = 2.2                       # s: a trunk that never stands still there rocks over the play in its gears, once in so long: the mean of one swing is its upright
-WRONG_UP, WRONG_S = math.radians(1.0), 5.0      # (call) rad, s: still at the hub and leant so far for so long: a hand held it as its upright was taken. It is taken anew
+HUB_SAME = math.radians(0.06)        # (call) rad: and that its two halves agree so well. A trunk that comes to rest is not still yet, nor is a bad reading of the gyro over
+SWINGS_S = 2.2                       # s: a trunk that never stands still there rocks over the play in its gears, once in so long: where two swings a second apart agree, and for
+#                                      a second, their mean. A hand that comes and goes has them agree for a moment
+HUB_MOVED = math.radians(1.0)        # (call) rad: further than this from what was taken as upright, it was held or moved: nothing is known until it is taken anew
 LEG_OFF_DEG, LEG_OFF_S = 10.0, 0.5   # (call) a held leg joint further off its target for so long has slipped or gives way: LEG_SAG_DEG is allowed for sag
 TOLD_AGAIN_S = 5.0                   # s: a state that lasts is told at once, and then this often
 LIMP_LEG = ". Take hold of the robot by its body with one hand and press the stop with the other: the arm drops"
@@ -326,7 +328,8 @@ class Controller:
         self.correction = settling.Correction(self.arm) if settle is not None else None
         self.legs = settling.Legs(self.arm) if settle is not None else None
         self.upright = settling.Upright(self.arm) if settle is not None else None     # the held legs lean against what the IMU sees and their readings do not
-        self.hub_seen, self.wrong_s = deque(maxlen=round(SWINGS_S / config.LOOP_S)), 0.0      # what was seen as up at the hub, cycle by cycle
+        self.hub_seen, self.rocks = deque(maxlen=round((SWINGS_S + HUB_S) / config.LOOP_S)), False      # what was seen as up at the hub, cycle by cycle; whether upright is the middle of a swing
+        self.hub_turn, self.agreed = 0, 0
         self.legs_held = False           # the legs' goals are the program's, not the policy's, since the last cycle
         if settle is not None:
             self.machine.player.rests = settling.rests
@@ -627,23 +630,39 @@ class Controller:
         seen, hub = self.fall.up if self.imu_seen else None, self.machine.hub
         at_hub = self.machine.mode == "arm" and self.open_n == 0 and self.low_p_until is None and self.arm_targets is not None and \
             max(np.abs(target - hub[:10]).max(), np.abs(self.arm_targets - hub[10:]).max()) < 1e-6
-        if not at_hub or seen is None or self.upright.reference is None and self.upright.off.any():
-            self.hub_seen.clear()
-            self.wrong_s = 0.0
-        else:
-            self.hub_seen.append(np.array(seen, float))
         if lifted:
             self.upright.forget()
-        elif len(self.hub_seen) >= round(HUB_S / config.LOOP_S):
-            lately = np.array(self.hub_seen)[-round(HUB_S / config.LOOP_S):]
-            stood, still = lately.mean(0), np.abs(lately - lately.mean(0)).max() < HUB_STILL
-            if still or self.upright.reference is None and len(self.hub_seen) == self.hub_seen.maxlen:
-                stood = stood if still else np.mean(self.hub_seen, 0)
-                self.upright.stands(stood / np.linalg.norm(stood), target, guard.G if self.fall.filtered is None else np.linalg.norm(self.fall.filtered))
-            self.wrong_s = self.wrong_s + config.LOOP_S if still and np.abs(self.upright.lean).max() > WRONG_UP else 0.0
-            if self.wrong_s >= WRONG_S:
-                self.upright.forget()
+        at_rest = np.abs(self.upright.lean + self.upright.swing).max() < settling.UPRIGHT_REST
+        if at_hub and at_rest:           # nothing is leant against here: a hand may hold it, and it is this stand that counts
+            self._take_upright(seen, target)
+            return self.upright.update(self.legs, target, None)
+        self.hub_seen.clear()
         return self.upright.update(self.legs, target, seen if self.open_n == 0 else None)
+
+    def _take_upright(self, seen, target):
+        """How it stands at the hub, once that is sure: while it stood still for a second, or else as the middle of its swing."""
+        if seen is None:
+            self.hub_seen.clear()
+            return
+        self.hub_seen.append(np.array(seen, float))
+        self.hub_turn = (self.hub_turn + 1) % 5          # ten times a second is enough
+        second, swing = round(HUB_S / config.LOOP_S), round(SWINGS_S / config.LOOP_S)
+        if len(self.hub_seen) < second or self.hub_turn:
+            return
+        ups = np.array(self.hub_seen)
+        lately, half = ups[-second:], second // 2
+        still = [np.abs(part - part.mean(0)).max() < HUB_STILL for part in (ups[:second], lately)]
+        stood = None
+        if still[1] and np.abs(lately[:half].mean(0) - lately[half:].mean(0)).max() < HUB_SAME:
+            stood, self.rocks = lately.mean(0), False
+        same = len(ups) == self.hub_seen.maxlen and not any(still) and np.abs(ups[:swing].mean(0) - ups[-swing:].mean(0)).max() < HUB_SAME
+        self.agreed = self.agreed + 1 if same else 0
+        if self.agreed * 5 >= second:
+            stood, self.rocks = ups[-swing:].mean(0), True
+        if stood is not None:
+            self.upright.stands(stood / np.linalg.norm(stood), target, guard.G if self.fall.filtered is None else np.linalg.norm(self.fall.filtered))
+        elif self.upright.reference is not None and np.abs(ups[-(swing if self.rocks else second):].mean(0) - self.upright.reference[0]).max() > HUB_MOVED:
+            self.upright.forget()
 
     def _send_arm(self, target, jaw, present, pose=None):
         """The arm's goals for its targets: the pickup's correction, then the sag taken out."""

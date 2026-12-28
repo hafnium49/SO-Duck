@@ -164,8 +164,8 @@ class Upright:
 
     def stands(self, seen, target, pull=guard.G):
         """It stands at the hub on both feet: this is upright, once next to nothing is leant against any more. pull: what the accelerometer reads there, m/s2."""
-        if seen is not None and np.abs(self.lean).max() < UPRIGHT_REST:
-            self.lean, self.slow = np.zeros(2), None
+        if seen is not None and np.abs(self.lean + self.swing).max() < UPRIGHT_REST:
+            self.lean, self.slow, self.swing, self.last, self.jumped = np.zeros(2), None, np.zeros(2), None, None
             self.reference, self.heavy = (np.array(seen, float), up_in_trunk(self.arm, target)), min(max(float(pull) - guard.G, -HEAVY), HEAVY)
 
     def forget(self):
@@ -217,6 +217,8 @@ class Upright:
                 self.swing = np.clip(self.lean - SWING_GAIN * (away - self.slow), -UPRIGHT_BOUND, UPRIGHT_BOUND) - self.lean
                 step = self.lean + self.swing - was
                 self.swing += was + step * min(1.0, UPRIGHT_SPEED * self.dt / max(np.linalg.norm(step), 1e-9)) - (self.lean + self.swing)
+        else:
+            self.last = None                             # after a gap nothing tells a jump
         lean = self.lean + self.swing
         if not lean.any():
             self.off = np.zeros(10)

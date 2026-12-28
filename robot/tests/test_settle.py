@@ -1004,24 +1004,67 @@ def test_a_trunk_that_a_hand_moves_is_not_taken_for_upright():
     assert true_lean(run) < 0.2
 
 
-def test_a_wrong_upright_does_not_stay_at_the_hub():
-    """The hand held it still, so nothing told it from a robot that stands so. It leaned 2 degrees for as long as it stood there, and on every reach from there."""
+def test_a_hand_that_holds_it_as_it_starts_and_at_the_hub_moves_no_leg():
+    """The first mend took upright only from a still trunk and leaned against anything else: 2 degrees the wrong way once the hand was gone, there and on the reach."""
     run, tips = Run(), [2.0]
     imu_of(run, tips=lambda: tips[0])
     run.go("start", seconds=6.0)
     assert run.c.upright.reference is not None
-    for i in range(50):
-        tips[0] = 2.0 - 2.0 * (i + 1) / 50
-        run.go(seconds=0.02)
-    run.go(seconds=5.0)
-    assert true_lean(run) > 1.0                                                     # as it was: this is what it leans against
-    steps = [run.joints()[:10]]
-    for _ in range(round(12.0 / config.LOOP_S)):
-        run.go(seconds=config.LOOP_S)
-        steps.append(run.joints()[:10])
-    assert true_lean(run) < 0.2 and run.c.upright.reference is not None and np.degrees(np.abs(np.diff(steps, axis=0))).max() < 0.4
+    for tip in (2.0, 0.0), (0.0, 3.0), (3.0, 0.0):
+        for i in range(50):
+            tips[0] = tip[0] + (tip[1] - tip[0]) * (i + 1) / 50
+            run.go(seconds=0.02)
+            assert true_lean(run) < 0.2
+        run.go(seconds=0.7)
+        assert true_lean(run) < 0.2
     run.go("go 13", seconds=22.0)
     assert run.c.machine.mode == "arm" and true_lean(run) < 0.2, run.said
+
+
+def test_just_after_a_hand_has_let_go_nothing_is_known_and_nothing_leant():
+    run, tips = Run(), [2.0]
+    imu_of(run, tips=lambda: tips[0])
+    run.go("start", seconds=6.0)
+    for i in range(25):
+        tips[0] = 2.0 - 2.0 * (i + 1) / 25
+        run.go(seconds=0.02)
+    run.go(seconds=0.5)
+    assert run.c.upright.reference is None
+    run.go("go 13", seconds=22.0)
+    assert run.c.machine.mode == "arm" and true_lean(run) < 0.2, run.said
+
+
+@pytest.mark.parametrize("after", (1.5, 4.0))
+def test_a_bad_reading_as_it_starts_does_not_become_its_upright(after):
+    run, bad = Run(), [0.0]
+    imu_of(run)
+    plain = run.c.imu
+
+    def read():
+        out, bad[0] = plain() + np.r_[0.0, bad[0], np.zeros(4)], 0.0
+        return out
+    run.c.imu = read
+    run.go("start", seconds=1.0)
+    bad[0] = 11.5
+    run.go(seconds=after)
+    run.go("go 13", seconds=22.0)
+    assert run.c.machine.mode == "arm" and true_lean(run) < 0.4, run.said
+
+
+def test_what_is_leant_against_stays_at_the_hub_and_does_not_add_up():
+    """The trunk settles by 1.2 degrees more on each reach. Given back at the hub and taken as upright there, it was 5.2 degrees after the fourth."""
+    run, tips = Run(), [0.0]
+    imu_of(run, tips=lambda: tips[0])
+    run.go("start", seconds=5.0)
+    for k in range(2):
+        run.go("go 13", seconds=10.0)
+        tips[0] -= 1.2
+        run.go(seconds=14.0)
+        run.c.inject.append(gp.Intent("go"))
+        run.go(seconds=30.0)
+        assert np.allclose(run.c.machine.hold, STUDY.hub), run.said
+    up = ahead(settle.up_in_trunk(ARM, run.joints()[:10]), tips[0])
+    assert math.degrees(math.acos(min(1.0, up @ settle.up_in_trunk(ARM, STUDY.hub[:10])))) < 0.3
 
 
 def test_a_trunk_that_never_stands_still_has_the_middle_of_its_swing_as_upright():
