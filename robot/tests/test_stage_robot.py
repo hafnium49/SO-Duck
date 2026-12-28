@@ -2048,6 +2048,39 @@ def test_a_stage_that_waits_for_the_trunk_does_not_go_on_over_an_open_foot(tmp_p
     assert all(knew) and bool(knew) is closes and (closes or any("a sole is off the floor" in t for t in rig.said)), (knew, tail(rig))
 
 
+@pytest.mark.parametrize("period, passes", ((2.0, True), (3.5, False)))
+def test_no_reach_begins_from_a_trunk_whose_stand_is_not_known(tmp_path, monkeypatch, period, passes):
+    """A swing of 3.5 s has no middle that the program finds: the wait ran out, and the reach went on without what the legs lean against."""
+    from soduck import drive as driving
+    waits, began, stands = [], [], driving.Drive.stands
+
+    def rocks(self, floor, **more):
+        if floor and not began:
+            began.append(rig.now)
+            self.controller.upright.forget()
+            self.controller.hub_seen.clear()
+            still, rig.body.imu = rig.body.imu, lambda: turned(still(), 1.5 * math.sin(2 * math.pi * (rig.now - began[0]) / period))
+            try:
+                stands(self, floor, **more)
+            finally:
+                rig.body.imu = still
+                waits.append(rig.now - began[0])
+        else:
+            stands(self, floor, **more)
+
+    def turned(reading, tilt):
+        a, (x, z) = math.radians(tilt), (reading[3], reading[5])
+        rate = math.radians(1.5) * 2 * math.pi / period * math.cos(2 * math.pi * (rig.now - began[0]) / period)
+        return [reading[0], reading[1] - rate, reading[2], x * math.cos(a) + z * math.sin(a), reading[4], z * math.cos(a) - x * math.sin(a)]
+    monkeypatch.setattr(driving.Drive, "stands", rocks)
+    rig, _ = duck(tmp_path, 4, targets=("20",))
+    code = take(rig, 4)
+    assert (code == 0) is passes and waits[0] < 13.0, (waits, tail(rig))
+    if not passes:
+        stopped(rig, 4, "does not come to rest", "Hands off the robot")
+        assert not any("reached" in t for t in rig.said)
+
+
 def test_stage_6_passes(tmp_path):
     rig, port = duck(tmp_path, 6)
     goals = []

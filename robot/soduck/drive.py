@@ -211,9 +211,10 @@ class Drive:
             raise Stop(f"motion to {target}: {why}", what_to_do(why, BUILDER))
         self.settle(target)
 
-    def stands(self, floor, seconds=6.0):
+    def stands(self, floor, seconds=12.0):
         """Until it is known how the trunk stands at the hub, or a reach that the stage judges goes without what the legs lean against
-        afterwards (Controller._take_upright). A trunk that rocks takes five seconds. floor: it should stand on both feet: no reach begins on one."""
+        afterwards (Controller._take_upright). A trunk that rocks takes five seconds. floor: it should stand on both feet: no reach begins on one, nor
+        from a trunk that does not come to rest."""
         c = self.controller
         for _ in range(round(seconds * config.LOOP_HZ)):
             if not c.open_n and (c.upright is None or c.upright.reference is not None or not c.imu_seen or not self.at_hub()) or c.open_n and not floor:
@@ -221,6 +222,9 @@ class Drive:
             self.cycle()
         if c.open_n:
             raise Stop("a sole is off the floor", "Hold the robot by its body, look what lies under its feet, and set it down flat on both")
+        if floor:
+            raise Stop("the trunk does not come to rest at the hub", "Hands off the robot, the tether slack, and no fan or draught on it: then run the same command again. If it goes on rocking by itself, "
+                       "its gears have play or a sole does not lie flat: start a session on this repository and give it the record")
 
     def back(self):
         """To the hub, along the path that led here."""
