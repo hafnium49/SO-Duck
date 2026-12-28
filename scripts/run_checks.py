@@ -11,7 +11,7 @@ out and named: what a check then lacks shows as its failure. The end says what p
 pull request, and for a workflow left out which of the changed files it may read. As root, the stand-in test of the sitting is run as the user `nobody`, since root can read every file.
 """
 from pathlib import Path
-import os, re, shlex, shutil, subprocess, sys, tempfile, time
+import hashlib, os, re, shlex, shutil, subprocess, sys, tempfile, time
 
 ROOT = Path(__file__).resolve().parents[1]
 FLOWS = ROOT / ".github" / "workflows"
@@ -19,7 +19,8 @@ LONG = {"hollow", "coverage", "crosswise", "centered-stow", "stock"}     # need 
 INSTALL = re.compile(r"^python -m pip install\b[^\n;&|]*$")
 AS_USER = "test_sitting.sh"
 HERE = "%d.%d" % sys.version_info[:2]
-KEPT = Path.home() / ".cache" / "so-duck-pythons"
+KEPT = Path(os.path.expanduser("~")) / ".cache" / "so-duck-pythons"
+READY = "so-duck-ready"
 READS = """import sys
 for name in filter(None, sys.stdin.read().split(chr(0))):
     try:
@@ -71,55 +72,79 @@ def version(name):
 def answers(python, wanted):
     """Whether this command starts a Python of that version."""
     try:
-        done = subprocess.run([python, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        done = subprocess.run([*([python] if isinstance(python, str) else python), "-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError):
         return False
     return done.returncode == 0 and done.stdout.strip() == wanted
 
 
-def kept(wanted):
-    """Where --pythons puts one: in the user's folder, so that every clone and the trial merges of check_merge.py find it."""
-    return KEPT / wanted / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+def installs(name):
+    return [text for text, _ in read(FLOWS / f"{name}.yml") if INSTALL.match(text)]
 
 
-def python_for(wanted):
+def kept(name):
+    """Where --pythons puts the Python of this workflow: one for each version and list of packages, since `stock` pins another MuJoCo than `hollow`,
+    and a package that a workflow forgot to install is not to come from another one. In the user's folder, so that every clone and the trial merges find it."""
+    lists = [(ROOT / file).read_text(encoding="utf-8") for text in installs(name) for file in re.findall(r"-r\s+(\S+)", text)]
+    return KEPT / f"{version(name)}-{hashlib.sha256(repr((installs(name), lists)).encode()).hexdigest()[:12]}"
+
+
+def inside(folder):
+    return str(folder / ("Scripts/python.exe" if os.name == "nt" else "bin/python"))
+
+
+def python_for(name):
     """(the Python that runs a workflow's commands, whether it is of the workflow's version)."""
-    if wanted is None or wanted == HERE:
-        return sys.executable, True
-    own = str(kept(wanted))
-    return (own, True) if answers(own, wanted) else (sys.executable, False)
+    wanted = version(name)
+    if wanted and (kept(name) / READY).exists() and answers(inside(kept(name)), wanted):
+        return inside(kept(name)), True
+    return sys.executable, wanted in (None, HERE)
+
+
+def found(wanted, but=None):
+    """A bare Python of that version as a command, or None."""
+    for command in ([sys.executable], [f"python{wanted}"], ["py", f"-{wanted}"], *([inside(p)] for p in sorted(KEPT.glob(f"{wanted}-*")) if p != but)):
+        if answers(command, wanted):
+            return command
+    return None
 
 
 def reads_as(wanted):
     """What that Python cannot even read among this repository's programs: [] if all is well, None without one here. It needs nothing installed.
     Two lines that only 3.12 and later read once landed so, since the checks ran here with 3.13 alone (2026-12-28)."""
-    python = next((p for p in (str(kept(wanted)), shutil.which(f"python{wanted}")) if p and answers(p, wanted)), sys.executable if wanted == HERE else None)
+    python = found(wanted)
     if python is None:
         return None
-    listed = subprocess.run(["git", "-c", "core.quotepath=false", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.py"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
-    files = [f for f in listed.stdout.split("\0") if f and (ROOT / f).is_file()] if listed.returncode == 0 else [str(p.relative_to(ROOT)) for p in sorted(ROOT.rglob("*.py"))]
-    done = subprocess.run([python, "-c", READS], cwd=ROOT, input="\0".join(files), capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"})
+    try:
+        listed = subprocess.run(["git", "-c", "core.quotepath=false", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.py"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8").stdout
+    except OSError:
+        listed = ""
+    files = [f for f in listed.split("\0") if f and (ROOT / f).is_file()] or [str(p.relative_to(ROOT)) for p in sorted(ROOT.rglob("*.py"))]
+    if not files:
+        return ["no program found to read"]
+    done = subprocess.run([*python, "-c", READS], cwd=ROOT, input="\0".join(files), capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"})
     return done.stdout.splitlines() if done.returncode == 0 else [f"Python {wanted} ended: {done.stderr.strip()[-300:]}"]
 
 
 def make_pythons(names, say=print):
-    """Make the workflows' Python versions that are not here, each with what these workflows install, from those workflows' own lines."""
-    wanted = {}
-    for name in names:
-        if not elsewhere(name) and version(name):
-            wanted.setdefault(version(name), []).extend(text for text, _ in read(FLOWS / f"{name}.yml") if INSTALL.match(text))
+    """Make the workflows' Python versions that are not here, each with what its workflow installs, from that workflow's own lines."""
     missing = False
-    for number, installs in sorted(wanted.items()):
-        python, base = str(kept(number)), sys.executable if number == HERE else shutil.which(f"python{number}")
-        if not answers(python, number):
-            if base is None:
-                missing = True
-                say(f"no python{number} on this computer")
-                continue
-            subprocess.run([base, "-m", "venv", str(KEPT / number)], check=True)
-        for text in dict.fromkeys(installs):
-            subprocess.run([python, *shlex.split(text)[1:]], cwd=ROOT, check=True)
-        say(f"Python {number} is in {KEPT / number}")
+    for name in names:
+        if elsewhere(name) or not version(name):
+            continue
+        folder, base = kept(name), found(version(name), but=kept(name))
+        if (folder / READY).exists() and answers(inside(folder), version(name)):
+            say(f"{name}: Python {version(name)} is there")
+        elif base is None:
+            missing = True
+            say(f"{name}: no Python {version(name)} on this computer")
+        else:
+            subprocess.run([*base, "-m", "venv", "--clear", str(folder)], check=True)
+            for text in installs(name):
+                subprocess.run([inside(folder), *shlex.split(text)[1:]], cwd=ROOT, check=True)
+            (folder / READY).touch()                    # the last thing: one that was interrupted is made again
+            say(f"{name}: Python {version(name)} is in {folder}")
     return int(missing)
 
 
@@ -185,11 +210,14 @@ def run(names, say=print):
         for name in names:
             broken = False
             away = elsewhere(name)
-            python, right = python_for(version(name))
-            shim = Path(temp) / name / "bin"            # `python` is this one, whatever the PATH says
-            shim.mkdir(mode=0o755, parents=True)
-            (shim / "python").write_text(f'#!/bin/sh\nexec "{python}" "$@"\n', encoding="utf-8", newline="\n")
-            (shim / "python").chmod(0o755)
+            python, right = python_for(name)
+            shims = {}                                  # `python` and `python3` are this one, whatever the PATH says. The ordinary user may not reach root's folder
+            for who, program in (("us", python), ("other", os.path.realpath(python))):
+                shims[who] = Path(temp) / name / who
+                shims[who].mkdir(mode=0o755, parents=True)
+                for called in ("python", "python3"):
+                    (shims[who] / called).write_text(f'#!/bin/sh\nexec "{program}" "$@"\n', encoding="utf-8", newline="\n")
+                    (shims[who] / called).chmod(0o755)
             with_ = "" if right else f" with Python {HERE}, not {version(name)}"
             for text, env in known[name]:
                 short = text.splitlines()[0][:110]
@@ -210,7 +238,7 @@ def run(names, say=print):
                 say(f"== {name}: {short}")
                 t0 = time.monotonic()
                 done = subprocess.run(start, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
-                                      env={**os.environ, **env, "RUNNER_TEMP": temp, "PATH": f"{shim}{os.pathsep}{os.environ['PATH']}"})
+                                      env={**os.environ, **env, "RUNNER_TEMP": temp, "PATH": f"{shims['other' if start[0] == 'setpriv' else 'us']}{os.pathsep}{os.environ['PATH']}"})
                 broken = done.returncode != 0
                 if broken:
                     say(done.stdout[-4000:])
@@ -248,7 +276,7 @@ def main(args):
     if left := sum(verdict.startswith("not run") and "install" not in verdict for _, _, verdict, _ in results):
         print(f"\n{left} command(s) of the workflows asked for did not run.")
     if any("with Python" in verdict for _, _, verdict, _ in results):
-        print("\nSome ran with another Python than the workflow's. `python scripts/run_checks.py --pythons` gets those ready, once on a computer.")
+        print("\nSome ran with another Python than the workflow's, so this is no full pass. `python scripts/run_checks.py --pythons` gets those ready, once on a computer.")
     return 1 if any(verdict.startswith("FAILED") for _, _, verdict, _ in results) else 0
 
 

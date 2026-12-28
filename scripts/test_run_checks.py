@@ -123,14 +123,41 @@ class RunChecksTests(unittest.TestCase):
         self.assertEqual(run_checks.main(["one"]), 1)
         if os.name == "nt":
             return
-        own = run_checks.kept("3.99")                   # a stand-in that says it is 3.99 and marks what it runs
-        own.parent.mkdir(parents=True)
-        own.write_text(f'#!/bin/sh\n[ "$1" = -m ] && exit 7\ncase "$2" in *version_info*) echo 3.99;; *) exec "{run_checks.sys.executable}" "$@";; esac\n', encoding="utf-8")
-        own.chmod(0o755)
-        self.assertEqual(run_checks.python_for("3.99"), (str(own), True))
-        self.flow("! python -m something")
-        self.as_asked("3.99")
-        self.assertEqual([r[2] for r in run_checks.run(["one"], lambda _: None)], ["passed", "not run: an install", "passed", "passed", "passed"])
+        run_checks.KEPT.joinpath("3.99-other", "bin").mkdir(parents=True)               # a stand-in that says it is 3.99 and marks what it runs
+        other = run_checks.KEPT / "3.99-other/bin/python"
+        other.write_text(f'''#!/bin/sh
+case "$1 $2" in
+    "-m something") exit 7;;
+    "-m venv") mkdir -p "$4/bin"; [ -e "{folder.name}/broken" ] || cp "$0" "$4/bin/python"; [ ! -e "{folder.name}/broken" ];;
+    "-m pip") echo "$@" >> "{folder.name}/pip";;
+    *version_info*) echo 3.99;;
+    *) exec "{run_checks.sys.executable}" "$@";;
+esac
+''', encoding="utf-8")
+        other.chmod(0o755)
+        for name in ("python", "python3"):
+            self.flow(f"! {name} -m something")
+            self.as_asked("3.99")
+            self.assertFalse(run_checks.python_for("one")[1])                           # another workflow's packages are not this one's
+            (run_checks.KEPT / "broken").touch()                                        # interrupted, and then made again
+            with self.assertRaises(subprocess.CalledProcessError):
+                run_checks.main(["--pythons", "one"])
+            self.assertFalse(run_checks.python_for("one")[1])
+            (run_checks.KEPT / "broken").unlink()
+            self.assertEqual(run_checks.main(["--pythons", "one"]), 0)
+            self.assertEqual((run_checks.KEPT / "pip").read_text(encoding="utf-8"), "-m pip install numpy\n")
+            self.assertEqual([r[2] for r in run_checks.run(["one"], lambda _: None)], ["passed", "not run: an install", "passed", "passed", "passed"])
+            one = run_checks.FLOWS / "one.yml"
+            one.write_text(one.read_text(encoding="utf-8").replace("install numpy", "install numpy scipy"), encoding="utf-8")
+            self.assertFalse(run_checks.python_for("one")[1])                           # what it installs has changed since
+            for path in (run_checks.KEPT / "pip", *run_checks.KEPT.glob("3.99-*/" + run_checks.READY)):
+                path.unlink()
+
+    def test_two_lists_of_packages_do_not_share_a_python(self):
+        kept = {n: run_checks.kept(n) for n in ("hollow", "coverage", "stock", "robot", "smoke", "study-integrity")}
+        self.assertEqual(kept["hollow"], kept["coverage"])
+        self.assertEqual(kept["smoke"], kept["study-integrity"])
+        self.assertEqual(len(set(kept.values())), 4)
 
     def test_a_program_that_the_workflows_python_cannot_read_fails(self):
         self.assertEqual(run_checks.reads_as(run_checks.HERE), [])
