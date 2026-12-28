@@ -117,8 +117,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 30765,
-      "sha256": "620e8539223741e29b63fad845aa579c9bded6d0732cdeb751952014dd5e7991"
+      "bytes": 32138,
+      "sha256": "c065f9e96919510f5ff17baeef88ca142555787eb4d2ecd1fff1518f7c610e7a"
     },
     {
       "path": "DESIGN.md",
@@ -148,7 +148,7 @@
     {
       "path": "OWNER_TASKS.md",
       "bytes": 30697,
-      "sha256": "7e1ce347ee20167848a98a87c276a1473c7bf3f44183a9ed03d9c4713f2f95a6"
+      "sha256": "a88ae1a58332ef3834bfa04c2683e16ba58fb8c3ac444e3be855e32aa4006408"
     },
     {
       "path": "README.md",
@@ -158,7 +158,7 @@
     {
       "path": "ROADMAP.md",
       "bytes": 14576,
-      "sha256": "e381027c57689964007ae686a9c3e0dfffd32d4827f846d0116322367bc4d774"
+      "sha256": "b543385100fd833bf69e37cdbefbbcbcc32b0d56d35dc215c19cd18f553af2b0"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 66313,
-      "sha256": "78c0c9816251eb2b62c5339fd3c84b340cf1a04b63684b5fd7b5a9a7114be1c5"
+      "bytes": 66663,
+      "sha256": "ec348306ce7644eb342e300993f58aa5b6e0f68dc49061f2c2904a451666b250"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -792,8 +792,8 @@
     },
     {
       "path": "docs/PULL_REQUESTS.md",
-      "bytes": 16532,
-      "sha256": "d339db0d6e7d11dbc460725471c9b092d717f0eb140b4cf45daa709bc8592d0e"
+      "bytes": 16746,
+      "sha256": "6d0ab14298503649387f04164bcbedef1d3287de539c7769ac90f476a6dd5fcc"
     },
     {
       "path": "docs/REPRODUCIBILITY.md",
@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 64921,
-      "sha256": "b863620ac6981ca68ca4a3e3d5ec45ffe99109321dd37c1eee74c3115073ae87"
+      "bytes": 65216,
+      "sha256": "69fb8e2c441edb0a825e682a1c8182c6cd3bb8642f300167b9d6eb740c98b86d"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -1237,13 +1237,13 @@
     },
     {
       "path": "hollow/parts/print_project.3mf",
-      "bytes": 1622294,
-      "sha256": "5426c4b2ae4e387f7c30858b17408ed9c44441a992b0bf20873cead9cd5ded66"
+      "bytes": 1622312,
+      "sha256": "07be1dd42d5b0fa969293b59eaba83d3598f61891bd25b1bdd9b4b719db0555e"
     },
     {
       "path": "hollow/parts/print_second.3mf",
-      "bytes": 1518461,
-      "sha256": "4af255cc2e4eb2d3cc180e7a258a2e99d3d17fd5579510fcd1392a26c82e449a"
+      "bytes": 1518478,
+      "sha256": "0ce233120642843ef0e1df6ae4f07a9e1abaff78f4fa96034b7a941cf0575f30"
     },
     {
       "path": "hollow/parts/trunk_bracket_left.step",
@@ -1302,8 +1302,8 @@
     },
     {
       "path": "hollow/print_project.py",
-      "bytes": 21015,
-      "sha256": "0a7dce8a665bb08965502fd359a17b66a80052410b25bec2c76e1c04865134ce"
+      "bytes": 21959,
+      "sha256": "7303746ebc0ba3bb83a479a3625671ab5d16b047619a1af79ec33acc86b6b6ed"
     },
     {
       "path": "hollow/print_replay.py",
@@ -1562,8 +1562,8 @@
     },
     {
       "path": "hollow/tests/test_print_project.py",
-      "bytes": 11581,
-      "sha256": "c99f0848e72799893a06ea503ee9dcd9b26f04b05d7311bdc8ccedc94364c736"
+      "bytes": 12008,
+      "sha256": "c56efc449d032a4af16809c419e349c1872a54d9af2aa98cd3711b6575322e69"
     },
     {
       "path": "hollow/tests/test_print_replay.py",
@@ -2002,8 +2002,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 151526,
-      "sha256": "d7676d1096168773ace4802161a4e163cb9708d00a336c4999316327771748f3"
+      "bytes": 151550,
+      "sha256": "fc168856b356e202792b7d48ea741d4aa016274c96d8c6c7d2bd2001f413bc4f"
     },
     {
       "path": "robot/soduck/support.py",
@@ -2027,8 +2027,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 56434,
-      "sha256": "2edd72cf0315fbdc08c6aaea1c980044544c8c39f7c3b5782e065029ebdc0210"
+      "bytes": 56536,
+      "sha256": "aa371da2075f97fd2042e15decfed6606399b1a19bcacf276166a9380372af17"
     },
     {
       "path": "robot/tests/by_the_clock.py",
@@ -2132,8 +2132,8 @@
     },
     {
       "path": "robot/tests/test_handover.py",
-      "bytes": 13335,
-      "sha256": "609e6231f5f947cb5af94cf553d0ba0b301e0594daea56d9ff29bd20c64d07ec"
+      "bytes": 13416,
+      "sha256": "a1f55ca3fabc6350341378ba13e031d5cdee6322cafcea2371fa63f45c58f604"
     },
     {
       "path": "robot/tests/test_late_answers.py",
@@ -2192,8 +2192,8 @@
     },
     {
       "path": "robot/tests/test_read_record.py",
-      "bytes": 26974,
-      "sha256": "f5df951e943ccd3c6cc88d6b609937f2c5e0aa561afd7ab35c856706e7c32c7c"
+      "bytes": 26969,
+      "sha256": "cf15d5676a8eab1a1a69acb036b281a399bb4a02beaa5f8e98552c6816c59133"
     },
     {
       "path": "robot/tests/test_real_imu.py",
@@ -2227,8 +2227,8 @@
     },
     {
       "path": "robot/tests/test_same_command_again.py",
-      "bytes": 16305,
-      "sha256": "5f0dfe39fdefb56018e0352c6893de5d886431d8f1ee7f09ca36c3edbe0f7d9d"
+      "bytes": 16285,
+      "sha256": "075062b411a5ef5b10b3768f369003ae228d3fdbf36db58b015480d8d0d05cd6"
     },
     {
       "path": "robot/tests/test_servotools.py",
@@ -2818,7 +2818,7 @@
     {
       "path": "spikes/handoff/handoff.json",
       "bytes": 5041,
-      "sha256": "7987da610afbb6d87220f2134d06c37c7e6ced104f60ef333cedc3bafc6d7d8a"
+      "sha256": "3e4ccdd97c8eea7162b35d2b6b9883ae4f9a13d855d4af08628433c8d7f1eb42"
     },
     {
       "path": "spikes/handoff/handoff.txt",
@@ -3197,8 +3197,8 @@
     },
     {
       "path": "spikes/rehearsal/rehearse.py",
-      "bytes": 15365,
-      "sha256": "a5fa17d26c65833c2416e584f9804841356f0a40a4d038bced2c4a7c3b688ff4"
+      "bytes": 15596,
+      "sha256": "1503500df950b5a0ca49febd73011a819df5f06e797165b59b086b62d75045bf"
     },
     {
       "path": "spikes/rehearsal/slips.py",
@@ -3223,7 +3223,7 @@
     {
       "path": "spikes/stand/REPORT.md",
       "bytes": 24403,
-      "sha256": "23f56a49bb0a507e9ec5fa9e8e5590fe78bea6bb8d39be975140503c07b5885a"
+      "sha256": "f817b235b2faffa9ee4159bb5d2fa67d1c88ff6f01da25f211525f0f78d9690a"
     },
     {
       "path": "spikes/stand/guard_jogs.txt",
@@ -3781,5 +3781,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124205568
+  "total_bytes": 124209619
 }
