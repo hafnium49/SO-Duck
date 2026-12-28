@@ -1079,7 +1079,7 @@ class ModeMachine:
             self._steps_on += 1
             if not self.stepping_on:
                 self._say(out, "a leg servo does not answer: the robot steps on slowly, and may fall when it stops. "
-                          "Take hold of its body, then press A", True)
+                          "Take hold of its body, then press B", True)
             self.stepping_on = self._silent_said = True
             out.walk, out.paused = STEP_ON, self._policy_off(status)
             return out

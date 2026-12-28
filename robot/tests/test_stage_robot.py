@@ -1517,7 +1517,7 @@ def test_a_stop_that_was_not_seen_to_stand_still_does_not_pass(tmp_path):
     from soduck.controller import StillWatch
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
-    robot, let_go = rig.robot, []
+    robot, let_go, shaken = rig.robot, [], []
 
     class Late(StillWatch):
         """Never seen to stand after the stick was let go."""
@@ -1526,9 +1526,10 @@ def test_a_stop_that_was_not_seen_to_stand_still_does_not_pass(tmp_path):
             if let_go:
                 out = self.standing = False
             return out
-    rig.robot = lambda drive: (robot(drive), setattr(drive.controller, "still", Late()))
+    rig.robot = lambda drive: (robot(drive), setattr(drive.controller, "still", Late()), setattr(drive.controller, "shake", lambda: shaken.append(len(let_go))))
     rig.on_say["Let the stick go"] = lambda r: let_go.append(r.now)
     assert take(rig, 5) == 1
+    assert 0 in shaken                                   # the gamepad says it first: nobody bent down behind the robot reads the PC
     stopped(rig, 5, "stands still after", "nan", "its legs swing to and fro")          # its sticks at rest and its soles down: no stick rests off its middle
 
 
