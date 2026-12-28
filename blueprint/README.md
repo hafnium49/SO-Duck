@@ -36,7 +36,7 @@ The whole robot in one drawing: the Duck's body and legs, the three new printed 
 
 ## Two things the drawing showed
 
-- **The Pi's pocket is free in upstream's CAD too.** The [search that found it](../spikes/ready-to-build/pi_space.py) had no cells or boards in its model. With upstream's seven electronics parts in place, none comes nearer to the pocket than 20 mm. The robot itself decides at the conversion's step 5.
+- **The Pi's pocket is free in upstream's CAD too.** The [search that found it](../spikes/ready-to-build/pi_space.py) had no cells or boards in its model. With upstream's seven electronics parts in place, none comes nearer to the pocket than 20 mm. The robot itself decides at the conversion's step 3.
 - **The cable study has two servos in an old place.** [`cable_hops.py`](../spikes/cables/cable_hops.py) puts servos 43 and 44 where they sat before the arm was shortened. With the places of `hollow/robot.xml`, the least lengths of hops 42 → 43, 43 → 44 and 44 → 45 are 120, 150 and 70 mm, not 150, 150 and 80 mm. The 150 mm cables of the [purchase list](../WIRING.md#purchase-list) are long enough for either. The blueprint draws the plugs at the model's places, and the study's own files are unchanged.
 
 ## Building it again

@@ -244,7 +244,7 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 
 - **Provisional place.** The pocket that [`pi_space.py`](spikes/ready-to-build/pi_space.py) found in the modelled shell. It is 32 × 67 × 12 mm, centred at x −78 mm, in the trunk frame, behind the hips. A 65 × 30 mm board fits flat.
   - **It is far higher than the 12 mm that the search asked for.** With upstream's cells, boards and IMU where [upstream's CAD](stock/robot.xml) has them, a board of that size lying across the body has 62 mm from the shell's floor up to the IMU, and 3 mm beside it all the way up ([`pi_room.py`](spikes/ready-to-build/pi_room.py), [output](spikes/ready-to-build/pi_room.txt)). So height is no obstacle to the expansion board on its header, as long as that board is no larger than the Pi, which is not known. Cables, the regulator and the speaker are not in that model, and the owner's Duck may differ from it.
-  - Whether it fits on the real robot, and where the servo board and the IMU actually sit, is tried at the conversion's step 5 with the body open. Only if it does not fit does the builder give another place ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
+  - Whether it fits on the real robot, and where the servo board and the IMU actually sit, is tried at the conversion's step 3 with the body open. Only if it does not fit does the builder give another place ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 - **Weight there.** [`pi_place.py`](spikes/electrical/pi_place.py) ([output](spikes/electrical/pi_place.txt)) checks a point mass at the pocket and at slab centres along the body. This sensitivity study covers 91 targets and 81 pickup frames without the extra cables.
   - At the pocket centre (−78, 1, −11) mm, the planned 61 g alone leaves at least 5.15 mm at the targets, against the 5 mm requirement, and 90 g would leave 5.07 mm. With all cables and electronics aboard the targets keep at least 5.24 mm and every stored path at least 10.77 mm ([replay](hollow/PRINT_REPLAY.md#the-chosen-profile)).
   - Further back, at x −105 mm, 60 g loses targets 60 and 75. The [installation check](spikes/mount_access/INSTALLATION.md) assumes the pocket centre.
@@ -256,7 +256,7 @@ The model has no Pi. It went with the head, whose 0.582 kg the arm and mount rep
 
 Everything the build needs that is not on the Duck, on the follower arm or in the print job. **It is one list: five orders, one mat, a trip to a home centre and a print at a convenience store,** because no shop has all of it. Prices, stock and codes were read on the shops' own pages between October and 2026-12-25, some of them from stored copies of those pages. They will have moved, so an item is bought by its specification when its code is gone. *Not confirmed* marks what a shop's page did not say.
 
-**Before anything is ordered,** look at one servo of the follower arm: its label has to say 7.4 V, and C001 if it names a type: C044 and C046, made for an arm that a hand moves, are 7.4 V too and weaker ([types](https://huggingface.co/docs/lerobot/so101)). A 12 V kind is too weak on this robot, and then the list would be another one: send a photograph.
+**Before anything is ordered,** look at one servo of the follower arm: its label has to say 7.4 V, and C001 if it names a type: C044 and C046, made for an arm that a hand moves, are 7.4 V too and weaker ([types](https://huggingface.co/docs/lerobot/so101)). A 12 V kind is too weak on this robot, and then the list would be another one: send a photograph. And look at the follower's servo board: the list's barrel plug is for a round jack of 5.5 × 2.1 mm, the size that the label or the plug of its present supply gives. A board with another one needs that plug instead.
 
 **A shop on Yahoo, and first of all:** the arm's servos are prepared through these plugs, and everything after waits for them
 
@@ -380,6 +380,7 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 | The blade fuse | A **5** on the fuse that is in the holder, and it sits firmly | Another fuse, never a larger one: the arm's wires would glow |
 | The servo cables | Held beside one of the follower's own, all plugs the same way up, both ends of each show the same order of colours as that one, and a plug clicks into one of the follower's servos | They are not used. Order others |
 | The M2 screws | 6, 8, 10 and 12 mm on a ruler, each length back into its own bag. The 10 and the 12 are easily taken for each other. And one of the M3 screws: its head goes into the seat's recess in a printed part, and the 1.5 mm driver into its head | Order the missing length, or an M3 screw with a head of at most 5.4 mm |
+| The barrel plug | It goes into the follower's board, nothing powered, and sits firmly | Order the other size, 5.5 × 2.5 mm mostly |
 | The breaker | Its button opens it, its lever closes it again, and an M6 ring goes over its studs | Order it again |
 
 **Before each plate is printed,** the slicer's own figure for the filament: 271 g for the first and 286 g for the second, a few grams more or less. **About 245 g and 250 g mean that it has dropped the solid zones** (both sliced so to see): walking would crack those parts within minutes, so nothing is printed with it then ([what to do](hollow/BUILD.md#printing)).
@@ -398,6 +399,6 @@ The spares that are worth keeping are in [MAINTENANCE.md](MAINTENANCE.md#spares-
 
 - **Stage 1:** whether the regulator holds the Pi with every core busy.
 - **The records of stages 3 to 5:** I_walk and I_stand, the bus voltage's sag under load, and so whether the protection board and the cells hold it.
-- **The conversion's step 5:** the Pi's place.
+- **The conversion's steps 3 and 5:** the Pi's place.
 
 Each changes a figure above, and nothing else.
