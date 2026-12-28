@@ -1,4 +1,4 @@
-The bring-up rehearsed on the simulated bus, program 1d56436. Nothing here is hardware.
+The bring-up rehearsed on the simulated bus, program bccbb97. Nothing here is hardware.
 
 prepare: PASS: the seven servos are prepared. Next: CONVERSION.md.
 stage 1: PASS: stage 1. Every reading was inside its limit, after an end by hand at "Back to level".
@@ -18,19 +18,19 @@ stage 3: PASS: stage 3. Every reading was inside its limit, after an end by hand
     nearest to its limit: walking posture: the arm off its target 0.30 of 1 deg
 stage 4: PASS: stage 4. Every reading was inside its limit, after an end by hand at "Set it down on the floor".
     440 readings held against a limit; 18 prompts end with Enter, 1 without; 30 minutes on the robot's clock; torque left on: none
-    nearest to its limit: the feet from their stored places 0.95 of 2 mm
-    nearest to its limit: and turned by 0.36 of 1 deg
+    nearest to its limit: the feet from their stored places 0.90 of 2 mm
     nearest to its limit: walking posture: the arm off its target 0.34 of 1 deg
+    nearest to its limit: and turned by 0.29 of 1 deg
 stage 5: PASS: stage 5. Every reading was inside its limit, after an end by hand at "The robot is to walk".
     268 readings held against a limit; 33 prompts end with Enter, 1 without; 3 minutes on the robot's clock; torque left on: none
     nearest to its limit: sideways to its right: the loop's period, 95th percentile 20.00 of 25 ms
     nearest to its limit: sideways to its left: the loop's period, 95th percentile 20.00 of 25 ms
     nearest to its limit: forward: the loop's period, 95th percentile 20.00 of 25 ms
 stage 6: PASS: stage 6. Every reading was inside its limit, after an end by hand at "Pickup 3 of 5".
-    78 readings held against a limit; 33 prompts end with Enter, 0 without; 9 minutes on the robot's clock; torque left on: none
-    nearest to its limit: the feet from their stored places 0.95 of 2 mm
-    nearest to its limit: and turned by 0.36 of 1 deg
-    nearest to its limit: the floor under it slopes by 0.32 of 3.5 deg
+    78 readings held against a limit; 33 prompts end with Enter, 0 without; 7 minutes on the robot's clock; torque left on: none
+    nearest to its limit: the feet from their stored places 0.90 of 2 mm
+    nearest to its limit: and turned by 0.29 of 1 deg
+    nearest to its limit: pickup 4: the trunk leaned by 0.25 of 3 deg
 walk: it walked twice, parked and switched itself off, 2 minutes on the robot's clock.
 the commands after a walk: an inspection, a new mount, and no walk on it before its stages.
 What the person of the rehearsal can do and was never asked for: nothing.

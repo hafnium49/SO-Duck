@@ -3167,8 +3167,8 @@
     },
     {
       "path": "spikes/rehearsal/rehearsal.txt",
-      "bytes": 3225,
-      "sha256": "58aa6f9d92b97d355de6a33abd49594c430d36b67573dfa4fb2830233b35a0a9"
+      "bytes": 3224,
+      "sha256": "ff3e45a98da7ca793b6d15fbf5d91ed4c61148bde8b36c0bf8743bda52e72e09"
     },
     {
       "path": "spikes/rehearsal/rehearse.py",
@@ -3187,8 +3187,8 @@
     },
     {
       "path": "spikes/rehearsal/sound.json",
-      "bytes": 56378,
-      "sha256": "e65f2ee118aa22dc1808c426111fb5be8108394b803e5fd16414b5bfeff3d99d"
+      "bytes": 56380,
+      "sha256": "25695b851008debaf3cdcf9da817f5bb239f07a91ada41425a6d65cef35bf8c9"
     },
     {
       "path": "spikes/rehearsal/windows_pc.sh",
@@ -3751,5 +3751,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124005755
+  "total_bytes": 124005756
 }
