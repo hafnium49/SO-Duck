@@ -302,7 +302,7 @@ def inside(scene, light, draw):
     s.upright(top((lo[0], lo[1], 0)), top((lo[0], hi[1], 0)), 34, mm(hi[1] - lo[1]))
     s.text(300, 48, "What is wired to what", 5, weight=700)
     rows = ("Cells, protection board, power switch", "  to the stop, then the lever connectors", "    to the servo board, a 10 A fuse: legs 10 to 24", "    to the arm, on a lead with a 5 A fuse: 40 to 46", "  to the 5 V regulator, before the stop", "    to the Pi",
-            "Servo board to the arm: its signal, joined at one leg's cable", "Pi to the servo board: USB", "Pi to the IMU: I2C", "Pi to the two foot switches: GPIO", "Pi to the speaker's amplifier: its own five wires")
+            "Servo board to the arm: signal, by one leg's cable", "Pi to the servo board: USB", "Pi to the IMU: I2C", "Pi to the two foot switches: GPIO", "Pi to the speaker's amplifier: its own five wires")
     for k, words in enumerate(rows):
         s.text(300 + 3.2 * (len(words) - len(words.lstrip())) / 2, 55 + 5.2 * k, words.strip(), 3.5)
     s.text(300, 112, "The stop cuts all 17 servos and nothing else.", 3.4, SOFT)
