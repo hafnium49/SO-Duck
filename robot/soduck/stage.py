@@ -48,7 +48,7 @@ RECORD = HOME / "so_duck_record"
 LEG_HELD = ("The stop pressed and the robot on its stand, see whether something holds a leg joint: the stand, a cable, a sole that touches. If nothing does, look for a horn that turns "
             "on its servo, and tighten its screw (MAINTENANCE.md)")
 ALL_SILENT = ("If the stop is pressed, release it when the command asks for it. If it was not, check with the power off the plugs of the battery, or at stage 2 of the 7.5 V supply, "
-              "of the stop, and of the lead to the first servo, and look at the legs' fuse (MAINTENANCE.md, Inside the body)")
+              "of the stop, and of the lead to the first servo, and at the legs' fuse, in the body")
 USB_CABLE = "See that the USB cable from the Pi, or from this PC at stage 2, sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
 BY_HAND, LAST = "ended by hand", "until_the_stop.jsonl.gz"
 HANDED, HANDED_MB = "for_a_session.zip", 12              # what a stop leaves for the session that looks into it; an app takes 30 MB at once
