@@ -187,8 +187,8 @@
     },
     {
       "path": "blueprint/blueprint.html",
-      "bytes": 1397085,
-      "sha256": "30e1cce871fe71aef1cc0783135879becb1c2180124b719549089f2b55bd6fd5"
+      "bytes": 1397137,
+      "sha256": "5683e77a757ba71be3e89691f99c980c0da03e1c2ae943e045654cdbfa420f10"
     },
     {
       "path": "blueprint/bp_scene.py",
@@ -197,8 +197,8 @@
     },
     {
       "path": "blueprint/bp_set.py",
-      "bytes": 23616,
-      "sha256": "37599fea0a737827d899176ece96c766c8374e03d74d5dd8d3fb8c74ba9f9824"
+      "bytes": 23605,
+      "sha256": "6ba58a5669abe72e7c5c0bf646312373ce8e408305ef2bdeed3a4bcc1e9467ba"
     },
     {
       "path": "blueprint/bp_sheets.py",
@@ -237,8 +237,8 @@
     },
     {
       "path": "blueprint/sheets/5-inside.svg",
-      "bytes": 31927,
-      "sha256": "8123d2725e44529f0e49288c35c5744845d1bcc0c86570f566a986633909c53f"
+      "bytes": 32081,
+      "sha256": "3a95f63a9e48291da2fb0250ad42144d3a6a019a2c7bce36ce23afc57c11e3e0"
     },
     {
       "path": "blueprint/sheets/6-printed-parts.svg",
@@ -3761,5 +3761,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124093880
+  "total_bytes": 124094075
 }
