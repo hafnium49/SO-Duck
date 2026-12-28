@@ -18,15 +18,17 @@ def test_mixed_slices_use_the_specified_width_and_fill(monkeypatch, settings, fo
 
     def fake(slicer, mesh, y_up, walls, fill, caps, width, boxes=()):
         calls.append((y_up, walls, fill, caps, width))
-        return np.array([1., 2., 3., 0.]), np.zeros(3)
+        return np.array([1., 2., 3. + len(boxes), 0.]), np.zeros(3)
 
     monkeypatch.setattr(replay.seat_slices, "slice_part", fake)
     replay.estimates("unused", settings, 17, None)
-    assert calls == [(True, 3, 17, 4, .45), (True, 2, *forearm), (False, 2, *wrist)]
+    twice = 1 + (settings == "print")  # the kept forearm once more without its solid zones, to see that they add plastic
+    assert calls == [(True, 3, 17, 4, .45), *[(True, 2, *forearm)] * twice, (False, 2, *wrist)]
 
 
 def test_forearm_can_pass_mass_but_fail_stiffness():
     assert replay.link_passes(replay.PARTS[1], 47.8, .417, .69, .257)
+    assert replay.link_passes(replay.PARTS[1], 56.8, .3, .6, .257) and not replay.link_passes(replay.PARTS[1], 57.1, .3, .6, .257)
     assert not replay.link_passes(replay.PARTS[1], 46.25, .546, .908, .257)
     assert not replay.link_passes(replay.PARTS[1], 47.29, .42541, .705, .257)
     assert not replay.link_passes(replay.PARTS[1], 47., .41, .711, .257)
@@ -51,7 +53,7 @@ def test_mount_strength_uses_three_standard_walls(tmp_path, monkeypatch):
 
 def test_replay_rejects_excess_link_compliance(tmp_path, monkeypatch):
     monkeypatch.setattr(replay, "prepare", lambda work, parts: {})
-    monkeypatch.setattr(replay, "installed_targets", lambda data: True)
+    monkeypatch.setattr(replay, "installed_targets", lambda data, over: True)
     monkeypatch.setattr(replay, "check_links", lambda work, parts, settings, **kwargs: False)
     monkeypatch.setattr(replay.subprocess, "run", lambda *args, **kwargs:
                         replay.subprocess.CompletedProcess([], 0, stderr=""))

@@ -920,7 +920,7 @@ def test_after_a_fall_nothing_goes_on_before_stage_2_has_passed_anew(tmp_path):
     when(rig, "study 20: the legs", lambda q: setattr(q.body, "tilt", 50.0))
     assert take(rig, 4) == 1
     last, _ = rig.verdict(4)
-    assert "the neck mount first" in last and "it goes on from here" not in last, last
+    assert "the neck mount first, then the forearm link" in last and "it goes on from here" not in last, last
     for number in (4, 3, 5, 4):                             # nor a stage before or after it, nor at the second try
         rig, _ = duck(tmp_path, number)
         assert take(rig, number) == 1 and not rig.hands.asked, tail(rig)
@@ -1987,6 +1987,15 @@ def test_a_crack_in_the_mount_after_the_first_walks_ends_the_walking(tmp_path):
     assert stage.run(5, [s for s in stage_robot.STAGES[5] if s.key == "mount"], rig) == 1
     assert "the second mount goes in" in stopped(rig, 5, "Is it whole, with no crack")["do"]
     assert stage_robot.STAGES[5][-1].key == "mount" and stage_robot.STAGES[5][-1].every
+
+
+@pytest.mark.parametrize("at, name, do", [("rock the mount gently", "without a knock", "at the brackets with their screws"),
+                                          ("Now the two other parts", "Are both whole", "Changing the forearm link and the shoulder part")])
+def test_a_knock_or_a_crack_in_the_arms_own_parts_ends_the_walking_too(tmp_path, at, name, do):
+    rig, _ = duck(tmp_path, 5)
+    rig.hands.answers[at] = "n"
+    assert stage.run(5, [s for s in stage_robot.STAGES[5] if s.key == "mount"], rig) == 1
+    assert do in stopped(rig, 5, name)["do"]
 
 
 def test_a_stage_5_that_stopped_after_its_walks_begins_with_the_look_at_the_mount(tmp_path):

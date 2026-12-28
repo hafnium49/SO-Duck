@@ -51,14 +51,14 @@ TRUNK_MPA = 1200.0  # stiffness of the trunk's printed plastic, assumed at 40 % 
 SCALE_MM = 20.0  # moments are divided by this, to weigh like forces
 DIRECTIONS = 16
 PLACES = ("back", "floor", "side", "rib", "hook", "heel")
-DRAWN_MM = (0.26, 0.11, 0.20, parts.HOOK_RIB_GAP_MM, parts.SADDLE_GAP_MM, 0.18)  # to trunk_top's mesh; tests measure them
+DRAWN_MM = (0.26, 0.41, 0.20, parts.HOOK_RIB_GAP_MM, parts.SADDLE_GAP_MM, 0.18)  # to trunk_top's mesh; tests measure them
 GAPS_MM = {"no gaps": (0.0,) * 6, "as drawn": DRAWN_MM, "wide": tuple(g + 0.15 for g in DRAWN_MM)}
 # Where the socket's side walls stand close to the plug: (side, |y| of the plug, x from, to, z from, to). Between
 # the strips both walls are recessed, and there the plug's two pads stand (parts.PLUG_PADS_MM).
 SIDE_STRIPS_MM = (
     *((side, parts.PLUG_HALF_MM, *strip) for side, strip in (
-        (1, (-11.2, -6.0, 55.0, 72.5)), (1, (9.0, 15.5, 55.0, 72.5)),
-        (-1, (-11.2, 15.5, 55.0, 59.5)), (-1, (-11.2, -9.0, 59.5, 72.5)), (-1, (12.0, 15.5, 59.5, 72.5)))),
+        (1, (-11.2, -6.0, parts.PLUG_Z_MM[0], 72.5)), (1, (9.0, 15.5, parts.PLUG_Z_MM[0], 72.5)),
+        (-1, (-11.2, 15.5, parts.PLUG_Z_MM[0], 59.5)), (-1, (-11.2, -9.0, 59.5, 72.5)), (-1, (12.0, 15.5, 59.5, 72.5)))),
     *((side, y, a, b, z, SOCKET_TOP_MM) for side, a, b, y, z in parts.PLUG_PADS_MM),
 )
 JUDGED_BELOW_MM = 118.0

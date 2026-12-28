@@ -4,7 +4,7 @@ BUILD_PLAN section 4 asks two things here:
 - hand the weights, the cables, the Pi and the kept parts to the owner's walking repository, so that its policy is checked against the robot as it will be built;
 - choose carry postures *(decision 3)* and check them against the legs over a walking motion.
 
-This spike does the part that belongs to this repository. Simulation only. Equipment replay updated on 2026-12-17, and again on 2026-12-23, on 2026-12-25 and on 2026-12-26, each time with the new printed parts, the last time with the 91.2 g mount.
+This spike does the part that belongs to this repository. Simulation only. Equipment replay updated on 2026-12-17, and again on 2026-12-23, on 2026-12-25, on 2026-12-26 and on 2026-12-27, each time with the new printed parts, the last time with the stronger forearm link and the trunk's two brackets.
 
 ## What is handed over
 
@@ -27,19 +27,19 @@ The first export failed the 5 mm requirement with all 61 g of electronics in the
 
 | Minimum unloaded support in mm | Stored rows and jaw ranges | Playback rounded to servo steps |
 | --- | ---: | ---: |
-| Bare model | 11.899 | 11.605 |
-| Six inter-servo leads | 11.965 | 11.671 |
-| Six leads and supply lead | 11.986 | 11.692 |
-| 117.1 g, all electronics at rear; connectors 40 mm behind the neck socket | 10.635 | 10.348 |
-| 117.1 g, all electronics at rear; connectors 40 mm ahead of the neck socket | 12.193 | 11.907 |
-| 117.1 g, only regulator forward; connectors 40 mm behind the neck socket | 11.062 | 10.775 |
-| 117.1 g, only regulator forward; connectors 40 mm ahead of the neck socket | 12.621 | 12.334 |
-| 117.1 g, only lights forward; connectors 40 mm behind the neck socket | 10.854 | 10.567 |
-| 117.1 g, only lights forward; connectors 40 mm ahead of the neck socket | 12.413 | 12.126 |
-| 117.1 g, both forward; connectors 40 mm behind the neck socket | 11.282 | 10.995 |
-| 117.1 g, both forward; connectors 40 mm ahead of the neck socket | 12.840 | 12.554 |
+| Bare model | 12.127 | 11.986 |
+| Six inter-servo leads | 11.672 | 11.538 |
+| Six leads and supply lead | 11.638 | 11.504 |
+| 117.1 g, all electronics at rear; connectors 40 mm behind the neck socket | 11.017 | 10.727 |
+| 117.1 g, all electronics at rear; connectors 40 mm ahead of the neck socket | 12.553 | 12.264 |
+| 117.1 g, only regulator forward; connectors 40 mm behind the neck socket | 11.438 | 11.149 |
+| 117.1 g, only regulator forward; connectors 40 mm ahead of the neck socket | 12.975 | 12.686 |
+| 117.1 g, only lights forward; connectors 40 mm behind the neck socket | 11.233 | 10.944 |
+| 117.1 g, only lights forward; connectors 40 mm ahead of the neck socket | 12.770 | 12.481 |
+| 117.1 g, both forward; connectors 40 mm behind the neck socket | 11.654 | 11.365 |
+| 117.1 g, both forward; connectors 40 mm ahead of the neck socket | 13.191 | 12.902 |
 
-Target 92 at the study's stance sets every one of them, and the least is 10.348 mm. Until target 75 was [left out](../stored_motions/REPORT.md) on 2026-12-26 it set them, with 7.6 mm. At fixed masses and posture the distance to each edge varies linearly with each position, and the cases are the ends of the ranges tried for the regulator, the lights and the connectors.
+Target 92 at the study's stance sets most of them and target 27 the others, and the least is 10.727 mm. Until target 75 was [left out](../stored_motions/REPORT.md) on 2026-12-26 it set them, with 7.6 mm. At fixed masses and posture the distance to each edge varies linearly with each position, and the cases are the ends of the ranges tried for the regulator, the lights and the connectors.
 
 The support check does not depend on moving the regulator or lights forward. The walking model still uses the provisional positions in the equipment table.
 
@@ -54,7 +54,7 @@ From the repository root run `python robot/tools/export_motions.py`, then `pytho
 
 These are unloaded static calculations at sampled positions. They exclude lifted transfers, the walking policy, payload, dynamic balance, actual foot contact, tracking error and motion between samples. The historical search and the guard for free control retain their original mass assumptions.
 
-The separate study CSV check covers 91 passing targets and 81 pickup frames. None is lost. Support margin changes by at most −1.19 mm and shoulder torque by at most +14 mN·m. See [the replay output](handoff.txt).
+The separate study CSV check covers 91 passing targets and 81 pickup frames. Targets 65 and 83 go about 1 % over the shoulder's limit ([why](../../hollow/README.md#shoulder-load-and-coverage)); no other is lost. Support margin changes by at most −1.18 mm and shoulder torque by at most +14 mN·m. See [the replay output](handoff.txt).
 
 ## Carry postures *(decision 3)*
 
@@ -68,9 +68,9 @@ First the legs are swept wider than any walk: each leg over its model ranges, fi
 
 | Candidate | Legs | Body | At the reference stance |
 | --- | --- | --- | --- |
-| `fold_waypoint` | 55.2 mm | 15.0 mm | margin 17.0 mm; shoulder 23 % of its limit; centre of mass 253 mm up |
-| `overhead` | 63.4 mm | 15.0 mm | margin 42.7 mm; shoulder 48 %; 264 mm up |
-| `park` | −10.2 mm | −31.1 mm | margin 6.8 mm; shoulder 59 %; 223 mm up |
+| `fold_waypoint` | 55.2 mm | 15.0 mm | margin 17.2 mm; shoulder 23 % of its limit; centre of mass 254 mm up |
+| `overhead` | 63.4 mm | 15.0 mm | margin 42.8 mm; shoulder 49 %; 265 mm up |
+| `park` | −10.2 mm | −31.1 mm | margin 7.0 mm; shoulder 60 %; 224 mm up |
 
 Then the legs of a walk: 4,320 leg postures of 80 simulated walks and stops of the first walk's policy with the arm parked, the jaw closed at park and swept elsewhere. The trace is raw output of the owner's private policy, so it is not in this repository. With that policy file, [`trials.py --legs`](../walking/trials.py) writes it again, and `as_built.py --walk` reads it.
 
@@ -78,12 +78,12 @@ Then the legs of a walk: 4,320 leg postures of 80 simulated walks and stops of t
 | --- | --- |
 | `fold_waypoint` | 77.0 mm |
 | `overhead` | 77.0 mm |
-| `park` | 75.5 mm |
+| `park` | 75.0 mm |
 
 - **`fold_waypoint` is the carry posture.** The first walk's policy did not fall in it. It clears the legs by 55 mm over the whole sweep, loads the shoulder least, and keeps its centre of mass lowest of the two that clear.
 - **`overhead`** also clears the legs, but loads the shoulder twice as much, and its centre of mass is the highest, which leaves the walking policy less room.
 - **`park`** rests on the pad, so contact with the pad is intended.
-  - Its bound against the legs is negative somewhere in the wide sweep, at the ends of the leg ranges, which no walk comes near. Over the walks it clears them by 75.5 mm. `as_built.py --walk` is run again with stage 5's telemetry.
+  - Its bound against the legs is negative somewhere in the wide sweep, at the ends of the leg ranges, which no walk comes near. Over the walks it clears them by 75.0 mm. `as_built.py --walk` is run again with stage 5's telemetry.
   - With the jaw open it touches the mount, which the next section measures, so in Walk the arm is not parked.
 - Which of these the policy passed, and at what speed of change, is in the [walking report](../walking/REPORT.md).
 

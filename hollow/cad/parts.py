@@ -1,4 +1,4 @@
-"""The three custom parts of the hollow arm, built from SO-101 solids. Millimetres.
+"""The three custom parts of the hollow arm, built from SO-101 solids, and the trunk's two brackets. Millimetres.
 
 Each part is given in the frame of the model body that carries it. Where a part holds a
 servo it reuses the SO-101 feature that holds the same servo in the stock arm, placed
@@ -42,25 +42,37 @@ ROOT_HALF_MM = 10.5
 # elbow. Here the elbow turns 95 degrees either way, and over that swing the upper arm fills the
 # whole square between the arms out to 45 mm from the axis, on both sides. So the arms get their
 # depth, 16 mm as in the stock arm, outward, and the web stands right behind the swing.
-FORK_SQUARE_MM = (46.0, 4.0)  # the web's front face, x, and the radius of its two inside corners
-FORK_LOW_MM = ((-6.0, -11.7), (34.0, -26.6), (58.0, -13.8))  # (x, z) of the outer face, from the donor's round end to the seat
-FORK_HIGH_MM = ((-2.0, 44.0), (32.0, 64.8), (52.0, 48.0))
+FORK_SQUARE_MM = (46.0, 7.0)  # the web's front face, x, and the radius of its two inside corners
+FORK_LOW_MM = ((-6.0, -11.7), (34.0, -26.6), (58.0, -15.2))  # (x, z) of the outer face, from the donor's round end to the seat
+FORK_HIGH_MM = ((-2.0, 44.0), (32.0, 64.8), (52.0, 50.0))
 FORK_BEND_MM = 16.0  # radius of the outer faces' bends
 FORK_START_MM = (10.8, 5.5)  # inside this x the donor's own round end takes over, and near the idler's screws from the second on
 # Seen along the elbow axis: round the joint, then across to the near side of the seat.
-FORK_PLAN_MM = [(-12, -12), (-12, 12), (20, 12), (48, 4.5), (96, -43), (96, -51), (52, -51), (46, -40), (34, -26), (8, -12)]
+FORK_PLAN_MM = [(-12, -12), (-12, 12), (20, 12), (48, 4.5), (96, -43), (96, -51), (52, -51), (45, -46), (31, -29.5), (8, -12)]
 FORK_PLAN_RADII_MM = [11.9, 11.9, 30, 14, 5, 4, 4, 8, 14, 20]
 # Seen along the forearm: the two arms close in on the seat's two faces, y falling toward the seat.
-FORK_SEAT_MM = ((-26.5, 9.0), (-42.0, 6.0), (-52.0, 0.0))  # (y, radius) of the bends
-FORK_SEAT_Z_MM = (-7.0, 40.0)  # where the arms' outer faces end, at the last of these y
+# Each arm runs out on the seat's side in one slope. Where it ended there in a sharp corner, a fall split it first (LINK_STRENGTH.md).
+FORK_FOOT_MM = ((-31.0, -22.0, 54.8), (-66.0, -1.9, 34.75))  # (y, z on the horn's side, z on the idler's) where the slope starts and ends
+FORK_FOOT_BEND_MM = 14.0
+FORK_FOOT_FROM_MM = -43.5  # the y from which it is a piece of its own, over the seat
+FORK_FOOT_X_MM = (47.5, 60.5, 95.0)  # from here at its root, from here at its end, and to here
+FORK_ROOT_MM = ((-42.4, -8.9, 41.6), 4.0, (46.5, 95.0))  # where the arms' inner faces meet the seat, (y, z, z): the radius there, and from which x to which
 SEAT_FROM_MM = 60.2  # x where the seat's two side walls begin
 # The seat's plates end at z = -2.0 and 33.6. The one at 33.6 lies 1.3 mm lower than the rim of the
 # wall in front of it, so an arm that stops at the rim holds the seat by 4 mm of its 35 mm only.
 SEAT_LAP_Z_MM = (-1.0, 33.35)
 # The upper arm's corners reach further out below the web: there the arms' inner faces lean outward.
-SWING_LOW_MM = ((-18.0, -8.8), (-36.0, -13.6), (-50.0, -15.6))  # (y, z)
-SWING_HIGH_MM = ((-18.0, 45.0), (-36.0, 49.8), (-50.0, 51.8))
-SWING_END_MM = -30.5  # beyond this y nothing of the arms is left in front of the web's face
+SWING_LOW_MM = ((-18.0, -8.8), (-36.0, -12.7), (-50.0, -15.6))  # (y, z)
+SWING_HIGH_MM = ((-18.0, 45.0), (-36.0, 48.9), (-50.0, 51.8))
+SWING_CORNER_MM = 10.0  # radius of the corner between that y and the web's face, and
+SWING_EDGE_MM = 5.0  # between the arms and that face: sharp ones split first in a fall
+SWING_END_MM = -34.0  # beyond this y nothing of the arms is left in front of the web's face
+FORK_HUB_MM = (12.0, 4.0, 10.4)  # the round ends' radius, the radius of the corner between them and the arms' inner faces, and its half-width
+FORK_NECK_MM = (2.0, 9.5)  # from this x on and beyond this y the horn-side arm keeps its full height beside the round end
+# With the wrist folded back the gripper passes over the forward corner of the web, on both sides. There the outer faces lie
+# lower, so that every stored motion keeps its 5 mm: (z there, x and y from which the full depth is reached), and the slopes' run.
+FORK_DIPS_MM = ((48.3, 67.0, -33.0), (-14.25, 70.0, -34.0))
+FORK_DIP_RUN_MM = 5.0
 FORK_RIM_LOW_MM = (-20.0, -5.5)  # the donor's round ends have rounded rims, which the fork fills between these heights
 FORK_RIM_HIGH_MM = (38.5, 60.0)
 # The hole behind the web, over the roll servo and its two plugs.
@@ -277,7 +289,7 @@ def _fork_line(points, x):
 
 
 def _fork_body():
-    """The two arms and the web as one solid with rounded edges, before the seat's and the screws' passages are cut."""
+    """The two arms and the web as one solid with rounded edges, before the seat's and the screws' passages are cut, and the plastic that rounds the arms' corners with the web."""
     (inner_low, inner_high), (square, corner) = (PLATE_LOW_MM[1], PLATE_HIGH_MM[0]), FORK_SQUARE_MM
     behind, far, start = -14.0, 112.0, FORK_START_MM[0]  # behind the round end, beyond the seat
     low, high = _fork_line(FORK_LOW_MM, behind), _fork_line(FORK_HIGH_MM, behind)
@@ -291,10 +303,9 @@ def _fork_body():
     points, radii = zip(*side)
     body = _rounded("XZ", points, radii, 90, origin=(0, 14, 0))
     body = body.intersect(_rounded("XY", FORK_PLAN_MM, FORK_PLAN_RADII_MM, 120, origin=(0, 0, -40)))
-    (y0, r0), (y1, r1), (y2, _) = FORK_SEAT_MM
-    z0, z1 = FORK_LOW_MM[2][1] + 0.5, FORK_HIGH_MM[2][1] - 0.5  # not flush with the faces above, where a fillet would taper to nothing
-    seen = [(14, -60), (14, 90), (-10, 90), (y0, z1), (y1, z1), (y2, FORK_SEAT_Z_MM[1]), (y2, FORK_SEAT_Z_MM[0]), (y1, z0), (y0, z0), (-10, -60)]
-    body = body.intersect(_rounded("YZ", seen, [0, 0, 0, r0, r1, 0, 0, r1, r0, 0], 130, origin=(-20, 0, 0))).clean()
+    (y0, low, high), (y1, _, _) = FORK_FOOT_MM
+    seen = [(14, -60), (14, 90), (-10, 90), (y0, high), (y1, FORK_FOOT_MM[1][2]), (y1, FORK_FOOT_MM[1][1]), (y0, low), (-10, -60)]
+    body = body.intersect(_rounded("YZ", seen, [0, 0, 0, FORK_FOOT_BEND_MM, 0, 0, FORK_FOOT_BEND_MM, 0], 130, origin=(-20, 0, 0))).clean()
 
     def on_square(p):
         if not (p.x < square + 0.01 and inner_low - 0.02 < p.z < inner_high + 0.02):
@@ -325,7 +336,14 @@ def _fork_body():
     ):
         body = _round_edges(name, body, radius, where)
     swing = [(14, SWING_LOW_MM[0][1]), *SWING_LOW_MM, *reversed(SWING_HIGH_MM), (14, SWING_HIGH_MM[0][1])]
-    return body.cut(_rounded("YZ", swing, [0, 8, 20, 0, 0, 20, 8, 0], square - start - 1, origin=(start + 1, 0, 0)))
+    swept = _rounded("YZ", swing, [0, 8, 20, 0, 0, 20, 8, 0], square - start - 1, origin=(start + 1, 0, 0))
+    rounded = _round_edges("swing", swept, SWING_EDGE_MM, lambda e: all(abs(p.x - square) < 0.01 and not 0 < p.z < 40 for p in e))
+    # beside the web's own rounded edges, which come later, the two would meet in a point
+    corners = [
+        body.intersect(swept.cut(rounded)).intersect(_box(0, square + 1, -100, -19, *ends)).fuse(_box(square - 0.4, square + FORK_EDGE_MM + 0.5, SWING_END_MM - SWING_CORNER_MM, -19, *full))
+        for ends, full in (((-100, inner_low), (inner_low - 3, inner_low)), ((inner_high - 3.5, 100), (inner_high - 3.5, inner_high)))
+    ]
+    return body.cut(swept), corners
 
 
 def _fork_ends(fork):
@@ -335,8 +353,32 @@ def _fork_ends(fork):
     for x, z0, z1, rim in (
         (start, FORK_LOW_MM[0][1] + 1, 20, FORK_RIM_LOW_MM), (near, 20, FORK_HIGH_MM[0][1] - 1, FORK_RIM_HIGH_MM), (start, 20, inner_high, FORK_RIM_HIGH_MM)
     ):
-        fork = fork.cut(_box(-20, x, -30, 30, z0, z1).cut(disc.intersect(_box(-20, 20, -20, 20, *rim))))
+        away = _box(-20, x, -30, 30, z0, z1).cut(disc.intersect(_box(-20, 20, -20, 20, *rim)))
+        if z0 < 0:
+            for side in (-1, 1):
+                away = away.cut(_box(FORK_NECK_MM[0], x + 1, *sorted((side * FORK_NECK_MM[1], side * 40)), z0 - 1, PLATE_LOW_MM[1]))
+        fork = fork.cut(away)
     return fork
+
+
+def _fork_hubs():
+    """Rounded corners between the two round ends and the arms' inner faces."""
+    hub, radius, half = FORK_HUB_MM
+    for z, side in ((PLATE_LOW_MM[1], 1), (PLATE_HIGH_MM[0], -1)):
+        ring = cq.Solid.makeCylinder(hub + radius, radius + 0.5, cq.Vector(0, 0, z - 0.5 * side), cq.Vector(0, 0, side))
+        ring = ring.cut(cq.Solid.makeCylinder(hub - 0.5, 20, cq.Vector(0, 0, z - 10)))
+        ring = ring.cut(cq.Solid.makeTorus(hub + radius, radius, cq.Vector(0, 0, z + side * radius), cq.Vector(0, 0, 1)))
+        yield ring.intersect(_box(0, 30, -half, half, z - 10, z + 10))
+
+
+def _fork_dips():
+    """What the gripper's way takes off the web's forward corner, above and below."""
+    for z, x, y in FORK_DIPS_MM:
+        out = 1 if z > 20 else -1
+        full = out * 1.75 + z
+        far = z + 20 * out
+        along = _rounded("XZ", [(x - FORK_DIP_RUN_MM, full), (x, z), (130, z), (130, far), (x - FORK_DIP_RUN_MM, far)], [0] * 5, 100, origin=(0, 30, 0))
+        yield along.intersect(_rounded("YZ", [(y - FORK_DIP_RUN_MM, full), (y, z), (30, z), (30, far), (y - FORK_DIP_RUN_MM, far)], [0] * 5, 200))
 
 
 def _fork_hole():
@@ -345,6 +387,19 @@ def _fork_hole():
     yield _rounded("YZ", [(y, z0), (y, z1), (-42.4, z1), (-42.4, z0)], [below, below, 0, 0], 100, origin=(30, 0, 0))
     z0, z1 = z0 - 0.2, z1 + 0.2  # its floor not flush with the other's: two bends that end in one point leave a crack in the mesh
     yield _rounded("XZ", [(x, z0), (130, z0), (130, z1), (x, z1)], [beside, 0, 0, beside], 70, origin=(0, 27.6, 0))
+
+
+def _fork_feet():
+    """The slopes in which the two arms run out on the seat's sides, and the rounded corners inside the arms where they reach it."""
+    ((y, low, high), (y1, low1, high1)), (x0, x_end, x1), y0 = FORK_FOOT_MM, FORK_FOOT_X_MM, FORK_FOOT_FROM_MM
+    plan = _rounded("XY", [(x0, y0), (x1, y0), (x1, y1), (x_end, y1)], [0] * 4, 200, origin=(0, 0, -100))
+    for start, end, inside in ((low, low1, 1.0), (high, high1, -1.5)):
+        start += (end - start) * (y0 - y) / (y1 - y)
+        yield _rounded("YZ", [(y0, start), (y1, end), (y1, end + inside), (y0, end + inside)], [0] * 4, x1 - x0, origin=(x0, 0, 0)).intersect(plan)
+    (y, *faces), radius, (x0, x1) = FORK_ROOT_MM
+    for z, side in zip(faces, (1, -1)):
+        block = _box(x0, x1, y - 0.5, y + radius, min(z - 0.5 * side, z + radius * side), max(z - 0.5 * side, z + radius * side))
+        yield block.cut(cq.Solid.makeCylinder(radius, 200, cq.Vector(0, y + radius, z + radius * side), cq.Vector(1, 0, 0)))
 
 
 def _cable_clip():
@@ -361,7 +416,7 @@ def forearm_link():
     """Elbow-to-forearm-roll link: the SO-101 round ends on the elbow horns, the under arm's fork and web, the SO-101 seat for the roll servo."""
     frame = roll_servo_frame()
     pocket = _servo_seat(frame)
-    fork = _fork_body()
+    fork, corners = _fork_body()
     for space in _fork_hole():
         fork = fork.cut(space)
     x, y, radius = FORK_HOLE_X_MM, FORK_HOLE_Y_MM, FORK_HOLE_RADII_MM[1]
@@ -369,9 +424,14 @@ def forearm_link():
         "web", fork, HOLE_EDGE_MM,
         lambda e: all(abs(p.y - y) < 0.02 or (y - radius - 0.1 < p.y < y and abs(p.x - x) < 8) for p in e),
     )
-    fork = _fork_ends(fork)
+    fork = _join("fork", _fork_ends(fork), *corners)
     # Where the leaning inner faces meet the outer ones, no feather edge is left.
-    fork = fork.cut(_box(-20, FORK_SQUARE_MM[0], -100, SWING_END_MM, -100, 200))
+    face = FORK_SQUARE_MM[0]
+    fork = fork.cut(_rounded("XY", [(-20, -100), (face, -100), (face, SWING_END_MM), (-20, SWING_END_MM)], [0, 0, SWING_CORNER_MM, 0], 300, origin=(0, 0, -100)))
+    for piece in (*_fork_feet(), *_fork_hubs()):
+        fork = fork.fuse(piece).clean()
+    for dip in _fork_dips():
+        fork = fork.cut(dip)
     for x, y in HORN_HOLES_MM:
         fork = fork.cut(cq.Solid.makeCylinder(HORN_BORE_RADIUS_MM, 65, cq.Vector(x, y, -60))).cut(cq.Solid.makeCylinder(HORN_BORE_RADIUS_MM, 85, cq.Vector(x, y, 35)))
     fork = fork.cut(cq.Solid.makeCylinder(CENTRE_BORE_RADIUS_MM, 65, cq.Vector(0, 0, -60)))
@@ -462,12 +522,12 @@ def wrist_link():
 # walls 16.1 mm either side of the middle, up to z = 72.5, a back wall at x = -11.4.
 PLUG_X_MM = (-11.2, 15.5)
 PLUG_HALF_MM = 15.9
-PLUG_Z_MM = (55.0, 73.0)
+PLUG_Z_MM = (55.3, 73.0)  # its underside stays 0.4 mm off the socket's floor, so that the saddle lies on the block first: pushed there, the floor cracks (TRUNK_BRACKETS.md)
 PLUG_TOP_MM = 74.0  # the plug runs on into the upright
 # Both side walls of the socket are recessed in the middle, 1.1 and 1.9 mm deep and open at the top. A pad on each side of the
 # plug fills its recess with the plug's own 0.2 mm to spare: (side, x from, to, outer |y|, z from). A sideways fall
 # presses the plug on these walls, and without the pads only on a few narrow strips of them (saddle_loads.py).
-PLUG_PADS_MM = ((1, -5.7, 7.65, 17.0, 55.0), (-1, -7.95, 9.95, 17.8, 60.5))
+PLUG_PADS_MM = ((1, -5.7, 7.65, 17.0, 55.3), (-1, -7.95, 9.95, 17.8, 60.5))
 PLUG_PAD_TOP_MM = 82.0  # inside the flare of the upright
 PLUG_TAB_MM = 4.9  # depth over which a neck screw holds, in the hand calculation of strength.py
 PILOT_TO_MM = 8.6  # half-width at which the pilot holes end: an M2 x 10 screw's tip reaches 9.6 mm from the middle
@@ -607,6 +667,32 @@ HOOK_CORNER_MM = 2.0  # radius of the round groove in the corner between saddle 
 HOOK_CORNER_AT_MM = (1.7, -1.0)  # its middle, from that corner: x, z
 HOOK_FACE_TOP_MM = 83.9  # the groove takes the hook's face above this; the ribs end here
 HEEL_REAR_MM = -55.8  # and the saddle's underside behind this
+
+# The trunk's two brackets, one a side of the saddle, mirror images of each other. The Duck's neck socket is thin-walled plastic that
+# held a head. An arm that rocks with every step would crack it within minutes (TRUNK_BRACKETS.md). So the saddle's flat sides are
+# screwed to a bracket each, and the bracket stands on the trunk's top plate, held by the four screws that hold the hip yaw servo
+# under it: the arm's load goes round the socket into the servos' cases, which carry the robot's weight already.
+BRACKET_SCREWS_MM = tuple((x, 94.5) for x in (-46.5, -37.5))  # x and z of the two that go into each side of the saddle, along y
+BRACKET_PILOT_TO_MM = 10.4  # half-width at which their pilot holes end; an M2 x 10 reaches 10.6
+HIP_SERVO_HOLES_MM = ((-51.75, -27.3), (24.8, 45.2))  # x, and y either side: upstream's holes in the plate over the hip yaw servos
+BRACKET_GAP_MM = 0.1  # to the saddle's side; the screws draw it shut, for the bracket's own holes leave it room to slide
+HIP_SERVO_PLUGS_MM = ((-35.5, -30.5), (26.0, 44.0), 93.6)  # where a hip yaw servo's two plugs stand up through the slot in the plate: x, y either side, and their top
+BRACKET_SERVO_SCREWS_MM = tuple((x, y) for x in HIP_SERVO_HOLES_MM[0] for y in HIP_SERVO_HOLES_MM[1])
+BRACKET_X_MM = (-57.5, -37.0, -35.6, -22.2)  # its rear end, the front of the block behind the plugs, the front of the upright, the front of the beam
+BRACKET_FLARE_AWAY_MM = 2.4  # ahead of the upright the mount's flank spreads
+BRACKET_BEAM_TO_MM = 24.9  # y of the beam's outer side, past the plugs
+BRACKET_BEAM_TOP_MM = 96.0  # at its front
+BRACKET_PAD_MM = (-29.5, 28.4)  # x and y to which the front screw's seat reaches
+BRACKET_ARM_MM = (-29.5, 2.4)  # (rear x, height): a low arm ahead of the plugs, from the front inner screw to the fourth hole; the cables come out of the plugs above it
+BRACKET_TOP_MM = 100.0
+BRACKET_BASE_MM = 2.4  # under the outer screws' heads
+BRACKET_SEAT_MM = 4.2  # under the inner screws' heads, beside the upright, where the arm pulls
+BRACKET_UPRIGHT_MM = 7.0
+BRACKET_SLOPE_TO_MM = 39.0  # y where the solid slope from the upright's top meets the base
+BRACKET_OUTER_MM = 1.9  # from the outer screws' axis to its outer edge: the body's roof slopes in there
+BRACKET_HOLE_RADIUS_MM = 1.15  # an M2 screw with room to slide
+BRACKET_HEAD_RADIUS_MM = 2.4  # a head and the driver
+BRACKET_INNER_SEAT_MM = (2.1, 1.0)  # radius of an inner screw's seat, and the radius its bore widens over from there: a sharp corner cracks (TRUNK_BRACKETS.md). It lets the driver lean outward by 10 degrees too, past the mount's holder overhead
 
 
 def _base_holder():
@@ -871,5 +957,45 @@ def neck_mount():
             for sign in (1, -1):
                 start = cq.Vector(x, sign * PILOT_TO_MM, z)
                 mount = mount.cut(cq.Solid.makeCylinder(NECK_PILOT_RADIUS_MM, PLUG_HALF_MM + 0.5 - PILOT_TO_MM, start, cq.Vector(0, sign, 0)))
+    for x, z in BRACKET_SCREWS_MM:
+        for sign in (1, -1):
+            mount = mount.cut(cq.Solid.makeCylinder(NECK_PILOT_RADIUS_MM, SADDLE_HALF_MM + 1.0 - BRACKET_PILOT_TO_MM, cq.Vector(x, sign * BRACKET_PILOT_TO_MM, z), cq.Vector(0, sign, 0)))
     mount = mount.intersect(_box(-200, 200, -SHELL_PASS_HALF_MM, SHELL_PASS_HALF_MM, -100, 400))
     return _join("neck mount", mount)
+
+
+# --- the trunk's two brackets -----------------------------------------------------------------------------------------
+
+
+def trunk_bracket(side):
+    """The bracket on the robot's left (side 1) or right (-1), in the trunk's frame."""
+    (rear, block, step, front), floor, top, inner = BRACKET_X_MM, BLOCK_TOP_MM, BRACKET_TOP_MM, SADDLE_HALF_MM + BRACKET_GAP_MM
+    (servo_rear, servo_front), servo_y = HIP_SERVO_HOLES_MM
+    outer, foot, beam = servo_y[1] + BRACKET_OUTER_MM, floor + BRACKET_BASE_MM, inner + BRACKET_FLARE_AWAY_MM
+    pad_x, pad_y = BRACKET_PAD_MM
+
+    # behind the slot for the servo's plugs: the base, the upright against the saddle and a solid slope between them
+    plan = [(rear, inner), (block, inner), (block, outer), (-52.0, outer), (rear + 3.0, outer - 2.5), (rear + 3.0, 30.0), (rear, 27.6)]
+    base = cq.Workplane("XY").workplane(offset=floor).polyline(plan).close().extrude(BRACKET_BASE_MM).val()
+    upright = _box(rear, step, inner, inner + BRACKET_UPRIGHT_MM, floor, top)
+    slope = [(inner + 0.5, floor + 0.5), (inner + 0.5, top), (inner + BRACKET_UPRIGHT_MM, top), (BRACKET_SLOPE_TO_MM, foot), (BRACKET_SLOPE_TO_MM, floor + 0.5)]
+    behind = cq.Workplane("YZ").workplane(offset=rear).polyline(slope).close().extrude(block - rear).val()
+    # past the slot, between it and the mount, a beam runs to the front inner screw; there the mount's flank spreads, so it draws back
+    side_view = [(step - 1.0, floor), (step - 1.0, top), (step + 0.5, top), (front, BRACKET_BEAM_TOP_MM), (front, floor)]
+    ahead = cq.Workplane("XZ", origin=(0, beam, 0)).polyline(side_view).close().extrude(-(BRACKET_BEAM_TO_MM - beam)).val()
+    pad = _box(pad_x, front, beam, pad_y, floor, floor + BRACKET_SEAT_MM)
+    more = [_box(BRACKET_ARM_MM[0], front, pad_y - 1.0, outer, floor, floor + BRACKET_ARM_MM[1])] if BRACKET_ARM_MM else []
+    bracket = _join("trunk bracket", base, upright, behind, ahead, pad, *more)
+    for x, y in BRACKET_SERVO_SCREWS_MM:
+        bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HOLE_RADIUS_MM, 20, cq.Vector(x, y, floor - 1)))
+        if y == servo_y[0]:
+            flat, round_ = BRACKET_INNER_SEAT_MM
+            turned = cq.Workplane("XZ").lineTo(flat, 0).radiusArc((flat + round_, round_), -round_).lineTo(flat + round_, 40).lineTo(0, 40).close().revolve(360, (0, 0, 0), (0, 1, 0))
+            bracket = bracket.cut(turned.val().translate(cq.Vector(x, y, floor + BRACKET_SEAT_MM)))
+        else:
+            bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HEAD_RADIUS_MM, 40, cq.Vector(x, y, floor + BRACKET_BASE_MM)))
+    for x, z in BRACKET_SCREWS_MM:
+        bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HOLE_RADIUS_MM, 40, cq.Vector(x, inner - 1, z), cq.Vector(0, 1, 0)))
+        bracket = bracket.cut(cq.Solid.makeCylinder(BRACKET_HEAD_RADIUS_MM, 60, cq.Vector(x, inner + BRACKET_UPRIGHT_MM, z), cq.Vector(0, 1, 0)))
+    bracket = _join("trunk bracket", bracket)
+    return bracket if side > 0 else bracket.mirror("XZ")

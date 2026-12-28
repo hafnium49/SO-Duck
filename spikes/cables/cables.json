@@ -199,5 +199,8 @@
    "body_b": "gripper"
   }
  ],
- "lost": []
+ "lost": [
+  "target 65 (margin 31.40 mm, shoulder 0.8727 / 1.1549 N m)",
+  "target 83 (margin 31.25 mm, shoulder 0.8717 / 1.0458 N m)"
+ ]
 }

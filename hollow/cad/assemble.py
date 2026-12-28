@@ -51,6 +51,7 @@ PRESENT_MASSES = {
 }
 
 
+BRACKETS = ("trunk_bracket_left", "trunk_bracket_right")  # on the trunk, either side of the mount: mesh and file name
 CUSTOM = {"shoulder_mount": "neck_socket_mount", "forearm_roll_link": "elbow_to_forearm_roll", "wrist_flex_link": "forearm_roll_to_wrist"}
 # The Duck's neck servo and its horns, which the neck socket mount replaces.
 NECK_SERVO = {"wj-wk00-0123middlecase_56", "wj-wk00-0124bottomcase_45", "wj-wk00-0122topcabinetcase_95", "drive_palonier", "passive_palonier"}
@@ -106,13 +107,14 @@ def _numbers(values):
     return " ".join(f"{v:.10g}" for v in np.asarray(values, dtype=float).ravel())
 
 
-def write_model(path, frames, masses, meshes, ranges, neck_servo=True):
+def write_model(path, frames, masses, meshes, ranges, neck_servo=True, on_trunk=()):
     """Write the model next to hollow/robot.xml, so that its mesh paths resolve.
 
     frames: joint name to (position m, quaternion wxyz), as params.joint_frames gives.
     masses: body name to (kg, centre m). meshes: body name to (geom name, mesh file in
     millimetres, relative to the model). ranges: joint name to (low, high) in degrees.
     neck_servo: whether the trunk keeps the Duck's neck servo; the built mount replaces it.
+    on_trunk: (kg, centre m, mesh) of each printed part added to the trunk itself, the mesh in parts/ and in the trunk's frame.
     """
     path = Path(path)
     if path.parent.resolve() != HOLLOW.resolve():
@@ -137,6 +139,13 @@ def write_model(path, frames, masses, meshes, ranges, neck_servo=True):
         inertial.set("mass", f"{mass - params.SERVO_KG:.9g}")
         inertial.set("pos", _numbers((mass * centre - params.SERVO_KG * np.array(NECK_SERVO_CENTRE)) / (mass - params.SERVO_KG)))
     assets = root.find("asset")
+    for grams, centre_added, name in on_trunk:
+        inertial = trunk.find("inertial")
+        mass, centre = float(inertial.get("mass")), np.fromstring(inertial.get("pos"), sep=" ")
+        inertial.set("mass", f"{mass + grams:.9g}")
+        inertial.set("pos", _numbers((mass * centre + grams * np.asarray(centre_added)) / (mass + grams)))
+        ET.SubElement(assets, "mesh", name=name, file=f"parts/{name}.stl", scale=".001 .001 .001", inertia="shell")
+        ET.SubElement(trunk, "geom", type="mesh", mesh=name, name=name, rgba=".12 .57 .55 1")
     roof = assets.find("mesh[@name='body_middle_top']")
     roof.attrib.pop("scale", None)
     roof.set("file", "../collision/inputs/duck_meshes/body_middle_top.stl")
