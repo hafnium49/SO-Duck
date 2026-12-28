@@ -76,6 +76,10 @@ ARM_SAG_DEG = 1.0                    # ... an arm joint: its predicted error at 
 LEG_SAG_DEG = 5.0                    # how far a held leg may rest off its goal (ModeMachine.sag): twice what the walking simulation shows
 LOW_P, LOW_P_S = 2, 1.0              # stiffness at start-up and how long it is kept, as upstream's turn_on
 NO_SERVO = "no servo answers"
+FLAT_AGAIN_S = 20.0                  # (call) a flat battery is told at least so often, whatever else is wrong
+FLAT = "battery critical: hold the robot by its body, or set it on its stand. If the arm is on its pad hold B, else hold Y, and if that is refused press the stop: the arm drops. Then charge it"
+LIES_DEG, LIES_S = 60.0, 0.5         # (call) no stored posture leans the trunk by more than 55 degrees
+ARM_OFF_DEG = 10.0                   # (call) twice what the arm may be off its carry posture as a walk begins (modes.CARRY_RAD)
 LET_GO_PERIOD_S = 1.0
 WEAK_READS = 5                       # (call)
 AGAIN_S = 10.0                       # (call) a servo that is overloaded twice within this pushes against something. By the data sheet its next goal clears the overload: then each shows in one reading
@@ -404,7 +408,9 @@ class Controller:
         self.low_p_sent = False
         self.gave, self.gave_t = {}, 0.0           # for each servo: whether its last answer said so, and when it began to, the last two times; the time of the last answers
         self.next_let_go, self.weak = 0.0, {}      # weak: for how many readings on end a servo has said that it is overloaded or too hot
-        self.next_told = self.next_port_said = 0.0
+        self.next_told = self.next_port_said = self.next_flat = 0.0
+        self.lies_s = self.arm_off_s = 0.0          # for how long the robot has lain on its side with its feet off the floor; and the arm stood off in a walk
+        self.limp = set()                # servos of the arm that came back without their torque
         self.let_go = set()              # servos last read without their torque: nobody walks on them
         self.unconfirmed = False         # a shutdown was asked for that the servos could not hear
         self.leg_turn = 0                # which leg servo is asked next whether it still has its torque
@@ -690,7 +696,21 @@ class Controller:
             goals = self.settle.goals(goals, None if present is None else present[10:], jaw, volts,
                                       on=self.machine.mode != "walk", trim=self.machine.mode in ("arm", "moving"), pad=self.machine.mode == "park")
         self.goals = goals
+        self._ask_who_is_back()
         self.hwi.set_arm(goals, None if jaw is None else self._eased(jaw - self._squeeze(jaw)))
+
+    def _ask_who_is_back(self):
+        """A servo of the arm that was silent may have lost its supply, by a plug of the chain: it comes back limp, wherever the arm hangs by then, and a goal
+        alone may switch it on (simbus.GOAL): the arm would jump. So it is asked first, as _lit asks for all, and a limp one is sent nothing until a new start."""
+        arm, gone = set(config.ARM_IDS.values()), set(self.hwi.missing)
+        self.hwi.no_goals |= arm & gone
+        back = [i for i in self.hwi.no_goals - gone if i not in self.limp]
+        for i, on in (self.hwi.bus.read_each(back, "Torque_Enable") if back else {}).items():
+            if on:
+                self.hwi.no_goals.discard(i)
+            elif on is not None:
+                self.limp.add(i)
+                self.let_go = self.let_go | {i}
 
     def _eased(self, goal):
         """The jaw's goal, but no more than SQUEEZE beyond where it stands once something is between the fingers. The servo pushes in proportion
@@ -761,7 +781,7 @@ class Controller:
         # a second of it, and three degrees less before it is over: readings come in whole degrees, and one of them must not set the arm moving
         warmest = max((s["temperature"] - self.temperature.limits[i] + self.temperature.margin for i, s in state.items() if i in self.temperature.limits), default=-math.inf)
         self.hot_s = min(self.hot_s + config.LOOP_S, HOT_S) if HOT in self.trips.values() else self.hot_s if self.hot_s >= HOT_S and warmest > -HOT_LESS_C else 0.0
-        status.hot = self.hot_s >= HOT_S - 1e-9 and not self.hwi.fixture and not set(self.trips.values()) - {HOT}
+        status.hot = self.hot_s >= HOT_S - 1e-9 and not self.hwi.fixture and not set(self.trips.values()) - {HOT, SILENT if self.silent_s < SILENT_S else HOT}
         status.tripped = bool(self.let_go) or any(why != SILENT for why in self.trips.values())
         if self.machine.mode == "walk" and all(n in self.hwi.goals for n in config.STUDY_LEGS):
             status.walked_to = np.array([self.hwi.goals[n] for n in config.STUDY_LEGS])
@@ -926,18 +946,22 @@ class Controller:
             errors = {} if present is None else {config.ARM_IDS[n]: abs(self.arm_targets[k] - present[10 + k])
                                                  for k, n in enumerate(config.ARM)}
             trips.update(self.saturation.update(config.LOOP_S, loads, errors))
+        elif self.machine.mode == "arm":                 # at rest it presses on what gives way by less than settle.HELD_BACK
+            trips.update(self.saturation.update(config.LOOP_S, {i: state[i]["load"] for i in self.saturation.torque_limits if i in state}, {}))
         if self.settle is not None and self.machine.mode in ("arm", "moving") and self.arm_targets is not None:
             present = self.hwi.posture16()
             for k in self.settle.held_back(self.arm_targets, None if present is None else present[10:]):
                 trips[config.ARM_IDS[config.ARM[k]]] = "held back from its target"
-            if set(trips.values()) - {HOT}:
-                self.settle.drop()       # whatever holds the arm is not pushed harder
+            if set(trips.values()) - {HOT}:              # whatever holds the arm is not pushed harder
+                self.settle.drop([k for k, n in enumerate(config.ARM) if trips.get(config.ARM_IDS[n], HOT) != HOT])
         if hot and self.arm_targets is not None and self.machine.mode in ("arm", "moving"):
             present = self.hwi.posture16()
             for k, n in enumerate(config.ARM):
                 if config.ARM_IDS[n] in hot and present is not None and abs(self.arm_targets[k] - present[10 + k]) > (HOT_LAG if moving else HOT_LAG / 2):
                     trips[config.ARM_IDS[n]] = "held back from its target"
         self._leg_off(out)
+        self._lies()
+        self._arm_off_in_walk()
         for i in set(self.hwi.ids) - set(self.hwi.missing):      # up by two and down by one: the bits may come and go
             bad = bool(self.hwi.errors.get(i, 0) & LET_GO_BITS)
             self.weak[i] = min(self.weak.get(i, 0) + 2, 2 * WEAK_READS) if bad else max(self.weak.get(i, 0) - 1, 0)
@@ -958,6 +982,11 @@ class Controller:
             self.let_go = {i for i in self.let_go if not enabled.get(i)} | set(off)          # until it is read with its torque again
         for i in self.hwi.missing:
             trips[i] = "did not answer"          # SILENT
+        if self.battery.level != "critical" or any("battery critical" in text for text in self.lasting):
+            self.next_flat = t + FLAT_AGAIN_S if self.battery.level == "critical" else t
+        elif t >= self.next_flat and not self.hwi.fixture:
+            self.next_flat = t + FLAT_AGAIN_S
+            self._tell(FLAT, True)
         # one that is only warm is taken home by the machine (Status.hot), but on stage 2's stand, where the arm has no pad
         if (trips if self.hwi.fixture else set(trips.values()) - {HOT}) and self.machine.mode in ("arm", "moving"):
             self.inject.append(gp.Intent("stop", why="watch"))
@@ -971,6 +1000,25 @@ class Controller:
             if not silent and (again or was.get(i) != why):
                 self._tell(f"servo {i}: {why}" + (LIMP_LEG if i in config.LEG_IDS.values() and "torque off" in why else ""), True)
         self.trips = trips
+
+    def _lies(self):
+        """With its feet off the floor the watch for falls rests, for the robot is on its stand or in somebody's hands. One that goes over with its stand stops too."""
+        up, m = self.fall.up, self.machine
+        over = up is not None and self.imu_seen and self.fall.reference is None and up[2] < math.cos(math.radians(LIES_DEG))
+        self.lies_s = self.lies_s + config.LOOP_S if over else 0.0
+        if self.lies_s >= LIES_S and (m.mode == "moving" or m.jogging):
+            self.inject.append(gp.Intent("stop", why="watch"))
+            self._tell("the robot lies on its side: the arm and the legs stop. Press the stop, then set it on its stand", True)
+
+    def _arm_off_in_walk(self):
+        """The policy knows the arm at its carry posture only, and was asked for that as the walk began."""
+        reading = self.hwi.posture16() if self.machine.mode == "walk" and not self.machine.paused else None
+        off = 0.0 if reading is None else float(np.abs(reading[10:] - self.machine.hub[10:]).max())
+        self.arm_off_s = self.arm_off_s + config.LOOP_S if off > math.radians(ARM_OFF_DEG) else 0.0
+        if self.arm_off_s >= LEG_OFF_S:
+            self.arm_off_s = 0.0
+            self.inject.append(gp.Intent("stop", why="ended"))
+            self._tell(f"the arm stands {math.degrees(off):.0f} deg off its place for walking: the walk ends. Hold the robot by its body, and see what holds the arm", True)
 
     def _gives_way(self):
         """Servos that say so themselves for some readings on end. By the maker's table an overloaded one holds on with a fifth of its torque, and nobody
@@ -1051,6 +1099,7 @@ class Controller:
                 if limp:
                     self.hwi.bus.sync_write("P_Coefficient", dict.fromkeys(limp, LOW_P))
                 self.hwi.hold_present()
+            self.limp, self.hwi.no_goals = set(), set()
             if self.settle is not None:  # the arm takes up its weight with the torque, not after dropping into its sag
                 self.settle.reset()
                 if reading is not None:

@@ -15,7 +15,7 @@ from .stage import ALL_SILENT, BUILDER, FELL, LEG_HELD, OTHER_PAD, PLUGS, USB_CA
 
 TURNS_RAD_S = 0.2                    # 11 degrees a second
 # Each ends the stage at once, one hot reading too: there a person decides. In a run of its own the program waits a second and takes the arm to its pad itself
-TRIPS = re.compile(r"^(servo \d+: |something holds servo |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|no servo answers|the servo board's USB|another gamepad, |the .* reads \d+ C: let the legs cool)")
+TRIPS = re.compile(r"^(servo \d+: |something holds servo |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|no servo answers|the servo board's USB|the robot lies on its side|the arm stands \d+ deg off its place|another gamepad, |the .* reads \d+ C: let the legs cool)")
 WHAT_TO_DO = (                              # the first that matches the message
     (r"servo board's USB", USB_CABLE),
     (r"let the legs cool", "The stop pressed as said above, ten minutes on its stand with the power off: nothing is wrong, the legs warm as they walk"),
