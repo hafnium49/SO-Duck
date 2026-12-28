@@ -93,7 +93,10 @@ BLOCKED_S = 0.4                       # s: a jaw that stands still so long, well
 CAUGHT_DEG, CAUGHT_S = 3.0, 0.3       # (call) legs that move in the air carry nothing and follow within 0.6 degrees in simulation: one so far behind is held by something
 LEFT_DEG, LEFT_S = 1.5, 1.0           # the same once they have arrived: they settle within half a second
 AIR_TRIM = math.radians(1.0)          # (call) that is 0.4 N m at the legs' stiffness; a leg that hangs asks 0.3 at the hip
-HUB_S = 1.0                          # s at the hub with both feet down, before how it stands counts as upright (settle.Upright)
+HUB_S = 1.0                          # s at the hub with both feet down and still, before how it stands counts as upright (settle.Upright)
+HUB_STILL = math.radians(0.3)        # (call) rad: still is that the trunk kept within so much of its mean in that second
+SWINGS_S = 2.2                       # s: a trunk that never stands still there rocks over the play in its gears, once in so long: the mean of one swing is its upright
+WRONG_UP, WRONG_S = math.radians(1.0), 5.0      # (call) rad, s: still at the hub and leant so far for so long: a hand held it as its upright was taken. It is taken anew
 LEG_OFF_DEG, LEG_OFF_S = 10.0, 0.5   # (call) a held leg joint further off its target for so long has slipped or gives way: LEG_SAG_DEG is allowed for sag
 TOLD_AGAIN_S = 5.0                   # s: a state that lasts is told at once, and then this often
 LIMP_LEG = ". Take hold of the robot by its body with one hand and press the stop with the other: the arm drops"
@@ -323,7 +326,7 @@ class Controller:
         self.correction = settling.Correction(self.arm) if settle is not None else None
         self.legs = settling.Legs(self.arm) if settle is not None else None
         self.upright = settling.Upright(self.arm) if settle is not None else None     # the held legs lean against what the IMU sees and their readings do not
-        self.at_hub_s = 0.0
+        self.hub_seen, self.wrong_s = deque(maxlen=round(SWINGS_S / config.LOOP_S)), 0.0      # what was seen as up at the hub, cycle by cycle
         self.legs_held = False           # the legs' goals are the program's, not the policy's, since the last cycle
         if settle is not None:
             self.machine.player.rests = settling.rests
@@ -620,15 +623,26 @@ class Controller:
         return None if reading is None else np.r_[reading[:10] - self.lean_off(), reading[10:]]
 
     def _leant(self, target, lifted):
-        """What the legs' targets are moved by against a lean that only the IMU sees. How it stood is taken at the hub, after a second there."""
+        """What the legs' targets are moved by against a lean that only the IMU sees. How it stood is taken at the hub, once it has stood still there."""""
         seen, hub = self.fall.up if self.imu_seen else None, self.machine.hub
         at_hub = self.machine.mode == "arm" and self.open_n == 0 and self.low_p_until is None and self.arm_targets is not None and \
             max(np.abs(target - hub[:10]).max(), np.abs(self.arm_targets - hub[10:]).max()) < 1e-6
-        self.at_hub_s = self.at_hub_s + config.LOOP_S if at_hub else 0.0
+        if not at_hub or seen is None or self.upright.reference is None and self.upright.off.any():
+            self.hub_seen.clear()
+            self.wrong_s = 0.0
+        else:
+            self.hub_seen.append(np.array(seen, float))
         if lifted:
             self.upright.forget()
-        elif self.at_hub_s >= HUB_S:
-            self.upright.stands(seen, target, guard.G if self.fall.filtered is None else np.linalg.norm(self.fall.filtered))
+        elif len(self.hub_seen) >= round(HUB_S / config.LOOP_S):
+            lately = np.array(self.hub_seen)[-round(HUB_S / config.LOOP_S):]
+            stood, still = lately.mean(0), np.abs(lately - lately.mean(0)).max() < HUB_STILL
+            if still or self.upright.reference is None and len(self.hub_seen) == self.hub_seen.maxlen:
+                stood = stood if still else np.mean(self.hub_seen, 0)
+                self.upright.stands(stood / np.linalg.norm(stood), target, guard.G if self.fall.filtered is None else np.linalg.norm(self.fall.filtered))
+            self.wrong_s = self.wrong_s + config.LOOP_S if still and np.abs(self.upright.lean).max() > WRONG_UP else 0.0
+            if self.wrong_s >= WRONG_S:
+                self.upright.forget()
         return self.upright.update(self.legs, target, seen if self.open_n == 0 else None)
 
     def _send_arm(self, target, jaw, present, pose=None):

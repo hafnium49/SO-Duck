@@ -1872,8 +1872,8 @@
     },
     {
       "path": "robot/soduck/controller.py",
-      "bytes": 83301,
-      "sha256": "cd500567c24eddf86127e16a425acbedaf9f43b77596b2ad7c6985fbfcc23311"
+      "bytes": 84658,
+      "sha256": "283f2790e3426b683e15bea003022c190dfa38654acebbc05922feae975114dc"
     },
     {
       "path": "robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json",
@@ -1982,8 +1982,8 @@
     },
     {
       "path": "robot/soduck/settle.py",
-      "bytes": 29889,
-      "sha256": "375a6182f876ad4844b9b7bce597687a747dafab122f3eb4aad7b3bc665022ed"
+      "bytes": 32250,
+      "sha256": "7d8c225a20dfaf2df1f329f6fd050a4578b660aadf2826be61ac4578e5f5c48b"
     },
     {
       "path": "robot/soduck/simbus.py",
@@ -2242,8 +2242,8 @@
     },
     {
       "path": "robot/tests/test_settle.py",
-      "bytes": 51077,
-      "sha256": "a282df582880f656d3e01a7a2c3682efb7e5922651d724659462cfc2c355b526"
+      "bytes": 55873,
+      "sha256": "ad0fa0c7a8d1d08eb801855dfc7103a57c1be3c171196a0c8628561a8af7d24c"
     },
     {
       "path": "robot/tests/test_soles.py",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124415829
+  "total_bytes": 124424343
 }
