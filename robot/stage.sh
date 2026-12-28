@@ -121,15 +121,16 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
     want=$(sed -n 's/.*"policy_sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "$gate" | head -n 1)
     [[ -n $want ]] || return 0
     # policy.found: whose copy it is. One put there by hand has none and is left alone; one from before the last git pull makes room
+    # and stays aside until the new one is found: the Duck can go on with its own (send_program)
     if [[ -s $own/policy.found && $(cat "$own/policy.found") != "$want" ]]; then
-        [[ ! -f $own/policy.onnx || $(sum256 < "$own/policy.onnx") != "$(cat "$own/policy.found") "* ]] || rm -f "$own/policy.onnx"
+        [[ ! -f $own/policy.onnx || $(sum256 < "$own/policy.onnx") != "$(cat "$own/policy.found") "* ]] || mv "$own/policy.onnx" "$own/policy.before"
         rm -f "$own/policy.found"
     fi
     if [[ ! -f $own/policy.onnx ]]; then
         echo "== looking for the walking policy on this PC; with many files that takes some minutes"
         while IFS= read -r -d '' f; do
             [[ $(sum256 < "$f") == "$want "* ]] || continue
-            cp "$f" "$own/policy.onnx.part" && echo "$want" > "$own/policy.found" && mv "$own/policy.onnx.part" "$own/policy.onnx"
+            cp "$f" "$own/policy.onnx.part" && echo "$want" > "$own/policy.found" && mv "$own/policy.onnx.part" "$own/policy.onnx" && rm -f "$own/policy.before"
             echo "== the walking policy: $f"
             break
         done < <(find "$HOME" -name '*.onnx' -type f -size -50M -print0 2>/dev/null)
@@ -152,10 +153,13 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
     elif [[ ! -f $own/policy.onnx ]]; then
         kind=policy
     fi
-    [[ $kind == none || $what != [3-6] ]] ||   # the others run no policy on the legs
-        stop "the walking policy's $([[ $kind == policy ]] && echo "file is" || echo "contract file is") not on this PC" \
-            "Save the policy file (SHA-256 ${want:0:12}...) and its contract file anywhere in your home folder ($HOME), then run it again (OWNER_TASKS.md, section 5)."
+    [[ $kind != none && $what == [3-6] ]] || return 0   # the others run no policy on the legs
+    missing="the walking policy's $([[ $kind == policy ]] && echo "file is" || echo "contract file is") not on this PC"
+    save_it="Save the policy file (SHA-256 ${want:0:12}...) and its contract file anywhere in your home folder ($HOME), then run it again (OWNER_TASKS.md, section 5)."
+    [[ -s $own/policy.before ]] || stop "$missing" "$save_it"
+    echo "   note: $missing. It is a newer one than the Duck was brought up with, and the Duck can go on with its own"
 }
+missing='' save_it=''
 
 end_what_runs() {
     remote <<'EOF'
@@ -199,9 +203,10 @@ send_program() {
     ((code != 255)) || stop "the connection to the Duck was lost"
     ((code == 0)) || stop "the program of this PC does not start on the Duck, so the one that is on it stays" "Start a session on this repository and show it these lines."
     if [[ -n $lost && $what == [3-6] ]]; then
-        printf '\n>>> The program or the stored motions on this PC are not those that the Duck was brought up with (its stages %s).\n    With the new ones those stages come again. Take the new ones if a session mended something for you, or if you want what is new and have the evenings.\n' "$lost"
+        printf '\n>>> The program or the stored motions on this PC are not those that the Duck was brought up with (its stages %s).\n    With the new ones those stages come again. Take the new ones if a session mended something for you, or if you want what is new and have the evenings. After a repair n is the shorter way: with the new ones no step counts that passed before it.\n' "$lost"
         yes_or_no "Take the new ones? n goes on with those on the Duck." || { remote <<<'for f in policy.onnx policy.contract.json policy.cleared.json; do [[ -s ~/so_duck/$f || ! -s ~/so_duck.new/$f ]] || cp ~/so_duck.new/$f ~/so_duck/; done; rm -rf ~/so_duck.new'; echo "It goes on with those on the Duck."; return 0; }
     fi
+    [[ -z $missing ]] || stop "$missing" "$save_it Or answer n, if it asks whether to take the new ones."
     remote <<EOF
 $COMMON
 set -e
@@ -602,6 +607,10 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     end_what_runs
     arm_to_duck
     why=$(remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import handover; print(handover.not_brought_up() or str())"') || why=""
+    if [[ $why == *"stage.sh walk asks"* ]]; then        # a stop, a repair or a new servo left a question open. With y to all of it the passes stand
+        on_pi robot -m soduck asked || stop "what was changed is still to be answered"
+        why=$(remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import handover; print(handover.not_brought_up() or str())"') || why=""
+    fi
     [[ -z $why ]] || stop "not walking: $why" "The stop stays pressed. Do what it says, then run it again."          # before anything more is done by hand; the program itself looks too
     walk_record "the walk before"
     hours_kept
@@ -743,7 +752,7 @@ else
     arm_to_duck
 fi
 options="--record ~/so_duck_record"
-[[ ! -f $own/policy.onnx ]] || options+=" --policy ~/so_duck/policy.onnx"
+[[ ! -f $own/policy.onnx && -z $missing ]] || options+=" --policy ~/so_duck/policy.onnx"
 code=0
 on_pi robot -m soduck stage "$what" "$options" || code=$?
 if ((code == 255)); then

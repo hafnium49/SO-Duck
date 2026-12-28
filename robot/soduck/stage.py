@@ -56,7 +56,7 @@ HANDED, HANDED_MB = "for_a_session.zip", 12              # what a stop leaves fo
 # No "it goes on from here" after this one (run): the look takes the arm off its horn, and what the fall did to a joint shows in stages 2 and 3
 FELL = ("Press the stop. The robot goes back onto its stand and is looked over before anything else, the neck mount first, then the forearm link: MAINTENANCE.md, \"After any fall\". "
         "The arm comes off for that. Before it goes on again: was the Pi, its board, the IMU or a foot switch's plug touched, or the mount taken out? Then stage 1 first, "
-        "while the arm is off. After that stage 2, stage 3 and the stages after it")
+        "while the arm is off. Once the look is done and all of it mended, bash robot/stage.sh inspected, before the first of the stages. After that stage 2, stage 3 and the stages after it")
 WALK = "walk"                               # where it fell: a stage's number, or the walking program
 # Asked at the next command, of a stop with the robot off its stand: a stop pressed in the fall, a dead IMU and a lost supply leave no fall in the readings
 UPRIGHT = ("{} stopped with the robot on the floor, or on its way there. Set it back on its stand first. Are you sure that the robot itself stayed without a fall or a drop, "
@@ -198,7 +198,7 @@ def not_brought_up(record):
     if kept.fell() is not None:
         return f"{kept.where_it_fell()}, and stage 2 has not been passed since. {FELL}"
     if kept.floor() is not None:
-        return f"{place(kept.floor()).lower()} stopped with the robot on the floor. Run stage 5: it asks whether the robot fell, and says what comes next"
+        return f"{place(kept.floor()).lower()} stopped with the robot on the floor. bash robot/stage.sh walk asks whether it fell, and says what comes next"
     if kept.data.get("unmended"):
         return f"{UNMENDED[0]}. {UNMENDED[1]}"
     missing = [n for n in range(1, 6) if not kept.passed(n)]
@@ -206,7 +206,7 @@ def not_brought_up(record):
         return (f"stage {missing[0]} passed with another version of the program or its motions. Run it again, and those after it to stage 5 (BRINGUP.md)" if str(missing[0]) in kept.data["passed"] else
                 f"stage {missing[0]} has not passed, or has been taken back since. Run it, and those after it to stage 5 (BRINGUP.md)")
     if kept.asks():
-        return "after a stop or a new part some stages may have to come again. Run stage 5: it asks, and says which"
+        return "after a stop or a new part some stages may have to come again. bash robot/stage.sh walk asks, and says which"
     if sent := kept.sent():
         return (f"stage {sent['at']} stopped and named stage {sent['to']}. Do what it said, and run stage {sent['at']} again: once it passes, or stage {sent['to']} and those after it to stage 5, it walks" if sent.get("at") else
                 f"in the last walk the soles read otherwise than the bring-up left them. Run stage {sent['to']} again: it reads them on the blocks")

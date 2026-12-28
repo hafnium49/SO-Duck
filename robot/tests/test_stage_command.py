@@ -1063,6 +1063,39 @@ def test_a_command_that_ends_before_its_end_says_so(brought_up, what):
     assert code != 0 and "STOP: the command did not get to its end" in out, out
 
 
+@pytest.mark.parametrize("settled", [True, False])
+def test_a_walk_asks_what_is_open_and_goes_on_if_nothing_was_changed(brought_up, settled):
+    write(brought_up.pi / "open", "")
+    write(brought_up.home / ".virtualenvs/open-duck-mini-runtime/bin/python", VENV.replace("case $* in\n", """case $* in
+    *not_brought_up*) if [[ -e $PI/open ]]; then echo "bash robot/stage.sh walk asks, and says which"; else """ + ("" if settled else 'echo "stage 3 has not passed";') + """ :; fi;;
+    *"-m soduck asked"*) echo "a question"; rm "$PI/open";;
+""", 1))
+    code, out = brought_up("walk", "\n\n")
+    assert "a question" in out and (brought_up.pi / "walked").exists() == settled and (code == 0) == settled, out
+    assert settled or "STOP: not walking: stage 3 has not passed" in out
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+@pytest.mark.parametrize("answer", ["n", "y"])
+def test_a_newer_version_whose_policy_is_not_here_yet_leaves_the_duck_its_own(brought_up, tmp_path, answer):
+    """The page says that n keeps what is on the Duck. The command stopped before it asked: a robot that only needed new cells stood still until the files came."""
+    import hashlib
+    shas = [hashlib.sha256(text).hexdigest() for text in (b"the first policy", b"the second policy")]
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": shas[1]}))
+    write(brought_up.pc / ".so-duck/policy.onnx", "the first policy")
+    write(brought_up.pc / ".so-duck/policy.found", shas[0] + "\n")
+    write(brought_up.home / "so_duck/robot/soduck/stage.py", "")
+    write(brought_up.home / ".virtualenvs/open-duck-mini-runtime/bin/python", VENV)
+    for _ in range(2):                                   # and at the second try too
+        code, out = brought_up("3", f"\n{answer}\nn\n", "other-program", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
+        assert "the Duck can go on with its own" in out, out
+        if answer == "n":
+            assert code == 0 and "It goes on with those on the Duck" in out and "--policy" in (brought_up.pi / "asked").read_text(), out
+        else:
+            assert code == 1 and "STOP: the walking policy's file is not on this PC" in out and "answer n" in out, out
+        assert (brought_up.home / "so_duck/policy.onnx").read_text() == "as stage 5 passed with it"
+
+
 def test_a_walk_takes_stage_2s_findings_to_the_duck(brought_up):
     write(brought_up.pc / "so-duck-record/arm/stage2/for_the_duck.json", '{"passed": null}')
     code, out = brought_up("walk", "\n\n\n")

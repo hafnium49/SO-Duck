@@ -375,7 +375,8 @@ class Hours:
         since, interval = self.since_h(), self.interval_h()
         first = "" if self.data["inspections"] else " (no inspection recorded yet)"
         if self.data["fall"]:
-            return True, f"INSPECTION DUE: the robot fell since the last inspection{first}; {after}"
+            return True, (f"INSPECTION DUE: the robot fell since the last inspection{first}; {after}. If it was looked over after that fall, "
+                          "and the stages have passed since, that command alone is missing")
         if not (since < interval):
             return True, (f"INSPECTION DUE: walked {since:.1f} h since the last inspection{first}, "
                           f"the interval is {interval:.1f} h; {after}")
