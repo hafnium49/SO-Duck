@@ -408,6 +408,15 @@ def test_no_silent_leg_is_asked_whether_it_let_go(walks):
     assert len(set(asked)) == 14 and not set(asked) & {config.LEG_IDS[n] for n in gone}
 
 
+def test_the_steps_on_a_silent_leg_end_once_the_robot_is_in_the_hands(walks):
+    c, port, run = walks()
+    run(30, mute=("left_knee",))
+    assert c.machine.stepping_on
+    c.feet = lambda: (False, False)
+    run(round(2.5 / config.LOOP_S), mute=("left_knee",))
+    assert c.machine.held and not c.machine.stepping_on
+
+
 @pytest.mark.parametrize("walked", [True, False])
 def test_only_a_robot_in_its_stride_steps_on_as_the_program_ends(walks, walked):
     c, port, run = walks()
