@@ -1563,6 +1563,16 @@ def test_no_a_is_asked_for_once_a_person_has_stopped_the_walk(tmp_path):
     stopped(rig, 5, "walked")
 
 
+def test_a_gamepad_that_never_came_is_named_and_not_the_press_of_a(tmp_path):
+    """Four times it said that the A was not heard, press it once more; and the STOP said to press A as well."""
+    rig, _ = duck(tmp_path, 5)
+    cleared(rig)
+    rig.pad_gone = True
+    assert take(rig, 5) == 1
+    assert "batteries" in stopped(rig, 5, "no gamepad is heard")["do"]
+    assert sum("no gamepad is heard: switch it on" in t for t in rig.said) == 4 and not any("the A was not heard" in t for t in rig.said)
+
+
 def test_an_a_that_only_brings_the_link_back_is_said_to(tmp_path):
     said, link = [], types.SimpleNamespace(lost=True)
     unheard = stage_robot.Unheard(types.SimpleNamespace(say=said.append), types.SimpleNamespace(controller=types.SimpleNamespace(link=link)))
