@@ -268,7 +268,7 @@ def prepare_spare(bus, directory, joint, hands, say=print, wait=time.sleep, reco
         _as_a_leg(bus, joint, ids[joint], before, say, wait)
     say(f"Write {ids[joint]} on it. The stop pressed, the supply's mains plug pulled. No shaft is turned by hand until its horn is on. " + (
         "It stands now as this joint does with the robot on its stand and both soles in their outlines. Hold the leg so, and the horn goes on the tooth that fits best. MAINTENANCE.md, Changing a servo, says how. " +
-        ("Then stage 1, for the foot switches were unplugged, and those after it: stage 3 stores the rest as its zero." if joint.endswith(("hip_yaw", "hip_roll")) else "Then stage 3, which stores the rest as its zero, and those after it.")
+        ("Then stage 1, for the foot switches were unplugged, and those after it: stage 3 stores the rest as its zero." if joint.endswith(("hip_yaw", "hip_roll")) else "Then stage 2, for the arm was off, and stage 3, which stores the rest as its zero, and those after it." if joint.endswith("hip_pitch") else "Then stage 3, which stores the rest as its zero, and those after it.")
         if joint in config.LEG_IDS else "Its horn as hollow/BUILD.md, Indexing the horns, says, and the way in as MAINTENANCE.md, Changing a servo. " +
         ("Then stage 1, for the foot switches were unplugged, stage 2, which finds its zero, and those after it." if joint == "shoulder_yaw" else "Then stage 2, which finds its zero, stage 3 and those after it.")))
     return True

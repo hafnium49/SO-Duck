@@ -285,13 +285,21 @@ restart() {  # the Pi, and wait until it is another boot that answers
 }
 
 network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: without it, the Duck can only be reached at home
-    local count name pass add
+    local count name pass add ours
     count=$(remote <<<'command -v nmcli >/dev/null || { echo none; exit 0; }; nmcli -t -f TYPE connection show | grep -c wireless || true')
     if [[ $count == none ]]; then net="not added: this system has no NetworkManager"; return; fi
-    if ((count >= 2)); then net="$count networks known"; return; fi
-    printf '\n>>> The Duck knows one Wi-Fi network. A second one, such as your phone'\''s hotspot, lets you reach it elsewhere.\n    Type its name, or only press Enter to go on without: '
+    ours=$(remote <<<'nmcli -t -f NAME connection show | grep -cx so-duck-second || true')
+    if [[ $ours == 1 ]]; then net="$count networks known, a second one of yours among them"; return; fi
+    if ((count >= 2)); then
+        # The seller's own is on a bought Duck beside the one at home, and counted as the second it hid the question.
+        printf '\n>>> The Duck knows these Wi-Fi networks:\n'
+        remote <<<'nmcli -t -f NAME,TYPE connection show | sed -n "s/:[^:]*wireless$//p" | sed "s/^/      /"' || true
+        printf '    If one of them is there where you may take the robot, such as your phone'\''s hotspot, only press Enter. If none is, type the name of one that is: '
+    else
+        printf '\n>>> The Duck knows one Wi-Fi network. A second one, such as your phone'\''s hotspot, lets you reach it elsewhere.\n    Type its name, or only press Enter to go on without: '
+    fi
     IFS= read -r name
-    if [[ -z $name ]]; then net="one network known, no second one wanted"; return; fi
+    if [[ -z $name ]]; then net="$count network$( ((count == 1)) || echo s) known, no other one wanted"; return; fi
     printf '    Its password (not shown; Enter alone for an open network): '
     IFS= read -rs pass
     echo
@@ -543,8 +551,8 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     same_program || echo "note: this PC has another version of the program than the Duck, which walks with the one that it was brought up with. Any stage from 3 on offers to change it, and says which stages then come again."
     sellers_program
     on_pi robot -m soduck hours || true
-    pause "Now that look at the neck mount, the stop still pressed, the other hand round the robot's body. If a crack shows or the lines above ask for an inspection or new parts, end here with Ctrl-C.
-    Glasses on, no child, pet or visitor in the room, the full bucket by the door. Smoke or hissing from the tail: everybody out, the door shut, 119.
+    pause "Now that look at the neck mount, the stop still pressed, the other hand round the robot's body. If a crack shows or the lines above ask for an inspection or new parts, end here with Ctrl-C. So too if it was carried to another place since its last walk: the inspection first (MAINTENANCE.md, Taking it elsewhere).
+    Glasses on, no child or pet in the room, nobody who has not been told what to do (MAINTENANCE.md, Taking it elsewhere), the full bucket by the door. Smoke or hissing from the tail: everybody out, the door shut, 119.
     Then release the stop. The servos have power then, and stay limp until you hold A."          # the program looks for them once, as it starts
     printf '\nNext, hold A. If nothing happens, switch the gamepad on or change its batteries. The order of a walk, what the buttons do and what each message means: robot/OPERATOR.md. Ctrl-C here ends it, and the robot stays held.\n\n'
     on_pi runtime/scripts soduck_walk.py --onnx_model_path '~/so_duck/policy.onnx' --record '~/so_duck_record/walk.jsonl' || code=$?
@@ -566,7 +574,7 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
 
 ON_STAND="clamp the stand to the table at both back corners and set the robot on it, both soles in their outlines on the blocks, and last press the belly onto the plate's tape"
 MAT="Open the play mat: the robot will stand on its middle, and the stand goes wholly beside it."
-[[ $what != walk ]] || MAT="The robot walks on a hard, level, bare floor, two metres clear, with no mat: on the mat it falls far more often."
+[[ $what != walk ]] || MAT="The robot walks on a hard, level, bare floor, two metres clear, with no mat: on the mat it falls far more often. For a pickup alone it is the mat, the board and the template instead (robot/OPERATOR.md, A walk)."
 ON_FLOOR="Set the stand on the floor, without its clamps, its middle 1.3 m from where the robot will stand, so that the stop with its 2 m lead lies between the two within reach of both. Set the robot on the stand, both soles in their outlines on the blocks, and last press the belly onto the plate's tape"
 HELD="see that the stand's cord holds it down round the foot of the arm's mount, pulled tight again (spikes/stand/REPORT.md)"
 GOES_ON="This stage was begun before and did not end. If nothing was unplugged or moved since, it goes on where it was:"

@@ -83,6 +83,18 @@ def test_the_looks_come_sooner_than_the_holders_shortest_life_in_the_record():
     assert len(alone) == 6 and LOOK_FIRST_S < LOOK_EVERY_S < min(alone) / 2 * 3600         # good to a factor of two
 
 
+def test_an_inspection_before_the_first_hour_does_not_take_that_ones_place(tmp_path):
+    """After an early fall, or a trip to another building: the next was due five hours on, and the look after the first hour never came."""
+    hours = Hours(tmp_path / "h.json")
+    walk(hours, 0.4 * 3600)
+    assert hours.inspected() == pytest.approx(0.6, abs=1e-3)
+    walk(hours, 0.61 * 3600)
+    assert hours.status()[0] and hours.inspected() == 5.0
+    assert Hours(tmp_path / "h.json").interval_h() == 5.0 and hours.inspected(2.5) == 2.5 and hours.inspected() == 2.5
+    early = Hours(tmp_path / "early.json")
+    assert early.inspected(3) == 3.0                                             # a number typed is a number
+
+
 def test_the_parts_are_changed_after_their_hours(tmp_path, capsys):
     path = tmp_path / "h.json"
     hours = Hours(path)
