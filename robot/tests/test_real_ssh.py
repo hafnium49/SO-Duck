@@ -194,18 +194,19 @@ def record_on_the_duck(desk, seconds=15.0):  # noqa: F811
 
 
 def far_ends(pid):
-    """The sshd processes that a process of this PC's side has started, as its link's other end."""
+    """The sshd processes that a process of this PC's side has started, as its link's other end. By the program's name: since OpenSSH 9.8 they call themselves sshd-session."""
     parents = {}
     for p in Path("/proc").iterdir():
         if p.name.isdigit():
             try:
-                parents[int(p.name)] = int((p / "stat").read_text().rsplit(")", 1)[1].split()[1]), (p / "cmdline").read_bytes()
+                name, rest = (p / "stat").read_text().split("(", 1)[1].rsplit(")", 1)
+                parents[int(p.name)] = int(rest.split()[1]), name
             except OSError:
                 pass
     mine = {pid}
     for _ in range(9):
         mine |= {child for child, (parent, _) in parents.items() if parent in mine}
-    return [child for child in mine if child in parents and parents[child][1].startswith(b"sshd:")]
+    return [child for child in mine if child in parents and parents[child][1].startswith("sshd")]
 
 
 def test_a_link_that_goes_silent_is_noticed_and_the_next_command_ends_what_ran_on(window):
