@@ -1992,8 +1992,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 140187,
-      "sha256": "fcf49e415679b83e5a72489089375741d523f42bae6a7867fe5a2ae3d55aa3e8"
+      "bytes": 140336,
+      "sha256": "04d75da51a18bad624075e7356c7c0c10ef968b74421d581e54b2f9f7934b30c"
     },
     {
       "path": "robot/soduck/support.py",
@@ -2217,8 +2217,8 @@
     },
     {
       "path": "robot/tests/test_soles.py",
-      "bytes": 36696,
-      "sha256": "ad58e97e3b211c7008d06e09f953708ba15ced7f7d1b5a3da7637cbf66ab238d"
+      "bytes": 37651,
+      "sha256": "31ce4cc63a810e955a4c32da5b9079f6af3186b55eab47d9b5726772cb50615e"
     },
     {
       "path": "robot/tests/test_speed.py",
@@ -2287,8 +2287,8 @@
     },
     {
       "path": "robot/tests/test_walking_report.py",
-      "bytes": 14266,
-      "sha256": "60875ab9681bbc453908e04233a5a49e5aa969e1031a503ae5f9a0c504aea2e7"
+      "bytes": 14267,
+      "sha256": "82ce89f12972b0bc1f754919b53f48c329aba010315f3e355d93b93f38ee56e6"
     },
     {
       "path": "robot/tests/test_wiring.py",
@@ -3751,5 +3751,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124004650
+  "total_bytes": 124005755
 }

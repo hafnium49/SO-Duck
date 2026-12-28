@@ -286,6 +286,18 @@ def test_stage_3_takes_out_what_both_soles_read_alike(tmp_path, off):
         assert soles == pytest.approx((0.0, 0.0), abs=0.2), (hwi, soles)
 
 
+def test_both_heels_up_alike_are_read_once_more_and_not_stored(tmp_path):
+    """Neither the twist nor a joint against its twin shows it, and what both soles read alike goes into the ankles' zeros."""
+    rig, _ = duck(tmp_path, 3)
+    turn = lambda deg: [setattr(servo(rig, config.LEG_IDS[n]), "true_position", servo(rig, config.LEG_IDS[n]).true_position + deg * ft.STEPS_PER_TURN / 360) for n in ("left_ankle", "right_ankle")]     # noqa: E731
+    down = rig.on_say["Press down lightly on both feet"]
+    rig.on_say["Press down lightly on both feet"] = lambda r: (down(r), turn(3.0))
+    rig.hands.answers["Press each heel and each toe down onto its block, one after the other, then lay a hand"] = lambda p: turn(-3.0) and None
+    assert take(rig, 3, "zeros", "soles") == 0, tail(rig)
+    assert any("3.0 degrees otherwise than a moment ago" in t for t in rig.hands.asked)
+    assert abs(json.loads(rig.config.read_text())["soles_alike_deg"]) < 0.15
+
+
 def test_what_the_trunk_and_the_imu_say_of_soles_off_alike_counts_half_each(tmp_path):
     rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 2.0, "right_ankle": 2.0})
     rig.body.horns, rig.body.tilt = np.radians([2.0 if "ankle" in n else 0.0 for n in config.STUDY_LEGS]), 2.0
