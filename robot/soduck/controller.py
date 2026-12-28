@@ -908,8 +908,8 @@ class Controller:
             if heading is None:
                 self.inject.append(gp.Intent("stop", why="a leg"))
             self._tell(f"servo {config.LEG_IDS[name]}: {name} stands {off.max():.0f} deg off its goal. Take hold of the robot by its body" +
-                       {"pad": ", and keep it until the arm is on its pad", "hub": ". The arm goes back to its hub: there support it too and press the stop",
-                        None: ". If something of yours is caught there, or nothing holds that leg, support the arm too and press the stop"}[heading], True)
+                       {"pad": ", and keep it until the arm is on its pad", "hub": ". The arm goes back to its hub: there press the stop with the other hand, and the arm drops",
+                        None: ". If something of yours is caught there, or nothing holds that leg, press the stop with the other hand: the arm drops"}[heading], True)
 
     def _limp(self, name):
         """Whether that leg servo has let go: then nothing holds that leg, and its horn is tight. The watch says so, in this cycle."""

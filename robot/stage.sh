@@ -723,7 +723,7 @@ fi
 if [[ $what == off ]]; then
     reach                                                # it may ask for the address: nothing is typed with the robot in the other hand
     first_look
-    pause "The Pi goes off now. The servos let go at the stop, or at the power switch if there is no stop yet. If the robot hangs, stands or holds its arm up, hold it by its body and support the arm until the power switch is off. Press the stop."
+    pause "The Pi goes off now. The servos let go at the stop, or at the power switch if there is no stop yet. If the robot hangs, stands or holds its arm up, hold it by its body with one hand until the power switch is off; the arm drops. Press the stop with the other."
     switch_off
     ended=yes
     exit 0
