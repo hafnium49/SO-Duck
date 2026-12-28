@@ -1832,8 +1832,8 @@
     },
     {
       "path": "robot/soduck/armprep.py",
-      "bytes": 61585,
-      "sha256": "d5f7ce98c818550d7cfe26f55bd6a21f4c06469589a4a6679a896de6230a44ea"
+      "bytes": 61841,
+      "sha256": "e96e39347fc5fbaedea8c790e5102c03fc4a41a87cf59765f1ddf9d1661bc00f"
     },
     {
       "path": "robot/soduck/bench.py",
@@ -2187,8 +2187,8 @@
     },
     {
       "path": "robot/tests/test_random_prepare.py",
-      "bytes": 1779,
-      "sha256": "1f777f48b5005d3925a500989f69c076da79400ba8906edb29f56a91687fd630"
+      "bytes": 2109,
+      "sha256": "700a4939361b11e6f5d921854ff6a88f3874bb57c92a37559c92490f571d6110"
     },
     {
       "path": "robot/tests/test_random_stages.py",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124398600
+  "total_bytes": 124399186
 }

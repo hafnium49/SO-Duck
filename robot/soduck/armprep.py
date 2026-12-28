@@ -204,7 +204,10 @@ def prepare_one(bus, servo_id, joint, directory, say=print, wait=time.sleep, set
             bus.write_register(servo_id, "ID", new_id)
         except BusError:
             pass
-        if not bus.ping(new_id) or bus.ping(servo_id):
+        there, still = bus.ping(new_id), bus.ping(servo_id)
+        if not there and not still:                # its power or its plug went just then: that servo forgets nothing
+            raise BusError(f"servo {servo_id} did not answer any more as it got its new ID {new_id}")
+        if not there or still:
             say(f"the ID did not change to {new_id}")
             return False
     wrong = write_checked(bus, new_id, registers)
