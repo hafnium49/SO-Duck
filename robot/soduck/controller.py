@@ -986,7 +986,7 @@ class Controller:
             self.next_flat = t + FLAT_AGAIN_S if self.battery.level == "critical" else t
         elif t >= self.next_flat and not self.hwi.fixture:
             self.next_flat = t + FLAT_AGAIN_S
-            self._tell(FLAT, True)
+            self._tell("battery critical: press the stop, then charge it" if self.machine.mode == "fallen" else FLAT, True)
         # one that is only warm is taken home by the machine (Status.hot), but on stage 2's stand, where the arm has no pad
         if (trips if self.hwi.fixture else set(trips.values()) - {HOT}) and self.machine.mode in ("arm", "moving"):
             self.inject.append(gp.Intent("stop", why="watch"))
@@ -996,8 +996,8 @@ class Controller:
         silent = set(self.hwi.missing) >= set(self.hwi.ids)      # all of them: the stop, the power or the port, and no servo by itself
         if silent and not self._port_error() and (again or set(was) < set(self.hwi.ids)):
             self._tell(NO_SERVO, not set(was) >= set(self.hwi.ids))        # once: the stop is pressed, as a rule
-        for i, why in trips.items():         # at once, and then once a second
-            if not silent and (again or was.get(i) != why):
+        for i, why in trips.items():         # at once, and then once a second: its figures alone are no news
+            if not silent and (again or re.sub(r"[\d.]+", "", was.get(i, "")) != re.sub(r"[\d.]+", "", why)):
                 self._tell(f"servo {i}: {why}" + (LIMP_LEG if i in config.LEG_IDS.values() and "torque off" in why else ""), True)
         self.trips = trips
 

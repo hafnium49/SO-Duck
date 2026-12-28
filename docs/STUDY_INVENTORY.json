@@ -1777,13 +1777,13 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 63837,
-      "sha256": "2235891c4ee3aa3847b2781f7d00522be7a6b02e0abd0222d59091717242a0c8"
+      "bytes": 63949,
+      "sha256": "ff9b45f7f831657aa06c12f1dfc08558af538ba0f276b3b4ee6541249f97343c"
     },
     {
       "path": "robot/README.md",
-      "bytes": 42652,
-      "sha256": "3d217cd257e15ea3d57eac0794516d2d178a55d723040efd46a60ecc348ca15f"
+      "bytes": 42665,
+      "sha256": "704e1c264ef575e30c7339d9c581c698e7b8b4dde9987e72754f5dc148c3ab2e"
     },
     {
       "path": "robot/duck_ssh.sh",
@@ -1872,8 +1872,8 @@
     },
     {
       "path": "robot/soduck/controller.py",
-      "bytes": 91680,
-      "sha256": "1e995f02ba2f568190b8ec5f656318dd546e8a1ae60c24991a15405f22849849"
+      "bytes": 91850,
+      "sha256": "86016db72948c50fed0c37714e9c0df1941319658d41c871ca2ead7ebfdc9584"
     },
     {
       "path": "robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json",
@@ -1982,8 +1982,8 @@
     },
     {
       "path": "robot/soduck/settle.py",
-      "bytes": 34310,
-      "sha256": "b45fb95215238a93f6abf21c1b3b60e9881d621ea096e29fc2208536bf493b97"
+      "bytes": 34638,
+      "sha256": "d543ed797f3490c26479b274c5b91e9f402cb0e510383bbd91755398dd374acf"
     },
     {
       "path": "robot/soduck/simbus.py",
@@ -2242,8 +2242,8 @@
     },
     {
       "path": "robot/tests/test_rules_with_exceptions.py",
-      "bytes": 6876,
-      "sha256": "17e3ab5215e6d0be4e385e91d43d3c47c1c75ef75d247e34dfcabb644f41657d"
+      "bytes": 8479,
+      "sha256": "107ded6edb7eb513e63c6858abc44168413c0fd796fcbd3cf886d7509de88645"
     },
     {
       "path": "robot/tests/test_same_command_again.py",
@@ -3801,5 +3801,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124516272
+  "total_bytes": 124518498
 }

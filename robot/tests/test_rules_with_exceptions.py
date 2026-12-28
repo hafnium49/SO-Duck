@@ -26,7 +26,7 @@ def out(story):
 
 
 def kept(servo, at):
-    """Something holds this joint at this step, whatever its servo does."""
+    """Something holds this joint at this step, whatever its servo does. Gives what frees it."""
     step = servo.step
 
     def held(dt):
@@ -34,6 +34,7 @@ def kept(servo, at):
         servo.true_position = at
         servo.set("Present_Position", round(at) % 4096)
     servo.step = held
+    return lambda: setattr(servo, "step", step)
 
 
 @pytest.mark.parametrize("joint, deg", [(1, 1.5), (1, -1.5), (2, 1.5)])
@@ -50,6 +51,47 @@ def test_a_resting_arm_does_not_push_harder_and_harder_on_what_is_in_its_way(joi
         full += abs(servo.get("Present_Load")) >= 0.95 * servo.get("Torque_Limit")
     assert told(s, n, f"servo {servo.id}: ") and servo.get("Torque_Enable") and full < 0.5 * 50, (full, s.run.said[n:])
     assert abs(servo.get("Goal_Position") - servo.true_position) < 4 * STEPS
+
+
+@pytest.mark.parametrize("deg", [-1.5, -4.0])
+def test_a_joint_that_was_held_and_let_go_comes_back_to_its_target(deg):
+    """The correction waits until the joint has come nearer by half: the friction of its gears alone can keep it from that, and it stayed low without a word."""
+    s = Story(1)
+    s.run.world.gears = friction_nm
+    out(s)
+    servo = s.run.port.servos[ARM_IDS[1]]
+    s.go(2.0)
+    at, n = servo.true_position, len(s.run.said)
+    free = kept(servo, at + deg * STEPS)
+    s.go(6.0)
+    free()
+    s.go(26.0)
+    assert told(s, n, "servo 41: ") and abs(servo.true_position - at) < 0.3 * STEPS and servo.get("Torque_Enable")
+
+
+def test_a_lean_on_a_resting_arm_is_told_once_a_second():
+    """The words hold a figure that grows, and each was taken for news: 94 lines and 91 shakes of the gamepad in four seconds."""
+    s = Story(1)
+    s.watch.look = lambda: None
+    s.run.world.gears, s.run.world.friction_nm = friction_nm, 0.04
+    volts(s.run, 74)
+    s.run.go("go 34", seconds=22)
+    servo, n = s.run.port.servos[ARM_IDS[1]], len(s.run.said)
+    kept(servo, servo.true_position - 10 * STEPS)
+    s.go(4.0)
+    assert 1 <= len(told(s, n, "servo 41: ")) <= 9, s.run.said[n:]
+
+
+def test_the_word_of_a_flat_battery_fits_a_fallen_robot():
+    s = Story(1)
+    s.watch.look = lambda: None
+    s.tilt = 90.0
+    s.go(3.0)
+    assert s.run.c.machine.mode == "fallen"
+    n = len(s.run.said)
+    volts(s.run, 64)
+    s.go(30.0)
+    assert told(s, n, "battery critical: press the stop") and not told(s, n, "hold Y")
 
 
 @pytest.mark.parametrize("how", ["link", "pause"])

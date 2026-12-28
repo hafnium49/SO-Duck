@@ -56,6 +56,7 @@ SLEW = math.radians(20.0)                              # rad/s: how fast the who
 ON_TARGET = 4.5 * 2 * math.pi / 4096                   # rad: four steps, settled
 PAD_DEAD, PAD_PUSH = math.radians(1.0), math.radians(4.0)      # rad: on the pad, near enough; and the most that the trim may change there,
 PAD_S = 3.0                                            # s: for so long
+WAITS_S = 20.0                                         # (call) s: for so long at most. What held it may be gone, and its gears' friction keep it off
 HELD_BACK = math.radians(1.0)                          # rad off target with the trim at its bound: something holds it, and is pushed as hard as the servo can
 
 
@@ -276,6 +277,7 @@ class Settle:
         self.last, self.still_s, self.on_s = None, 0.0, 0.0
         self.landed, self.landed_s = None, 0.0         # the trim as the arm came onto its pad, and since when
         self.off, self.waits = None, np.full(6, math.inf)          # how far each joint was off its target; and how near it has to come before it is trimmed again (inf: it is)
+        self.waited_s = np.zeros(6)                    # for how long it has waited for that
         self.volts = 7.4
         self.stands, self.on_the_stand = None, self.arm.up
 
@@ -293,12 +295,12 @@ class Settle:
         return cls(arm, [math.radians(saturation["joints"][j]["error_moving_deg"]) for j in config.ARM])
 
     def drop(self, held=()):
-        """held: the joints that something is in the way of. Their trim grows no more until they have come half of the way, or are sent elsewhere:
-        it would push on in one wave after another."""
+        """held: the joints that something is in the way of. Their trim grows no more until they have come half of the way, or are sent elsewhere,
+        or WAITS_S are over: it would push on in one wave after another."""
         self.trim[:] = 0.0
         if self.off is not None:
             for k in held:
-                self.waits[k] = max(DEAD, abs(self.off[k]) / 2)
+                self.waits[k], self.waited_s[k] = max(DEAD, abs(self.off[k]) / 2), 0.0
 
     def reset(self):
         """Torque goes on: the first goals carry the whole feed-forward, so that the arm does not drop into its sag."""
@@ -318,9 +320,9 @@ class Settle:
         self.last = target.copy()
         self.still_s = 0.0 if moved else self.still_s + self.dt
         self.off = error = None if present is None else target - np.asarray(present, float)
-        if moved:
-            self.waits[:] = math.inf
-        elif error is not None:
+        self.waited_s += self.dt
+        self.waits[moved | (self.waited_s > WAITS_S)] = math.inf
+        if error is not None:
             self.waits[np.abs(error) <= self.waits] = math.inf
         want = np.zeros(6)
         if on:
