@@ -91,6 +91,8 @@ For another walk, set it back on its stand after step 7 and let it rest there, h
 
 The program keeps its last two minutes, without the time that it lay parked, and they lie on the PC in `so-duck-record/walks`, by date, once it has ended, or after the next walk's command if the connection was gone. That file is for a session.
 
+**If its power went while it walked,** nothing recorded how that ended, nor the last minutes of its hours: the next `stage.sh walk` asks whether it fell.
+
 **A pickup** is the other thing that it can do, once stage 6 has passed, and again after every repair that brought stages back, for this command does not ask about stage 6. The mat, the board and the A3 template on it, not the bare floor. Before the first one of a day: the sheet lies flat, taped at its corners, its two 100 mm bars right by a ruler; the board is level and does not rock on a seam of the mat.
 
 1. Steps 1 to 3 above, with the stand beside the mat. Leave out `stance walking`: a pickup is stored for the first stance only.

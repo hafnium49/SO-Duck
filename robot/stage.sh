@@ -339,6 +339,7 @@ network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: wit
         printf '\n>>> The Duck knows one Wi-Fi network. A second one, such as your phone'\''s hotspot, lets you reach it elsewhere.\n    Type its name, or only press Enter to go on without: '
     fi
     IFS= read -r name
+    [[ $ours != 1 || ! $name =~ ^([yY]|[yY]es)$ ]] || name=''      # the answer that every other question takes
     if [[ -z $name && $ours == 1 ]]; then net="$count networks known, a second one of yours among them"; return; fi
     if [[ -z $name ]]; then net="$count network$( ((count == 1)) || echo s) known, no other one wanted"; return; fi
     printf '    Its password (not shown; Enter alone for an open network): '
@@ -348,13 +349,15 @@ network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: wit
     # and not in the Pi's log, where sudo writes what it was called with. nmcli has it as an argument for the moment it runs.
     add='IFS= read -r name; IFS= read -r pass; key=()
         [[ -z $pass ]] || key=(wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$pass")
+        nmcli connection delete so-duck-new >/dev/null 2>&1
+        nmcli connection add type wifi con-name so-duck-new ssid "$name" connection.autoconnect yes connection.autoconnect-priority -10 "${key[@]}" >/dev/null &&
+        [[ $(nmcli -g connection.autoconnect connection show so-duck-new) == yes ]] || exit 1
         nmcli connection delete so-duck-second >/dev/null 2>&1
-        nmcli connection add type wifi con-name so-duck-second ssid "$name" connection.autoconnect yes connection.autoconnect-priority -10 "${key[@]}" >/dev/null &&
-        [[ $(nmcli -g connection.autoconnect connection show so-duck-second) == yes ]]'
+        nmcli connection modify so-duck-new connection.id so-duck-second'         # the old one goes once the new one is taken
     if printf '%s\n%s\n' "$name" "$pass" | ssh "${opts[@]}" "$target" "sudo -n bash -c $(printf %q "$add")"; then
         net="a second network is stored; the Duck joins it when the first is not there"
     else
-        net="not added: the Pi refused it. Going on without; nothing in the bring-up needs it"
+        net="not added: the Pi refused it (a password has 8 characters or more). What it knew before, it still knows; nothing in the bring-up needs more"
     fi
 }
 
@@ -721,7 +724,7 @@ if [[ $what == inspect* || $what == changed ]]; then
     if [[ $what != inspection ]]; then
         room
         ! older_card || stop "$OLD_CARD" "$SINCE"         # it would answer for another robot, and this PC would take over what it knows
-        [[ ${part:-} != cells ]] || remote <<<'grep -q "\"cells\"" ~/so_duck/robot/soduck/cli.py' ||
+        [[ ${part:-} != cells ]] || remote <<<'grep -q "args.part == .cells." ~/so_duck/robot/soduck/cli.py' ||
             stop "the Duck's program is from before new cells could be written down" "No walk with the new cells yet. bash robot/stage.sh 3 comes first, which measures them, with the new program or with the Duck's own, and then the stages after it to 5."
     fi
     hours_kept

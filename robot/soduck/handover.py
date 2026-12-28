@@ -109,6 +109,7 @@ def to_pi(record, config, progress, say=print):
     if progress.sent().get("to") == 2:
         del progress.data["sent"]
     progress.asked("arm", "forearm", "shoulder")             # measured since
+    (Path(record) / "last_out.json").unlink(missing_ok=True)      # and the reach that tipped last was before it
     if progress.floor() is not None and found.get("after_floor"):        # it fell and the PC's stage 2 came at once: asked at stage 3, a fall would take this new pass back
         progress.off_floor()
         progress.ask("body", "fell")                     # and whether it did fall: nobody has asked

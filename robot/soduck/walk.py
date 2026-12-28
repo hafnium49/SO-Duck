@@ -505,7 +505,9 @@ def subclass(upstream):
                 if self.controller is not None:
                     self.controller.shake()                              # whoever holds the gamepad: from here on it moves and stops nothing
                 self.file_faults()
-                if self.on_floor and self.brought_up is not None and not self.faults.get("floor"):
+                m = self.controller.machine if self.controller is not None else None
+                stands = m is None or m.mode != "walk" or m.held or self.dark       # else it ended in the middle of a step, and nobody sees how that goes on
+                if self.on_floor and stands and self.brought_up is not None and not self.faults.get("floor"):
                     try:
                         self.brought_up.off_floor()
                     except OSError as exc:
@@ -601,7 +603,10 @@ def subclass(upstream):
                     self.brought_up.data["sent"] = {"at": None, "to": 5}             # a look at the horns does not answer what the legs have read
                     self.brought_up.save()
                 if "floor" in new:
-                    self.brought_up.set_floor(WALK) if new["floor"] else self.brought_up.off_floor()
+                    if new["floor"]:
+                        self.brought_up.set_floor(WALK)
+                    elif not self.on_floor:              # that mark stays till this run has ended
+                        self.brought_up.off_floor()
             except OSError as exc:
                 self.controller.say(f"not written down ({exc}): after a repair, stages {1 if 'body' in new else 2} to 5 again")
 
