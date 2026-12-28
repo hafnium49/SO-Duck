@@ -27,7 +27,7 @@ def _read(path):
 
 def to_pc(fetched, config, progress):
     """Before stage 2, on the PC. fetched: the folder with the Pi's stages.json and duck_config.json as last copied from it.
-    What stage 2 itself has stored in `config` stays, unless stage 1 was passed anew since."""
+    What stage 2 itself has stored in `config` stays; a stage 2 that begins anew measures all of it again, and moves under the predicted figures till then."""
     known = _read(Path(fetched) / "stages.json") or {}
     first = (known.get("passed") or {}).get("1")
     theirs = _read(Path(fetched) / "duck_config.json")
