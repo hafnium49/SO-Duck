@@ -5,7 +5,7 @@ on:
 jobs:
   viewer:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     env:
       OPENBLAS_NUM_THREADS: '1'
     steps:

@@ -1,6 +1,9 @@
 """Tests of run_checks.py: that it reads every command the workflows run, and that a failure cannot look like a pass."""
 from pathlib import Path
+import contextlib
+import io
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -118,6 +121,14 @@ class RunChecksTests(unittest.TestCase):
         said = [r[2] for r in run_checks.run(["one"], lambda _: None)]
         self.assertEqual(said[0], "not run: no python3.99 here")
         self.assertTrue(all(s == f"passed with Python {run_checks.HERE}, not 3.99" for s in said[2:]), said)
+        self.flow("true")
+        self.as_asked(run_checks.HERE)                  # the right version, but nobody knows what is installed in it
+        said = [r[2] for r in run_checks.run(["one"], lambda _: None)]
+        self.assertTrue(all(s == "passed with this Python's own packages" for s in said[2:]), said)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(run_checks.main(["one"]), 0)
+        self.assertIn("no full pass. `python scripts/run_checks.py --pythons one`", out.getvalue())
         self.flow("false")
         self.as_asked("3.99")
         self.assertEqual(run_checks.main(["one"]), 1)
@@ -138,18 +149,18 @@ esac
         for name in ("python", "python3"):
             self.flow(f"! {name} -m something")
             self.as_asked("3.99")
-            self.assertFalse(run_checks.python_for("one")[1])                           # another workflow's packages are not this one's
+            self.assertTrue(run_checks.python_for("one")[1])                            # another workflow's packages are not this one's
             (run_checks.KEPT / "broken").touch()                                        # interrupted, and then made again
             with self.assertRaises(subprocess.CalledProcessError):
                 run_checks.main(["--pythons", "one"])
-            self.assertFalse(run_checks.python_for("one")[1])
+            self.assertTrue(run_checks.python_for("one")[1])
             (run_checks.KEPT / "broken").unlink()
             self.assertEqual(run_checks.main(["--pythons", "one"]), 0)
             self.assertEqual((run_checks.KEPT / "pip").read_text(encoding="utf-8"), "-m pip install numpy\n")
             self.assertEqual([r[2] for r in run_checks.run(["one"], lambda _: None)], ["passed", "not run: an install", "passed", "passed", "passed"])
             one = run_checks.FLOWS / "one.yml"
             one.write_text(one.read_text(encoding="utf-8").replace("install numpy", "install numpy scipy"), encoding="utf-8")
-            self.assertFalse(run_checks.python_for("one")[1])                           # what it installs has changed since
+            self.assertTrue(run_checks.python_for("one")[1])                            # what it installs has changed since
             for path in (run_checks.KEPT / "pip", *run_checks.KEPT.glob("3.99-*/" + run_checks.READY)):
                 path.unlink()
 
@@ -172,6 +183,27 @@ esac
         self.as_asked(run_checks.HERE)
         self.assertEqual([r[2] for r in run_checks.run(["one"], lambda _: None)][0], "FAILED")
         self.assertEqual(run_checks.main(["one"]), 1)
+
+    @unittest.skipUnless(hasattr(os, "geteuid") and os.geteuid() == 0 and shutil.which("setpriv"), "needs root")
+    def test_the_ordinary_user_gets_the_same_python_whatever_the_umask(self):
+        self.flow('case $(command -v python) in "$RUNNER_TEMP"/*) ;; *) exit 1;; esac # test_sitting.sh')
+        before = os.umask(0o077)
+        try:
+            self.assertEqual([r[2] for r in run_checks.run(["one"], lambda _: None)][2], "passed")
+        finally:
+            os.umask(before)
+
+    def test_the_reading_alone(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(setattr, run_checks, "ROOT", run_checks.ROOT)
+        run_checks.ROOT = Path(folder.name)
+        (run_checks.ROOT / "a.py").write_text("x = 1\n", encoding="utf-8")
+        self.flow("false")                              # none of the workflow's commands is run
+        self.as_asked(run_checks.HERE)
+        self.assertEqual(run_checks.main(["--read"]), 0)
+        (run_checks.ROOT / "a.py").write_text("x = = 1\n", encoding="utf-8")
+        self.assertEqual(run_checks.main(["--read"]), 1)
 
     def test_an_unknown_name_is_refused(self):
         with self.assertRaises(SystemExit):

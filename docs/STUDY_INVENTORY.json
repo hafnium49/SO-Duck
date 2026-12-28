@@ -32,8 +32,8 @@
     },
     {
       "path": ".claude/skills/so-duck-ship/SKILL.md",
-      "bytes": 4199,
-      "sha256": "77f0e9f729a99ea61d4090b0ed02aa0bfd0dfc1f0cf374649e9f5e0924887336"
+      "bytes": 4276,
+      "sha256": "84bcf3880c130c711f7d840fc62b52be8c316549774c92cf62254b5b984ab0a9"
     },
     {
       "path": ".gitattributes",
@@ -63,7 +63,7 @@
     {
       "path": ".github/workflows/hollow.yml",
       "bytes": 1177,
-      "sha256": "665c39192402fcf7bb37386d20d8808d411ea40af2830208eff991176259392a"
+      "sha256": "082d50ca3cabbdd377ebf66d6cc7091d06225722a33422633fa42a40f415534a"
     },
     {
       "path": ".github/workflows/robot.yml",
@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 61482,
-      "sha256": "d0aa12922fdea97218a78531320f9bf3915073cfaa6bf1367dd680446dc07656"
+      "bytes": 61674,
+      "sha256": "807266476cf2d6cb188bbd4495727a7b433d75d1c62262f88c1139cad751235c"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -2392,8 +2392,8 @@
     },
     {
       "path": "scripts/check_merge.py",
-      "bytes": 9610,
-      "sha256": "1c5903fb5ac7ae35bf90cf8e24d770abe262e2b8ec45183512d74ff888c8557d"
+      "bytes": 9865,
+      "sha256": "a61b0f66898b7683672088fee6402d5c2d0c8b2d29f6961ef856edff6b3a4049"
     },
     {
       "path": "scripts/check_owner_tasks.py",
@@ -2427,8 +2427,8 @@
     },
     {
       "path": "scripts/run_checks.py",
-      "bytes": 16018,
-      "sha256": "09dd5dcbf059aca10df1e98bde1368085088602bdc57b1e1018746e6ec8eedc4"
+      "bytes": 17217,
+      "sha256": "b09dc99adb8e465ef4515ee88535d0f9dc456675a335ec7a228bc69e5591877b"
     },
     {
       "path": "scripts/state.py",
@@ -2442,8 +2442,8 @@
     },
     {
       "path": "scripts/test_git_tools.py",
-      "bytes": 34168,
-      "sha256": "4b62b6b2bca809adf044148afc4b7bcd4f6e20031ced657d5b3abbb748895748"
+      "bytes": 35191,
+      "sha256": "f5586bab8dd055811eacd5bec7a2269c114c1b4fa53fd12bdc55aa2eae9080e2"
     },
     {
       "path": "scripts/test_handoff.py",
@@ -2452,8 +2452,8 @@
     },
     {
       "path": "scripts/test_run_checks.py",
-      "bytes": 9355,
-      "sha256": "d4f22dc16fed3a46abef8961f5f7eb019c92079aee6a8c7a8a5a2192651fbab9"
+      "bytes": 11074,
+      "sha256": "7940aa987f3294d018214c160ade38c21eddf1922370f48d38d1eeb1fdc59bde"
     },
     {
       "path": "scripts/verify_repository.py",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124378521
+  "total_bytes": 124382986
 }
