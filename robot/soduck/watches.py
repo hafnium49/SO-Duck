@@ -13,6 +13,21 @@ from dataclasses import dataclass
 import numpy as np
 
 
+REGULATOR_V = 6.2                       # (call) what the Pi's 5 V regulator still needs at a walk's peaks: below it the Pi goes, and the robot falls
+COLD_SHARE = 0.03                       # (call) by how much of its sag a pack sags more for each degree colder: cells give way about half as much again from 25 C to 10
+ROOM_C = 25                             # (call) stage 3's coldest servo may still have been warm from the work before: the cells were hardly warmer than this
+COLDER = ". It is {:.0f} degrees colder than at stage 3, and cold cells give way more: if a full battery is not enough, an hour in a warm room is"
+
+
+def walks_from(battery, coldest):
+    """The volts from which a walk may begin, by stage 3's battery.json, and by how many degrees the robot is colder now than it was then."""
+    need, was = float(battery["walks_from_v"]), battery.get("coldest_c")
+    was = None if was is None else min(was, ROOM_C)
+    if was is None or coldest is None or not was > coldest:
+        return need, 0.0
+    return max(need, REGULATOR_V + float(battery["dip_v"]) * (1 + COLD_SHARE * (was - coldest))), float(was - coldest)
+
+
 @dataclass
 class BatteryThresholds:
     """Per cell of the 2S pack, volts. ASSUMED until DESIGN 7.3's budget sets them from the cells as built."""
@@ -47,15 +62,25 @@ class BatteryWatch:
         return self.level
 
 
+WARM = 25                            # (call) C below its limit: a leg's servo warmer than this has too little left for minutes of walking (spikes/walking/REPORT.md)
+
+
 class TemperatureWatch:
     """Stops new motion when a servo comes within `margin` of its own protection limit, read from it at start."""
 
-    def __init__(self, limits, margin=10):
+    MARGIN = 10                          # C
+
+    def __init__(self, limits, margin=MARGIN):
         self.limits = dict(limits)       # id -> Max_Temperature_Limit read from the servo
         self.margin = margin
 
     def hot(self, temperatures):
         return [i for i, t in temperatures.items() if i in self.limits and t >= self.limits[i] - self.margin]
+
+    def warm(self, temperatures, legs):
+        """The warmest of these leg servos and the temperature to cool below, if it is too warm to set off on another walk. None: none is."""
+        over = [(t - self.limits[i], i) for i, t in temperatures.items() if i in legs and i in self.limits and t >= self.limits[i] - WARM]
+        return (max(over)[1], self.limits[max(over)[1]] - WARM) if over else None
 
 
 class SaturationWatch:
@@ -173,6 +198,9 @@ def turned(v, before, now):
     return v if c < -0.9 else v * c + cross(axis, v) + axis * float(axis @ v) / (1.0 + c)
 
 
+FALL_DEG = 35.0                      # (ASSUMED) BRINGUP.md, What the arm does when the robot falls
+
+
 class FallWatch:
     """A fall: the trunk turned more than tilt_deg from how it stood (BRINGUP.md's falls rule; spikes/falls).
 
@@ -197,7 +225,7 @@ class FallWatch:
     G = 9.81
     GYRO_MOST = 12.0                     # rad/s about one axis: a robot this high turns at 3 to 5 as it tips over. More is a garbage reading
 
-    def __init__(self, tilt_deg=35.0, time_const_s=0.05, drift_deg_s=2.0, lifted_s=1.0, settle_s=0.5, over_deg=75.0):
+    def __init__(self, tilt_deg=FALL_DEG, time_const_s=0.05, drift_deg_s=2.0, lifted_s=1.0, settle_s=0.5, over_deg=75.0):
         self.cos_limit = math.cos(math.radians(tilt_deg))
         self.cos_over = math.cos(math.radians(over_deg))
         self.time_const_s = time_const_s

@@ -173,6 +173,7 @@ def test_every_object_carries_the_settings_that_a_printer_profile_would_change(p
 
 def test_build_guide_names_the_settings(root):
     build = (root / "hollow/BUILD.md").read_text(encoding="utf-8")
+    assert f"{project.WALL_MM_S} mm/s, and {project.SMALL_MM_S} round the screw holes" in build and project.SMALL_MM_S < project.WALL_MM_S <= 60
     assert "parts/print_project.3mf" in build and "parts/print_second.3mf" in build
     for name, profile in params.PRINT_PROFILE.items():
         row = next(line for line in build.splitlines() if re.match(rf"\| `{name}` \| {profile['walls']} \|", line))

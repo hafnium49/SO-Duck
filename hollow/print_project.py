@@ -80,6 +80,9 @@ OPEN_BORES = {
     "elbow_to_forearm_roll": tuple((x, y, z0, z1, 3.0) for x in (-4.95, 4.95) for y in (-4.95, 4.95) for z0, z1 in ((-12.0 if x < 0 else -15.3, 0.0), (36.4, 41.9 if x < 0 else 47.1))),
     "forearm_roll_to_wrist": tuple((x, y, 0.0, 70.2, 3.1) for x in (-4.95, 4.95) for y in (-4.95, 4.95)),
 }
+# The outer walls carry most of a bend across the layers, and how well a layer holds on to the last one falls with speed. A fast printer's
+# profile has 100 to 200 mm/s there. No weight would show it, so it is set here: 60 at the most, and slow round the screw holes.
+WALL_MM_S, SMALL_MM_S = 45, 25
 # The masses are of prints with these. A printer's own profile sets several of them otherwise, and
 # without them the forearm link comes out 4 g lighter, so they go with each object as well.
 FIXED = {
@@ -90,6 +93,7 @@ FIXED = {
     "wall_transition_filter_deviation": "25%", "wall_transition_angle": 10, "wall_distribution_count": 1, "min_feature_size": "25%",
     "min_bead_width": "85%", "bridge_flow_ratio": 1, "thick_bridges": 1, "elefant_foot_compensation": 0, "xy_size_compensation": 0,
     "slice_closing_radius": 0.049, "slicing_mode": "regular", "raft_first_layer_expansion": 0.5, "interface_shells": 0, "infill_first": 0, "fuzzy_skin": "none",
+    "external_perimeter_speed": WALL_MM_S, "small_perimeter_speed": SMALL_MM_S,
 }
 
 
@@ -98,7 +102,7 @@ FIXED = {
 OTHER_PROFILE = {
     "solid_infill_below_area": 0, "infill_overlap": "10%", "infill_anchor": 2.5, "infill_anchor_max": 12, "thin_walls": 0, "extra_perimeters": 0,
     "elefant_foot_compensation": 0.2, "top_fill_pattern": "monotoniclines", "thick_bridges": 0, "top_solid_min_thickness": 0.7,
-    "bottom_solid_min_thickness": 0.5, "first_layer_extrusion_width": 0.42, "perimeters": 2, "fill_density": "15%", "fill_pattern": "grid",
+    "bottom_solid_min_thickness": 0.5, "first_layer_extrusion_width": 0.42, "external_perimeter_speed": 170, "small_perimeter_speed": 170, "perimeters": 2, "fill_density": "15%", "fill_pattern": "grid",
 }
 
 
@@ -199,7 +203,11 @@ def project(plate=FIRST):
         'Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>\n',
         "3D/3dmodel.model": head + '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" '
         'xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06">\n<metadata name="slic3rpe:Version3mf">1</metadata>\n'
-        f'<metadata name="Title">SO-Duck printed parts</metadata>\n<resources>\n{"".join(objects)}</resources>\n<build>\n{"".join(items)}</build>\n</model>\n',
+        # Bambu Studio and OrcaSlicer read the zones as zones only in a file that names PrusaSlicer here; otherwise each part and its boxes are one lump
+        '<metadata name="Application">PrusaSlicer-2.7.2</metadata>\n'
+        f'<metadata name="Title">SO-Duck printed parts</metadata>\n'
+        '<metadata name="LicenseTerms">Parts of the SO-101 arm by TheRobotStudio (SO-ARM100, Apache-2.0) are in these; see docs/PROVENANCE.md of the SO-Duck repository</metadata>\n'
+        f'<resources>\n{"".join(objects)}</resources>\n<build>\n{"".join(items)}</build>\n</model>\n',
         "Metadata/Slic3r_PE_model.config": f'{head}<config>\n{"".join(configs)}</config>\n',
     }
     out = io.BytesIO()

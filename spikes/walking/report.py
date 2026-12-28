@@ -29,6 +29,7 @@ from soduck.modes import soles_level  # noqa: E402
 
 FAST = "gait 1.3"
 REQUIRED = ("score", "carry", "stop", "command", "pause", "react")
+ALONG = 0.8         # the full stick ahead and back, of what the trials walked: at all of it 5 of 256 walks back of the worst robots fell, and 20 in 480 where the servos rub hardest; at 0.8 none, and 2 (REPORT.md)
 NOT_COVERED = "an IMU or a servo that dies while walking, a push, ankles set 3 deg off or more, a loaded gripper: REPORT.md"
 
 
@@ -92,7 +93,7 @@ def stand(data):
 
 
 def summary(data):
-    out = {k: data[k] for k in ("policy_sha256", "contract_sha256", "model_sha256", "additions_sha256", "mass_kg", "posture", "limits")}
+    out = {k: data[k] for k in ("policy_sha256", "contract_sha256", "model_sha256", "additions_sha256", "mass_kg", "posture", "limits")} | {"gait": data.get("gait", 1.0)}
     out["falls"] = {}
     for family in REQUIRED[:4] + ("sensor", "body", "arm_off", "load", "imu", "pause", "react", "servo", "servo_end", "zeros"):
         rows = {}
@@ -145,6 +146,7 @@ def summary(data):
 def clearance(data, source, offer_fast=True):
     """(the clearance or None, what stands against it). offer_fast=False leaves the faster gait out whatever its trials say."""
     against = []
+    trials.set_gait(data["gait"])
     for f in REQUIRED:                               # every trial of the family, not some
         missing = {name for name, _ in trials.FAMILIES[f]()} - set(data.get(f, {}))
         if missing:
@@ -162,7 +164,7 @@ def clearance(data, source, offer_fast=True):
     x, y, yaw = data["limits"]
     count = sum(wanted(f, n) and (fast or FAST not in n) for f in REQUIRED for n in data[f])
     return {"policy_sha256": data["policy_sha256"], "contract_sha256": data["contract_sha256"], "source": source, "simulation_only": True,
-            "x": [-x, x], "y": [-y, y], "yaw": [-yaw, yaw], "fast_gait": fast, "carry": data["posture"],
+            "x": [-round(ALONG * x, 3), round(ALONG * x, 3)], "y": [-y, y], "yaw": [-yaw, yaw], "fast_gait": fast, "gait": data["gait"], "carry": data["posture"],
             "trials": count, "falls": 0, "not_covered": NOT_COVERED, "mass_kg": data["mass_kg"], "model_sha256": data["model_sha256"],
             "additions_sha256": data["additions_sha256"], "stand": stand(data)}, []
 

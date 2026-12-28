@@ -28,12 +28,13 @@ JAW = config.ARM_IDS[config.JAW]
 
 class Pad:
     def __init__(self, run):
-        self.run, self.on, self.axes = run, True, {}
+        self.run, self.on, self.axes, self.hat = run, True, {}, (0, 0)
+        self.since = None
         self.buttons = dict.fromkeys(("A", "B", "X", "Y", "LB", "RB"), False)
 
     @property
     def latest(self):
-        return gp.Sample(self.run.t, dict(self.axes), dict(self.buttons), (0, 0), connected=self.on)
+        return gp.Sample(self.run.t, dict(self.axes), dict(self.buttons), self.hat, connected=self.on, changed_t=self.since)
 
     def hold(self, name, seconds):
         self.buttons[name] = True
@@ -143,7 +144,7 @@ def test_a_fall_is_seen_though_a_foot_switch_stays_open(feet):
 
 # ------------------------------------------------------------------ 4: something in the jaws
 def test_a_park_with_something_in_the_jaws_can_still_be_done_once_it_is_out():
-    """'parking: waiting for the jaw to close (empty the gripper)': meanwhile the gripper pushes itself into its overload."""
+    """'parking: waiting for the jaw to close (press B first, then empty the gripper)': meanwhile the gripper pushes itself into its overload."""
     run = begun("jaw open", seconds=2.0)
     take_out = between_the_jaws(run, 9.0)
     run.go("park", seconds=6.0)
@@ -173,7 +174,7 @@ def off_the_pad_with_the_jaw_held():
     take_out = between_the_jaws(run, 4.0)
     run.go(seconds=0.5)
     run.c.pad.hold("Y", 1.2)
-    assert any("waiting for the jaw" in t and "hold B to stay" in t for t in run.said)
+    assert any("waiting for the jaw" in t and "hold B first" in t for t in run.said)
     return run, take_out
 
 
@@ -342,6 +343,137 @@ def test_an_arm_on_its_way_back_on_a_critical_battery_is_not_stopped():
     assert "battery critical: the arm parks after this motion" in run.said and "stopped: holding" not in run.said
 
 
+@pytest.mark.parametrize("servo", [41, 13])
+@pytest.mark.parametrize("seconds", [3.0, 25.0])
+def test_a_servo_that_is_too_hot_sends_the_arm_home(servo, seconds):
+    """Held out where it was, the load kept the servo warm, no park was taken, and the stop would have dropped the arm. On its way out, or at its target."""
+    run = begun("go 13", seconds=seconds)
+    run.port.servos[servo].set("Present_Temperature", 61)
+    assert run.go(seconds=60.0, until=lambda: run.c.machine.mode == "park"), run.said[-5:]
+    assert f"servo {servo}: too hot" in run.said and any(t.startswith("a servo is too hot: the arm") or t == "a servo is too hot: parking" for t in run.said), run.said[-8:]
+    assert not any("battery" in t or "parking cancelled" in t for t in run.said)
+    run.c.lines.append("unpark")
+    run.go(seconds=2.0)
+    assert run.c.machine.mode == "park" and "a servo is too hot: the arm stays on its pad. Let it cool" in run.said
+
+
+def laid(off):
+    """The arm on its pad, these servos so many degrees off, as a hand left it."""
+    run = Run()
+    for name, angle in zip(config.STUDY_LEGS + config.ARM, STUDY.park):
+        i = (config.LEG_IDS | config.ARM_IDS)[name]
+        run.put(i, angle + math.radians(off.get(i, 0.0)))
+    return run
+
+
+def test_the_hand_that_lays_the_arm_is_told_the_joint_that_is_too_far_off():
+    """The wrist's 7.5 degrees may be, the shoulder's 2.6 may not: named by the larger one, the person turned the wrist and was refused again."""
+    run = laid({41: 2.6, 44: 7.5})
+    run.go("start", seconds=0.5)
+    assert run.said[-1].endswith("the shoulder pitch is 2.6 deg off"), run.said
+
+
+def test_a_stop_ends_the_wrists_way_on_the_pad_and_y_takes_it_up_again():
+    run, goal = laid({44: 7.5}), lambda: run.port.servos[44].get("Goal_Position")
+    run.go("start", seconds=0.3)
+    run.go("stop", seconds=0.1)
+    stopped = goal()
+    run.go(seconds=2.0)
+    assert goal() == stopped
+    run.go("unpark", seconds=2.5)
+    assert run.c.machine.mode == "park" and "the wrist turns to its place on the pad: Y again in two seconds" in run.said
+    assert run.go("unpark", seconds=40.0, until=lambda: run.c.machine.mode == "arm"), run.said[-3:]
+
+
+def test_a_wrist_that_does_not_come_to_its_place_is_named():
+    run = laid({44: 7.5})
+    run.port.servos[44].step = lambda dt: None
+    run.go("start", seconds=3.0)
+    run.go("unpark", seconds=1.0)
+    assert run.c.machine.mode == "park" and "the wrist flex does not come to its place on the pad: 7.5 deg off" in run.said[-1], run.said
+
+
+@pytest.mark.parametrize("off, starts", [({44: 6.0, 45: -6.0}, True), ({43: 7.5}, True), ({44: 10.0}, False), ({41: 3.0}, False)])
+def test_an_arm_that_a_hand_laid_on_its_pad_starts(off, starts):
+    """No hand sets six joints to two degrees. The servos turn the wrist the rest of the way, and what is still too far off is named."""
+    run = laid(off)
+    run.go("start", seconds=3.0)
+    assert (run.c.machine.mode == "park") is starts, run.said
+    if starts:
+        run.go("unpark", seconds=60.0, until=lambda: run.c.machine.mode == "arm")
+        assert run.c.machine.mode == "arm", run.said[-5:]
+    else:
+        name = {44: "wrist flex", 41: "shoulder pitch"}[next(iter(off))]
+        assert any(f"hand first: the {name} is {abs(next(iter(off.values()))):.1f} deg off" in t for t in run.said), run.said
+
+
+@pytest.mark.parametrize("cycles, cancelled", [(2, False), (6, True)])
+def test_a_reading_of_nothing_for_a_moment_is_no_dead_imu(cycles, cancelled):
+    run, n = begun(), [0]
+
+    def plain():
+        n[0] += 1
+        return np.r_[0.001 * math.sin(n[0]), 0.0, 0.0, 0.001 * math.sin(n[0]), 0.0, 9.81]
+    run.c.imu = plain
+    run.go("park", seconds=2.0)
+    assert run.c.machine.mode == "moving", run.said
+    run.c.imu = lambda: np.zeros(6)
+    run.go(seconds=0.02 * cycles)
+    run.c.imu = plain
+    run.go(seconds=0.5)
+    assert ("parking cancelled" in run.said) is cancelled, run.said[-5:]
+
+
+def test_an_arm_at_rest_gives_five_seconds_before_it_parks_for_a_warm_servo():
+    """A hand may be in there: heat comes without the "low" that a battery gives first. One reading at the limit moves nothing at all."""
+    run = begun("go 13", seconds=27.0)
+    assert run.c.machine.mode == "arm"
+    servo, was = run.port.servos[43], run.joints()
+    for k in range(10):
+        servo.set("Present_Temperature", 55 if k % 2 else 54)          # the arm's sit in printed PLA, and it softens from there
+        run.go(seconds=0.5)
+    assert np.degrees(np.abs(run.joints() - was)).max() < 0.5 and not any("parks" in t for t in run.said)
+    servo.set("Present_Temperature", 56)
+    run.go(seconds=5.5)
+    assert np.degrees(np.abs(run.joints() - was)).max() < 0.5 and "a servo is too hot: hands away from the arm, it parks in 5 s" in run.said
+    assert run.go(seconds=60.0, until=lambda: run.c.machine.mode == "park"), run.said[-3:]
+
+
+def test_a_servo_that_is_hot_because_something_holds_it_is_not_driven_on():
+    """Sent home, its goal ran 17 degrees past the joint. A stage breaker found it."""
+    run = begun("go 13", seconds=27.0)
+    servo = run.port.servos[42]
+    servo.step = lambda dt: None                         # whatever holds it
+    servo.set("Present_Temperature", 61)
+    furthest = 0.0
+    for _ in range(600):
+        run.go(seconds=0.02)
+        at = np.array([ft.steps_to_rad(servo.get(name)) for name in ("Goal_Position", "Present_Position")])
+        furthest = max(furthest, abs(math.degrees(at[0] - at[1])))
+    assert run.c.machine.mode == "arm" and "servo 42: held back from its target" in run.said and furthest < 8.0, (furthest, run.said[-4:])
+
+
+def test_zeros_that_come_again_and_again_are_told():
+    """One in four readings was enough to hide them. A stage breaker found it."""
+    run, n = begun(), [0]
+
+    def imu():
+        n[0] += 1
+        return np.r_[0.001 * math.sin(n[0]), 0.0, 0.0, 0.001 * math.sin(n[0]), 0.0, 9.81] if n[0] % 4 == 0 else np.zeros(6)
+    run.c.imu = imu
+    run.go(seconds=2.0)
+    assert any("IMU fault" in t for t in run.said), run.said
+
+
+def test_a_hot_servo_with_another_trip_stops_the_arm_as_before():
+    run = begun("go 13", seconds=4.0)
+    run.port.servos[41].set("Present_Temperature", 61)
+    run.port.servos[42].mute = True
+    n = len(run.said)
+    run.go(seconds=1.0)
+    assert run.c.machine.mode == "arm" and run.c.machine.player.motion is None, run.said[n:]
+
+
 def test_a_critical_battery_is_told_while_the_link_is_lost():
     run = begun("go 13", seconds=4.0)
     run.c.pad.on = False
@@ -392,7 +524,7 @@ def test_ctrl_c_in_a_reach_says_that_the_servos_still_hold(tmp_path, monkeypatch
         return once()
     walker.once = pressed
     walker.run()
-    assert walker.controller.machine.mode == "moving"
+    assert walker.controller.machine.mode == "arm"           # stopped along its path first
     assert all(s.get("Torque_Enable") for s in walker.hwi.bus.port.servos.values())
     told = (capsys.readouterr().out.split("Starting")[-1] + " ".join(said[-1:]))
     assert "hold" in told and "TURNING OFF" not in told, told
@@ -444,6 +576,11 @@ def test_the_walking_script_takes_the_battery_that_a_walk_needs_from_stage_3(tmp
     (tmp_path / "again").mkdir()
     walker, _ = live_walker(tmp_path / "again", monkeypatch, 10, {})
     assert walker.controller.machine.walks_from_v == 0.0
+    monkeypatch.setattr(walk, "RECORD", tmp_path / "record")
+    (tmp_path / "record" / "stage3" / "battery.json").write_text("{")                  # a card that was cut off while it wrote: the limit was gone without a word
+    (tmp_path / "third").mkdir()
+    walker, said = live_walker(tmp_path / "third", monkeypatch, 10, {})
+    assert walker.controller.machine.walks_from_v == 8.0
 
 
 # ------------------------------------------------------------------ faults that the repairs of the above had
@@ -671,10 +808,12 @@ def test_a_second_slip_of_the_leg_is_told_again():
     run = begun(seconds=0.5)
     knee = run.port.servos[config.LEG_IDS["left_knee"]]
     step = knee.step
+    shook = []
+    run.c.shake = lambda: shook.append(run.said[-1])         # it asks for a person's hands
     for times in (1, 2):
         slips(run, "left_knee", 20.0)
         run.go(seconds=2.0)
-        assert sum("left_knee stands" in t for t in run.said) == times
+        assert sum("left_knee stands" in t for t in run.said) == times == sum("left_knee stands" in t for t in shook)
         knee.step = step
         run.go(seconds=1.0)
 
@@ -700,6 +839,40 @@ def test_an_arm_that_leaves_its_pad_stops_when_a_leg_slips():
         ("told to hold it until the arm is on its pad; the arm went off the pad, to the hub", m.mode, run.said[-4:])
 
 
+def test_a_jog_does_not_go_on_for_ever_on_one_unchanged_sample():
+    """A radio that is gone gives the last values on until the system notices, and a stick at its rim, a d-pad or a trigger looks no different then."""
+    run = begun("free", seconds=1.0)
+    run.go(seconds=1.0)
+    m = run.c.machine
+    run.c.pad.axes, run.c.pad.since = {"left_x": -1.0}, run.t
+    at = m.hold.copy()
+    run.go(seconds=2.5)
+    assert np.abs(m.hold - at)[10:].max() > 0.02
+    run.go(seconds=1.5)
+    at = m.hold.copy()
+    run.go(seconds=5.0)
+    assert np.array_equal(at, m.hold) and sum("the gamepad has read the same" in t for t in run.said) == 1, run.said
+    run.c.pad.axes, run.c.pad.since = {}, run.t
+    run.go(seconds=0.2)
+    run.c.pad.axes, run.c.pad.since = {"left_x": 1.0}, run.t
+    run.go(seconds=1.0)
+    assert np.abs(m.hold - at)[10:].max() > 0.01
+
+
+def test_an_arm_on_its_way_is_not_cut_off_dead_when_the_program_ends():
+    run = begun("go 13", seconds=6.0)
+    m, n = run.c.machine, []
+    assert m.mode == "moving"
+    before = m.hold.copy() if m._goal is None else m._goal.copy()
+
+    def cycle():
+        run.go(seconds=config.LOOP_S)
+        n.append(m._goal.copy())
+    controller.to_a_stand(run.c, cycle, run.said.append)
+    steps = np.abs(np.diff(np.array([before, *n])[:, 10:], axis=0)).max(axis=1)
+    assert m.mode == "arm" and 3 < len(n) < 100 and steps[0] > 3 * steps[-2] and steps[-1] < 1e-3, (len(n), steps)
+
+
 def test_a_leg_held_in_a_move_between_the_stances_is_told_truly():
     """On the stand, both feet free, a block or a hand in the way: nothing goes to a pad."""
     run = begun(seconds=0.2)
@@ -715,7 +888,102 @@ def test_a_leg_held_in_a_move_between_the_stances_is_told_truly():
     step, at = leg.step, leg.true_position
     leg.step = lambda dt: (step(dt), setattr(leg, "true_position", at), leg.set("Present_Position", round(at)))
     run.go("stance walking", seconds=6.0)
-    assert told(run) and TO_PAD not in " ".join(told(run)), (m.mode, run.said[-3:])
+    assert any("something holds servo 20" in t for t in run.said) and m.mode == "arm", (m.mode, run.said[-3:])
+
+
+def on_the_stand():
+    run = begun(seconds=0.2)
+    m = run.c.machine
+    m.sets, m.restance, m.stance = dict(SETS), dict(RESTANCE), "study"
+    for move in m.restance.values():
+        move.between = True
+    m._use_set(SETS["study"])
+    run.c.hubs = {k: s.hub[:10] for k, s in SETS.items()}
+    run.c.feet = lambda: (False, False)
+    run.go(seconds=0.5)
+    return run
+
+
+def caught(run, name):
+    """A finger in that joint: the servo stands, whatever it is asked for. Returns how far it is asked beyond that, in degrees."""
+    leg = run.port.servos[config.LEG_IDS[name]]
+    step, at = leg.step, leg.true_position
+    leg.step = lambda dt: (step(dt), setattr(leg, "true_position", at), leg.set("Present_Position", round(at)))
+    return (lambda: abs(leg.get("Goal_Position") - at) * 360 / 4096), (lambda: setattr(leg, "step", step))
+
+
+@pytest.mark.parametrize("b", [False, True])
+@pytest.mark.parametrize("name, into_s", [("left_knee", 0.0), ("left_knee", 0.6), ("right_ankle", 0.6), ("left_hip_pitch", 1.0), ("left_ankle", 0.3)])
+def test_a_finger_in_a_leg_joint_is_not_pressed_on(name, into_s, b):
+    """Half of the joints travel too little for the ten degrees of a leg that gives way: they pushed on at full torque, after B too."""
+    run = on_the_stand()
+    run.go("stance walking", seconds=0.02 + into_s)
+    pushes, freed = caught(run, name)
+    n = len(run.said)
+    run.go(seconds=0.4)
+    run.go(*["stop"] * b, seconds=2.2)
+    assert pushes() < 0.5 and run.c.machine.mode == "arm" and sum("something holds servo" in t for t in run.said[n:]) == 1, (pushes(), run.said[n:])
+    run.go(seconds=5.0)
+    assert pushes() < 0.5
+    freed()
+    run.go("stance walking", seconds=6.0)
+    assert np.abs(run.joints()[:10] - SETS["walking"].hub[:10]).max() < math.radians(1.0) and run.c.machine.stance == "walking", run.said[n:]
+
+
+@pytest.mark.parametrize("name, into_s", [("right_ankle", 0.6), ("left_ankle", 1.0), ("right_ankle", 1.0), ("left_knee", 1.2), ("left_hip_yaw", 1.6)])
+@pytest.mark.parametrize("line", ["park", "stance walking", "stance study", None])
+def test_a_finger_that_is_still_there_is_not_pressed_on_by_the_next_command(name, into_s, line):
+    """The way back to the hub, the way to the pad, or the trim alone, for as long as nobody did anything, went on against it with ten degrees and more."""
+    run = on_the_stand()
+    run.go("stance walking", seconds=into_s)
+    pushes, _ = caught(run, name)
+    run.go(seconds=3.0)
+    run.go(*[line] * (line is not None), seconds=8.0)
+    assert pushes() < 3.5, (pushes(), run.said[-3:])
+
+
+def test_the_other_legs_go_on_carrying_what_they_carry_as_one_is_let_go():
+    run = on_the_stand()
+    run.c.legs.trim = np.zeros(10)
+    run.c.legs.trim[7] = math.radians(6.0)
+    out = SimpleNamespace(pose=run.c.machine.hold.copy())
+    out.pose[2] += math.radians(8.0)                         # the left hip's pitch, far behind
+    run.c.legs_went, run.c.caught_s = True, 2.0
+    assert run.c._caught(out) and run.c.legs.trim[7] == pytest.approx(math.radians(6.0)) and run.c.legs.trim[2] == 0.0
+
+
+def test_the_name_of_the_stance_in_use_leads_the_legs_home_and_not_the_arm():
+    run = on_the_stand()
+    run.go("stored", "go 13", seconds=27.0)
+    m = run.c.machine
+    at, n = m.hold.copy(), len(run.said)
+    assert not np.allclose(at[10:], m.hub[10:], atol=0.1)
+    run.go("stance study", seconds=3.0)
+    assert np.array_equal(at, m.hold) and any("already in the study stance" in t for t in run.said[n:]), run.said[n:]
+
+
+def test_a_finger_in_a_leg_joint_while_the_arm_lies_on_its_pad():
+    run = on_the_stand()
+    run.go("park", seconds=16.0)
+    m = run.c.machine
+    assert m.mode == "park"
+    away = m.hold.copy()
+    away[3] += math.radians(8.0)                             # the knee
+    m.leg_goal = away[:10]
+    pushes, _ = caught(run, "left_knee")
+    run.go(seconds=3.0)
+    assert m.mode == "park" and pushes() < 0.5 and any("something holds servo 23" in t and "hold Y again" in t for t in run.said), (pushes(), run.said[-3:])
+
+
+def test_legs_that_a_heavy_robot_pulls_at_are_not_taken_for_held_ones():
+    """The move between the stances with two degrees of sag in two joints: followed within a degree."""
+    run = on_the_stand()
+    for name, deg in (("left_knee", 2.0), ("right_hip_roll", -2.0)):
+        servo = run.port.servos[config.LEG_IDS[name]]
+        servo.external_nm = lambda s, d=math.radians(deg): d * 0.661 * max(s.get("P_Coefficient"), 1)
+    run.go(seconds=2.0)
+    run.go("stance walking", seconds=5.0)
+    assert run.c.machine.stance == "walking" and not any("something holds" in t for t in run.said), run.said[-3:]
 
 
 @pytest.mark.parametrize("how", ["B", "hub"])
@@ -1508,7 +1776,7 @@ def test_what_acts_at_rest_gets_a_word_where_it_does_not(press):
     st = Status(present=m.hub.copy(), jaw=0.5, jaw_open=False, stance="study")       # something is in the gripper
     m.cycle([gp.Intent("go")], st)
     assert m.pending is not None
-    assert "it waits for the jaw still: empty the gripper, or B" in m.cycle([gp.Intent(*press)], st).messages
+    assert "it waits for the jaw still: B first, then empty the gripper" in m.cycle([gp.Intent(*press)], st).messages
     m, st = machine_at()
     step(m, st, [gp.Intent("park")], 3000)
     assert m.mode == "park" and any("that does nothing in Park" in t for t in step(m, st, [gp.Intent(*press)], 1))
@@ -1523,3 +1791,64 @@ def test_a_flat_battery_sends_no_arm_off_that_has_a_joint_without_torque():
     for _ in range(100):
         step(m, st, [], 1)
         assert m.mode == "arm" and np.allclose(st.present, at)
+
+
+HELD_OVER = {"a stick": ("axes", {"left_y": -1.0}), "the d-pad": ("hat", (0, 1)), "a trigger": ("axes", {"right_trigger": 1.0})}
+
+
+def moved(run, seconds):
+    """How far the arm and the jaw go from now on (deg)."""
+    was = np.r_[run.joints()[10:], ft.steps_to_rad(run.port.servos[JAW].true_position)]
+    run.go(seconds=seconds)
+    return math.degrees(np.abs(np.r_[run.joints()[10:], ft.steps_to_rad(run.port.servos[JAW].true_position)] - was).max())
+
+
+@pytest.mark.parametrize("what", HELD_OVER)
+def test_a_stop_ends_what_the_other_hand_still_holds_over(what):
+    run = begun("jaw open", "free", seconds=2.0)
+    run.go(seconds=0.5)
+    setattr(run.c.pad, *HELD_OVER[what])
+    run.go(seconds=0.6)
+    run.c.pad.hold("B", 0.2)
+    run.go(seconds=0.8)                                      # the jog brakes
+    assert moved(run, 1.5) < 0.3
+    run.c.pad.axes, run.c.pad.hat = {}, (0, 0)
+    run.go(seconds=0.2)
+    setattr(run.c.pad, *HELD_OVER[what])
+    assert moved(run, 0.8) > 1.0                             # let go once, it goes on
+
+
+@pytest.mark.parametrize("what", HELD_OVER)
+def test_free_control_and_a_gamepad_that_comes_on_late_begin_with_everything_let_go(what):
+    run = begun("jaw open", seconds=2.0)
+    setattr(run.c.pad, *HELD_OVER[what])
+    if what != "a trigger":                                  # which moves the jaw with the stored motions too
+        run.c.pad.hold("RB", 0.2)
+        assert moved(run, 1.0) < 0.3
+    late = begun("jaw open", "free", seconds=2.0)
+    late.c.pad_seen, late.c.pad = False, Pad(late)
+    setattr(late.c.pad, *HELD_OVER[what])
+    assert moved(late, 1.0) < 0.3
+
+
+def test_b_ends_a_motion_that_waits_for_the_link_too():
+    run = begun("park", seconds=1.5)
+    assert run.c.machine.mode == "moving"
+    run.c.pad.on = False
+    run.go(seconds=1.5)
+    run.c.pad.on = True
+    run.go(seconds=0.2)
+    run.c.pad.hold("B", 0.2)
+    run.go(seconds=1.0)
+    run.c.pad.hold("A", 0.2)                                 # the link is back
+    assert run.c.machine.mode == "arm" and moved(run, 1.0) < 0.3
+
+
+def test_what_is_held_over_as_the_link_comes_back_moves_nothing():
+    run = begun("jaw open", "free", seconds=2.0)
+    run.c.pad.on = False
+    run.go(seconds=1.0)
+    run.c.pad.on, run.c.pad.hat = True, (0, 1)
+    run.go(seconds=0.2)
+    run.c.pad.hold("A", 0.2)
+    assert any("link restored" in t for t in run.said) and moved(run, 1.0) < 0.3

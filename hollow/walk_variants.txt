@@ -1,19 +1,29 @@
-Neck socket mount, 91.2 g, the cautious model of the print. Simulation only.
+Neck socket mount, 93.6 g, the cautious model of the print. Simulation only.
 
 Walking at full stick, the arm at fold_waypoint: hours until the fatigue life is used up, on cubes of 0.5 and 0.375 mm.
 
 | Robot | Nine in ten last longer, all six commands | Half last longer | Nine in ten, its worst command alone | Weakest at (x, y, z mm) | Largest force sideways N, moment N m | A foot sinks by up to mm |
 | --- | ---: | ---: | --- | --- | --- | ---: |
-| the arm parked | 1.2 / 0.95 | 20 / 16 | 0.26 / 0.21, forward | [-64.6, -12.2, 175.4] | 37, 7.1 | 3.6 |
-| all together 3 and the arm parked | 0.12 / 0.09 | 2.2 / 1.7 | 0.046 / 0.035, left | [-64.6, -12.2, 175.4] | 52, 9.4 | 4.4 |
-| as above | 2.8 / 2.2 | 43 / 34 | 0.53 / 0.41, forward | [-64.6, -12.2, 175.4] | 16, 5.8 | 3.2 |
-| landing at 0.005 s | 8.7 / 6.8 | 120 / 96 | 2.1 / 1.7, forward | [-64.6, -12.2, 175.4] | 20, 4.7 | 0.8 |
-| landing at 0.01 s | 3 / 2.3 | 45 / 35 | 0.63 / 0.48, forward | [-64.6, -12.2, 175.4] | 15, 5.8 | 1.4 |
-| landing at 0.03 s | 14 / 11 | 200 / 160 | 2.9 / 2.3, forward | [-64.6, -12.2, 175.4] | 12, 4.2 | 4.3 |
-| landing at 0.04 s | 72 / 58 | 900 / 740 | 15 / 12, forward | [-64.6, -12.2, 175.4] | 13, 4.1 | 5.7 |
-| the mount damps 2 % | 2.7 / 2.1 | 41 / 33 | 0.69 / 0.53, forward | [-64.6, -12.2, 175.4] | 16, 6.0 | 3.1 |
-| the mount damps 10 % | 3.6 / 2.8 | 56 / 44 | 0.68 / 0.53, forward | [-64.6, -12.2, 175.4] | 18, 5.5 | 2.8 |
-| the mount gives half as much | 0.41 / 0.32 | 7.3 / 5.8 | 0.083 / 0.064, forward | [-64.6, -12.2, 175.4] | 25, 8.9 | 3.1 |
-| the mount gives twice as much | 30 / 23 | 380 / 300 | 5.9 / 4.5, forward | [-64.6, -12.2, 175.4] | 9, 3.8 | 2.9 |
-| the arm's servos softer | 3.8 / 2.9 | 57 / 45 | 0.75 / 0.57, forward | [-64.6, -12.2, 175.4] | 17, 5.6 | 3.0 |
-| the stick 0.8 over | 4.1 / 3.2 | 62 / 50 | 0.9 / 0.7, forward | [-64.6, -12.2, 175.4] | 16, 6.1 | 2.9 |
+| the arm parked | 1.7 / 1.3 | 27 / 21 | 0.35 / 0.28, forward | [-64.6, -12.2, 175.4] | 34, 6.7 | 3.7 |
+| all together 3 and the arm parked | 0.27 / 0.21 | 5 / 3.9 | 0.1 / 0.08, forward | [-64.6, -12.2, 175.4] | 57, 9.4 | 4.2 |
+| as above | 7.5 / 5.8 | 110 / 84 | 1.9 / 1.5, forward | [-64.6, -12.2, 175.4] | 19, 5.6 | 3.0 |
+| landing at 0.005 s | 14 / 11 | 180 / 140 | 3.7 / 2.9, forward | [-64.6, -12.2, 175.4] | 18, 4.7 | 0.8 |
+| landing at 0.01 s | 6.1 / 4.7 | 86 / 67 | 1.5 / 1.2, forward | [-64.6, -12.2, 175.4] | 16, 5.5 | 1.4 |
+| landing at 0.03 s | 26 / 20 | 340 / 270 | 6.7 / 5.2, forward | [-64.6, -12.2, 175.4] | 18, 5.2 | 4.3 |
+| landing at 0.04 s | 170 / 130 | 1900 / 1500 | 56 / 45, forward | [-64.6, -12.2, 175.4] | 10, 3.3 | 5.4 |
+| the mount damps 2 % | 5.7 / 4.6 | 81 / 67 | 2.5 / 1.9, forward | [-64.6, -12.2, 175.4] | 16, 6.1 | 2.9 |
+| the mount damps 10 % | 8.7 / 6.7 | 120 / 97 | 1.9 / 1.5, forward | [-64.6, -12.2, 175.4] | 16, 5.4 | 2.8 |
+| the mount gives half as much | 0.66 / 0.5 | 11 / 8.7 | 0.14 / 0.11, forward | [-64.6, -12.2, 175.4] | 26, 8.6 | 2.9 |
+| the mount gives twice as much | 67 / 51 | 800 / 630 | 17 / 13, forward | [-64.6, -12.2, 175.4] | 12, 3.7 | 2.9 |
+| the arm's servos softer | 7.7 / 6 | 110 / 86 | 1.9 / 1.5, forward | [-64.6, -12.2, 175.4] | 18, 5.6 | 2.7 |
+| the stick 0.8 over | 10 / 7.8 | 140 / 110 | 2.4 / 1.9, forward | [-64.6, -12.2, 175.4] | 14, 5.1 | 3.0 |
+| as designed with steps 1.0 times as quick | 4.1 / 3.2 | 62 / 50 | 0.87 / 0.68, forward | [-64.6, -12.2, 175.4] | 20, 6.4 | 3.2 |
+| as designed with steps 1.2 times as quick | 12 / 9 | 160 / 120 | 3.2 / 2.5, forward | [-64.6, -12.2, 175.4] | 15, 5.2 | 3.2 |
+| all together 1 with steps 1.0 times as quick | 0.72 / 0.58 | 12 / 10 | 0.18 / 0.15, turn left | [-64.6, -12.2, 175.4] | 29, 8.2 | 3.4 |
+| all together 1 with steps 1.2 times as quick | 1.7 / 1.4 | 27 / 22 | 0.55 / 0.46, turn left | [-64.6, -12.2, 175.4] | 28, 7.9 | 3.4 |
+| all together 2 with steps 1.0 times as quick | 2.5 / 2 | 39 / 31 | 0.84 / 0.68, turn left | [-64.6, -12.2, 175.4] | 26, 7.5 | 3.6 |
+| all together 2 with steps 1.2 times as quick | 2.6 / 2 | 38 / 30 | 1.2 / 0.96, turn left | [-64.6, -12.2, 175.4] | 20, 6.4 | 3.5 |
+| all together 3 with steps 1.0 times as quick | 0.58 / 0.45 | 10 / 7.8 | 0.3 / 0.23, forward | [-64.6, -12.2, 175.4] | 32, 13.3 | 3.8 |
+| all together 3 with steps 1.2 times as quick | 1.4 / 1.1 | 22 / 17 | 0.6 / 0.46, forward | [-64.6, -12.2, 175.4] | 24, 8.0 | 3.1 |
+| all together 4 with steps 1.0 times as quick | 1.8 / 1.4 | 29 / 24 | 0.39 / 0.32, turn left | [-64.6, -12.2, 175.4] | 24, 7.3 | 3.6 |
+| all together 4 with steps 1.2 times as quick | 3.9 / 3.2 | 56 / 46 | 1.2 / 0.99, turn left | [-64.6, -12.2, 175.4] | 20, 5.7 | 3.7 |

@@ -1,7 +1,9 @@
 """The Duck's own trunk under the arm, with the two brackets that lead its load round the neck socket: TRUNK_BRACKETS.md, the figures trunk_brackets.txt.
 
     python hollow/trunk_brackets.py loads.npz [more.npz]     # an hour and a half on four cores, 8 GB of memory
-    python hollow/trunk_brackets.py loads.npz --units u.npz  # the same, the unit loads kept in u_*.npz or taken from there: ten minutes
+    python hollow/trunk_brackets.py loads.npz --units u.npz  # the same, the unit loads kept in u_*.npz or taken from there: a quarter of an hour
+
+with OMP_NUM_THREADS=1 and OPENBLAS_NUM_THREADS=1 before it: four processes with four threads each take thirty times as long.
 
 loads.npz is what walk_strength.py reads: spikes/walking/mount_loads.py makes it from the owner's private walking policy, so it is not
 in this repository. The falls are fine_strength.py's, all round.
@@ -374,8 +376,8 @@ def wear(judge, rows, stress, curve, step):
     return out / walk.CYCLES
 
 
-def hours(judge, forces, turn=np.eye(3)):
-    """(design hours, hours half would last, where) for forces (steps, rows of a step, contacts)."""
+def hours(judge, forces, turn=np.eye(3), step=walk.STEP):
+    """(design hours, hours half would last, where) for forces (steps, rows kept of a step, contacts). step: the rows that a foot's step has in the walk."""
     rows = forces.reshape(-1, forces.shape[2])
     top = rows[np.r_[np.argsort(-np.abs(rows).max(axis=1))[:150], np.linspace(0, len(rows) - 1, 200).astype(int)]]
     used = np.concatenate([np.maximum(*judge.use(judge.stress[some], top)).max(axis=0) for some in np.array_split(judge.judged, len(judge.judged) // 8000 + 1)])
@@ -386,7 +388,7 @@ def hours(judge, forces, turn=np.eye(3)):
     stress, filled = judge.average(points)
     stress, points = stress[filled >= fine.LEAST_WALL], points[filled >= fine.LEAST_WALL]
     shares = [wear(judge, rows, stress, curve, forces.shape[1]) for curve in ("design", "half")]
-    lasted = len(forces) * walk.STEP * walk.ROW_S / 3600
+    lasted = len(forces) * step * walk.ROW_S / 3600
     return lasted / shares[0].max(), lasted / shares[1].max(), points[int(np.argmax(shares[0]))] @ turn
 
 
@@ -432,14 +434,15 @@ def main():
         print(text, flush=True)
         lines.append(text)
 
-    walks = {}
+    walks, step = {}, {}                                         # step: rows of a foot's step, fewer at a quicker gait
     for path in args.loads:
         data = np.load(path)
         for key in data.files:
             if key.startswith("walk; ") and key.endswith("|walk"):
                 robot, command = key.split("|")[0][6:].split(", ", 1)
                 if not args.robots or robot in args.robots.split(","):
-                    walks.setdefault(robot, []).append(walk.worst_of_each_step(data[key]))
+                    step[robot] = int(data[key[:-4] + "step"][0]) if key[:-4] + "step" in data.files else walk.STEP
+                    walks.setdefault(robot, []).append(walk.worst_of_each_step(data[key], step=step[robot]))
     units = units_of(args.units)
     mount, trunk, bracket = units["mount"], units["trunk"], units["bracket"]
     places, pushes = mount["places"], mount["pushes"]
@@ -463,9 +466,9 @@ def main():
         cases += [("both legs, the socket cracked: neither it nor the neck screws hold", "trunk", trunk["gives"], apart, loose)]
         for title, which, gives, gaps, allowance in cases:
             forces = between(steps.reshape(-1, 6), mount, gives, gaps, allowance).reshape(*steps.shape[:2], -1)
-            plate, under = (hours(judge, forces, UP["z"]) for judge in judges[which])
-            each = min((hours(judges["bracket"], on_bracket(forces, places, pushes, side), UP["x"]) for side in (1, -1)), key=lambda read: read[0])
-            foot = hours(judges["mount's foot"], forces)
+            plate, under = (hours(judge, forces, UP["z"], step[robot]) for judge in judges[which])
+            each = min((hours(judges["bracket"], on_bracket(forces, places, pushes, side), UP["x"], step[robot]) for side in (1, -1)), key=lambda read: read[0])
+            foot = hours(judges["mount's foot"], forces, step=step[robot])
             shear = np.linalg.norm(forces[:, :, pairs], axis=3).reshape(-1, len(pairs))
             say(f"| {robot} | {title} | {two(plate)} | {at(plate[2])} | {two(under)} | {at(under[2])} | {two(each)} | {two(foot)} | {shear[:, :NECK_SCREWS].mean(axis=0).max():.0f}, {shear[:, :NECK_SCREWS].max():.0f} "
                 f"| {shear[:, NECK_SCREWS:].mean(axis=0).max():.0f}, {shear[:, NECK_SCREWS:].max():.0f} |")

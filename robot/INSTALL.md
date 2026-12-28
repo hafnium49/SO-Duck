@@ -7,7 +7,7 @@ No SO-Duck has been built, and none of this has been done on a Pi. It is what st
 ## What is installed, and what is left alone
 
 - **Left alone:** the seller's copy of the walking program, its policy files and the IMU's calibration file. Going back to the old robot means starting that copy again ([below](#going-back-to-the-sellers-program)).
-- **Added to, never taken from:** `~/duck_config.json`, which both programs read. The bring-up adds keys of its own (`stage_1`, `arm_signs`, `arm_offsets`, `saturation`, `soles_untwist_deg`) and changes none of the seller's. The file as it was is kept beside it as `duck_config.json.before_arm` before the first key goes in.
+- **Added to, never taken from:** `~/duck_config.json`, which both programs read. The bring-up adds keys of its own (`stage_1`, `arm_signs`, `arm_offsets`, `saturation`, `soles_untwist_deg`, `soles_alike_deg`, `hips_alike_deg`, `left_out`) and changes none of the seller's but one: the zero of a leg joint whose servo or horn was changed, if you say yes to it in stage 3. The file as it was is kept beside it as `duck_config.json.before_arm` before the first key goes in.
 - **Copied first:** the SD card, whole, before the first change (DESIGN 7.12). Where the Duck's user may not read the whole card, its home folder and the lists of what is installed.
 - **Installed beside it:**
   - this repository's `robot/` folder, as the Python package `soduck`;
@@ -126,7 +126,7 @@ Standalone operation has no IMU or foot switches. Stage 3 sensor, mode and walki
 
 The stages need nothing typed here. For anything else on the Pi, `python3` in the lines below stands for `SDL_VIDEODRIVER=dummy PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python`, since nothing is installed into the Duck's own Python. On the PC, for the arm's own board at stage 2, it stands for `~/.so-duck/venv/bin/python`, typed in the folder `robot`.
 
-- **On the robot:** from the fork's `scripts/` folder, `~/so_duck/runtime/scripts`, `python3 soduck_walk.py --onnx_model_path ~/so_duck/policy.onnx [--record run.jsonl]`, with upstream's other options. It starts idle; nothing moves until A is held (or `start` is typed) with the arm on its pad or the robot at a hub. `--record` keeps the last two minutes of telemetry: every joint's goal against its reading, each servo's load and temperature, [voltage and raw current by ID](../WIRING.md#recording-under-load), the foot switches, the IMU, and the bus and cycle times. `python robot/tools/latency.py run.jsonl` gives each joint's delay and the loop's timing from it (BUILD_PLAN section 10, the action delay).
+- **On the robot:** `bash robot/stage.sh walk` on the PC ([a walk](OPERATOR.md#a-walk)). It runs, from the fork's `scripts/` folder, `~/so_duck/runtime/scripts`, `python3 soduck_walk.py --onnx_model_path ~/so_duck/policy.onnx [--record run.jsonl]`, with upstream's other options. It walks only a robot whose stage 5 has passed and that nothing has happened to since, and says what is missing. It starts idle; nothing moves until A is held (or `start` is typed) with the arm on its pad or the robot at a hub. `--record` keeps the last two minutes of telemetry: every joint's goal against its reading, each servo's load and temperature, [voltage and raw current by ID](../WIRING.md#recording-under-load), the foot switches, the IMU, and the bus and cycle times. `python robot/tools/latency.py run.jsonl` gives each joint's delay and the loop's timing from it (BUILD_PLAN section 10, the action delay).
 - **A bring-up stage:** `python3 -m soduck stage N`, which `robot/stage.sh` runs, on the Pi for all but stage 2, which it runs on the PC. Everything below is what the stages are made of.
 - **Stage 2 on the follower board** uses `python3 -m soduck run --port PORT --bench-study-fixture --config ~/so-duck-record/arm/duck_config.json` on the PC under the [fixture conditions](../OWNER_TASKS.md#5-bring-up). This mode requires the seven arm calibrations. It uses predicted saturation limits until measurements exist. The startup list contains just the closed-jaw study paths that pass the guard again with the legs fixed. The fixture supplies the first ten posture entries. The recording labels them `fixture=study` and leaves leg goals null. The program cannot sense fixture alignment. A rehearsal uses `python3 -m soduck run --sim --bench-study-fixture --no-pad`.
 - **The arm without the policy on the full bus** (supported tests only): `python3 -m soduck run --port /dev/ttyACM0 [--record run.jsonl]`. The legs are held; Walk mode does nothing.
@@ -137,8 +137,8 @@ The stages need nothing typed here. For anything else on the Pi, `python3` in th
 
 ## Going back to the seller's program
 
-1. `cd ~/so_duck/robot && python3 -m soduck.boot on` puts the login files back as they were.
-2. `cp ~/duck_config.json.before_arm ~/duck_config.json` puts the calibration file back as it was. The seller's program ignores the added keys, so this is for tidiness.
-3. Restart the Pi.
+1. On the PC, one command: `ssh -t <the Duck> 'cd ~/so_duck/robot && python3 -m soduck.boot on'`. It puts the login files back as they were.
+2. Leave `~/duck_config.json` as it is: the seller's program ignores the added keys. Its copy from before the arm, `duck_config.json.before_arm`, holds the legs' old zeros, and those are wrong for a leg whose servo or horn was changed since.
+3. `ssh -t <the Duck> 'sudo reboot'`, the robot on its stand: the seller's program starts by itself.
 
 The seller's copy of the program was never changed. With the arm fitted, the old program must not run: it drives servos 30 to 33, which no longer exist, and it knows nothing of the arm. Going back is for a Duck with its head refitted.

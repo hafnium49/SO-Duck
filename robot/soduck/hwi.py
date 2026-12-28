@@ -46,6 +46,7 @@ def _from_config(duck_config, *names):
 
 
 SOLES, SOLES_MOST_DEG = "soles_untwist_deg", 2.0         # duck_config.json: half the twist between the soles, as stage 3 or 5 last read it
+ALIKE, SIDEWAYS, ALIKE_MOST_DEG = "soles_alike_deg", "hips_alike_deg", 4.0       # ... and how far both soles read off level alike on the stand's blocks, as stage 3 last read it: nose up, and sideways
 
 
 def validate_calibration(data, *, bench=False):
@@ -75,6 +76,9 @@ def validate_calibration(data, *, bench=False):
         table(key, config.STUDY_LEGS, lambda v: number(v) and abs(v) < math.pi, data)
         if not number(data.get(SOLES, 0.0)) or abs(data.get(SOLES, 0.0)) > SOLES_MOST_DEG:
             raise ValueError(f"invalid {SOLES}")
+        for key in (ALIKE, SIDEWAYS):
+            if not number(data.get(key, 0.0)) or abs(data.get(key, 0.0)) > ALIKE_MOST_DEG:
+                raise ValueError(f"invalid {key}")
     if not bench or "saturation" in data:
         sat = data.get("saturation")
         if not isinstance(sat, dict) or not number(sat.get("max_time_s")) or sat["max_time_s"] <= 0:
@@ -102,6 +106,8 @@ class HWI:
         # what the bring-up found the soles twisted by, out of the ankles' zeros: the Duck's own offsets in the file stay as they are
         self.untwisted = 0.0 if self.fixture else float(_from_config(duck_config, SOLES) or 0.0)
         self.untwist(self.untwisted)
+        if not self.fixture:
+            self.level_soles(*(float(_from_config(duck_config, key) or 0.0) for key in (ALIKE, SIDEWAYS)))
         self.init_pos = {name: 0.0 for name in config.POLICY_JOINTS}
         self.init_pos.update({"left_hip_yaw": 0.002, "left_hip_roll": 0.053, "left_hip_pitch": -0.63, "left_knee": 1.368,
                               "left_ankle": -0.784, "right_hip_yaw": -0.003, "right_hip_roll": -0.065,
@@ -130,7 +136,7 @@ class HWI:
         self.missing = []        # ids that did not answer the last read, asked twice
         self.all_asked = -math.inf           # the read in which all were asked once more
         self.quiet, self.reads = {}, 0       # id -> reads in a row without its answer, and the reads so far
-        self.asked_again = 0     # how many had to be asked twice
+        self.asked_again, self.asked_ids = 0, []     # how many had to be asked twice, and which
         self.use_last = False    # give the policy the last reading of a servo that does not answer, at rest (controller.py)
         self.errors = {}         # id -> status error byte of the last read
         self.last_read_s = 0.0
@@ -141,6 +147,12 @@ class HWI:
         self.joints_offsets["left_ankle"] += math.radians(deg)
         self.joints_offsets["right_ankle"] -= math.radians(deg)
 
+    def level_soles(self, ankles, hips):
+        """Moves both ankles' zeros alike by so many deg, and both hips' in roll."""
+        for joint, deg in (("ankle", ankles), ("hip_roll", hips)):
+            for side in ("left", "right"):
+                self.joints_offsets[f"{side}_{joint}"] += math.radians(deg)
+
     # ---------------------------------------------------------------- gains and torque
     def _legs(self):
         return [(name, i) for name, i in self.joints.items() if i is not None]
@@ -150,6 +162,18 @@ class HWI:
 
     def _leg_values(self, values):
         return [v for (name, i), v in zip(self.joints.items(), values) if i is not None]
+
+    def keep_off_the_store(self):
+        """Lock on, so that a gain written from now on is gone with the power: sources differ on what a servo starts with, and saved at every start
+        the low one of the first second would wear the store out, and a cut of the power in that second would leave the legs soft."""
+        self.bus.sync_write("Lock", dict.fromkeys(self.ids, 1))
+
+    def no_ramps(self):
+        """Every servo takes each goal at once: the program plans each motion itself, and the policy was cleared on legs without ramps. The seller's
+        program sets the legs' to 0 with a script of its own, and nobody knows when that ran last. One of the two registers starts anew with
+        each power-on, and whether the other keeps what `prepare` wrote, no table says."""
+        for register in ("Maximum_Acceleration", "Acceleration"):
+            self.bus.sync_write(register, dict.fromkeys(self.ids, 0))
 
     def set_kps(self, kps):
         self.kps = np.asarray(kps)
@@ -207,6 +231,7 @@ class HWI:
 
     def _read(self):
         start, before = time.perf_counter(), self.bus.stats["asked_again"]
+        self.bus.twice = []
         # each servo that stays silent costs the read its whole timeout, 13 ms of the loop's 20: it is asked in every fifth cycle only
         self.reads += 1
         ask = [i for i in self.ids if self.quiet.get(i, 0) < QUIET_READS or self.reads % QUIET_READS == 0]
@@ -217,6 +242,7 @@ class HWI:
             self.all_asked = self.reads
             self.bus.wait_out()
             self.bus.stats["asked_again"] += len(ask)
+            self.bus.twice += ask
             state, missing, errors = self.bus.read_state(ask, self.record_electrical)
         back = {i: n for n, i in self._legs() if (self.quiet.get(i, 0) >= 2 or i in self.unasked) and i in state and n in self.goals}
         self.quiet = {i: self.quiet.get(i, 0) + 1 for i in self.ids if i not in state}
@@ -228,7 +254,7 @@ class HWI:
                 if abs(goal - ft.steps_to_rad(state[i]["position"])) < GOAL_NEAR:       # not one that lost its power, and its goal with it
                     self.goals[back[i]] = goal - self.joints_offsets[back[i]]
         missing = list(self.quiet)
-        self.asked_again = self.bus.stats["asked_again"] - before
+        self.asked_again, self.asked_ids = self.bus.stats["asked_again"] - before, sorted(set(self.bus.twice))
         self.last_read_s = time.perf_counter() - start
         self.state.update(state)
         self.missing, self.errors = missing, errors

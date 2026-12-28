@@ -36,7 +36,7 @@ Before adoption, the combined trial passed the 16 original checks in [test_wrist
 
 The trimmed SO-101 base holder overlaps 16,366 of 167,651 mm³ (9.8%). The custom plug, slope, shelf and collar solve a different mounting problem from the stock base. The upright grows from 26.7 × 31.8 mm in the socket to 40 mm wide above it, then 44 mm wide higher up. The 48 mm collar already passes through a 50 mm opening with only 1 mm per side.
 
-![Current neck layer and projected energy under a moment and the worst gravity direction](neck-loads.png)
+![Neck layer before 2026-12-23, and projected energy under a moment and the worst gravity direction](neck-loads.png)
 
 The left panel shows the +Y-up slice at 24 mm. The front strip joins the rest of the holder in other layers. At z ≥ 150 mm the yaw holder region stores 51.1% of the energy under the worst moment, but only 26.7% under the gravity direction that moves the tool most. The slope at z = 88–128 mm accounts for 44.8% in the latter case. Removing that slope to save mass would cut through a loaded section.
 

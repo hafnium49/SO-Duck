@@ -1,0 +1,29 @@
+Walks at 1 of the full stick with play between each servo's motor and its output, eight seconds and the stop. Policy 1d051b88. Simulation only.
+
+| Play from end to end | SO-Duck, nominal | SO-Duck, every fault at once | Stock Duck, nominal | Where the SO-Duck fell | Of the SO-Duck's that stood, still moving a leg joint by more than 2.9 deg three to four seconds after the stop |
+| --- | ---: | ---: | ---: | --- | ---: |
+| 0.5 deg | 0 in 160 | 3 in 640 | 0 in 160 | backward, right 1, backward, turn right 1, forward, turn right 1 | 0 in 797 |
+| 1 deg | 1 in 160 | 14 in 640 | 0 in 160 | forward, right 3, forward 2, all, left 2, backward, right 2, backward, turn right 2, all, right 1, backward 1, backward, turn left 1, forward, turn right 1 | 12 in 785 |
+| 2 deg | 3 in 160 | 45 in 640 | 0 in 160 | forward, right 6, left, turn left 6, forward, turn right 6, backward, turn right 5, all, right 5, all, left 3, backward, right 3, forward, left 3, forward 2, right, turn left 2, turn left 2, backward, turn left 1, left 1, turn right 1, backward 1, right, turn right 1 | 131 in 752 |
+| 0.5 deg, the sticks at 0.8 of their way | 0 in 160 | 4 in 640 | 0 in 160 | forward, turn right 4 | 0 in 796 |
+| 1 deg, the sticks at 0.8 of their way | 0 in 160 | 5 in 640 | 0 in 160 | forward, turn right 2, turn left 1, left, turn right 1, backward, turn left 1 | 17 in 795 |
+| 2 deg, the sticks at 0.8 of their way | 0 in 160 | 37 in 640 | 0 in 160 | backward, turn left 5, forward, turn right 5, forward 4, forward, left 3, forward, right 3, all, right 3, left, turn left 3, backward 2, forward, turn left 2, all, left 2, backward, turn right 2, right, turn left 1, turn right 1, backward, right 1 | 143 in 763 |
+| 0.5 deg, ahead and back 0.12 m/s at the most | 0 in 160 | 2 in 640 | 0 in 160 | forward, turn right 2 | 1 in 798 |
+| 1 deg, ahead and back 0.12 m/s at the most | 1 in 160 | 4 in 640 | 0 in 160 | backward, turn right 2, forward, right 1, backward, turn left 1, forward, turn right 1 | 18 in 795 |
+| 2 deg, ahead and back 0.12 m/s at the most | 2 in 160 | 38 in 640 | 0 in 160 | forward, turn right 8, left, turn left 6, forward 4, forward, left 3, backward, turn right 3, right, turn left 2, backward 2, turn left 2, backward, turn left 2, all, right 2, forward, turn left 1, forward, right 1, left 1, turn right 1, right, turn right 1, backward, right 1 | 137 in 760 |
+
+The whole program (program.py --play 1 --only session,settle,park) with 1 deg of play: runs that ended in a fall. The four robots with every fault at once ran with two draws of the noise
+each (--worst --seed), of those with which they stay up as the trial lets go of them with the arm on its pad. The real robot's arm leaves its pad on the stand.
+
+| | SO-Duck, nominal | SO-Duck, every fault at once |
+| --- | ---: | ---: |
+| session | 0 in 1 | 3 in 8 |
+| settle | 0 in 8 | 0 in 64 |
+| settle after a pause | 0 in 8 | 0 in 64 |
+| settle after a lost link | 0 in 8 | 4 in 64 |
+| park | 0 in 32 | 0 in 256 |
+| park after a pause | 0 in 8 | 0 in 64 |
+| park after a lost link | 0 in 8 | 0 in 64 |
+| park after a flat battery | 0 in 8 | 0 in 64 |
+| park after a dead IMU | 0 in 8 | 16 in 64 |
+| park after a battery flat on the way to Arm | 0 in 8 | 0 in 64 |

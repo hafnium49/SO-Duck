@@ -74,6 +74,8 @@ def gravity(arm, q, jaw=0.0, payload=0.0):
 
 LEG_GAIN = 0.03                                        # share of the legs' error taken into their trim each cycle. With every fault at once (spikes/walking) 0.05
 #                                                        let one settle in eight swing into a fall, and 0.018 follows a reach too slowly
+LEG_GAIN_UP = 0.01                                     # the same while it straightens up after a walk: the policy stands with a knee at its end, which stays there
+#                                                        as its goal goes on. A full trim ran ahead of it and swung the trunk back, over on two of 50 runs
 LEG_RATE = math.radians(20.0)                          # rad/s
 STIFFER = 4.0                                          # against each other the legs become 1 + this times as stiff, not rigid
 PLANTED_RAD = math.radians(2.0)
@@ -109,12 +111,12 @@ class Legs:
         self.trim = np.zeros(10) if goals is None or present is None else \
             np.clip(np.asarray(goals) - present, -LEG_BOUND, LEG_BOUND)
 
-    def goals(self, target, present, trim=True):
-        """trim: False while the legs are still soft."""
+    def goals(self, target, present, trim=True, straightens=False):
+        """trim: False while the legs are still soft. straightens: True on the way from where a walk ended to the hub."""
         if trim and present is not None:
             free = self.planted(np.asarray(target, float))
             leak = (self.trim - free @ self.trim) / STIFFER
-            step = np.clip(LEG_GAIN * (np.asarray(target) - present - leak), -LEG_RATE * self.dt, LEG_RATE * self.dt)
+            step = np.clip((LEG_GAIN_UP if straightens else LEG_GAIN) * (np.asarray(target) - present - leak), -LEG_RATE * self.dt, LEG_RATE * self.dt)
             self.trim = np.clip(self.trim + step, -LEG_BOUND, LEG_BOUND)
         return np.asarray(target) + self.trim
 

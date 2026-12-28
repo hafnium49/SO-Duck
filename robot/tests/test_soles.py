@@ -35,8 +35,9 @@ def crooked(rig, **deg):
             rig.look(drive, step)
             rig.tell(step)
             if step.policy:
-                c.hwi.set_legs(c.hubs["walking"] + rig.stride(step.commands) + err() - np.array([c.hwi.joints_offsets[n] - start[n] for n in config.STUDY_LEGS]))
-                c.recorder.note(policy=True)
+                goals = c.hubs["walking"] + rig.stride(step.commands) + err() - np.array([c.hwi.joints_offsets[n] - start[n] for n in config.STUDY_LEGS])
+                c.hwi.set_legs(goals)
+                c.recorder.note(legs=[float(q) for q in goals], policy=True)
             rig.pass_time(config.LOOP_S)
             return not step.halt
         drive.once = once
@@ -246,7 +247,10 @@ def test_a_sound_leg_on_a_post_that_leans_under_a_level_plate(tmp_path):
     """The post 1.5 deg to one side, the plate packed level as the stage asks, the trunk set down 1 mm off: spikes/stand's legs_for."""
     off = dict(zip(config.STUDY_LEGS, [0.13, -1.49, 1.41, -2.11, 0.7, 0.11, -1.5, 1.38, 2.04, -0.67]))
     rig, _ = duck(tmp_path, 3, legs_off=off)
+    before = json.loads(rig.config.read_text())["joints_offsets"]
+    rig.hands.answers |= {"the gauge read against the post's wide side": lambda p: "88.5", "on the plate, from side to side": lambda p: "0"}       # and no zeros are made of it
     assert take(rig, 3, "zeros") == 0 or "post" in rig.said[-1], rig.said[-1]
+    assert json.loads(rig.config.read_text())["joints_offsets"] == before
 
 
 def test_no_step_names_the_front_bar(tmp_path):
@@ -265,9 +269,59 @@ def test_stage_3_keeps_what_the_soles_are_twisted_by(tmp_path, off, kept):
     assert data["soles_untwist_deg"] == pytest.approx(kept, abs=0.12) and data["joints_offsets"] == before
 
 
+@pytest.mark.parametrize("off", [{}, {"left_ankle": 3.0, "right_ankle": 3.0}, {"left_knee": -2.5, "right_knee": -2.5}, {"left_hip_pitch": 3.0, "right_hip_pitch": -3.0},
+                                 {"left_hip_roll": 2.0, "right_hip_roll": 2.0}])
+def test_stage_3_takes_out_what_both_soles_read_alike(tmp_path, off):
+    """No comparison of the two legs shows it, and the policy falls over it. Afterwards the legs of the running program read flat soles, whichever joint it was."""
+    rig, _ = duck(tmp_path, 3, legs_off=off)
+    rig.body.horns = np.radians([off.get(n, 0.0) for n in config.STUDY_LEGS])              # the trunk lies on the stand as before
+    armprep.merge_config(rig.config, soles_alike_deg=1.0, hips_alike_deg=-1.0)                                  # of an earlier run
+    before = json.loads(rig.config.read_text())["joints_offsets"]
+    assert take(rig, 3, "zeros", "soles") == 0, tail(rig)
+    data = json.loads(rig.config.read_text())
+    by, side = sum(d * (-1 if n == "right_hip_pitch" else 1) for n, d in off.items() if "roll" not in n) / 2, off.get("left_hip_roll", 0.0)
+    assert data["soles_alike_deg"] == pytest.approx(by, abs=0.15) and data["hips_alike_deg"] == pytest.approx(side, abs=0.15) and data["joints_offsets"] == before
+    hub = stage_robot.hub_legs()
+    # now, still with the twist that two hips off alike made of toes that turn in, and at the next start, without it
+    for hwi, near in ((rig.controller.hwi, 0.4), (HWI(duck_config=SimpleNamespace(json_config=data), bus=SimpleNamespace()), 0.2)):
+        moved = np.array([hwi.joints_offsets[n] - before.get(n, 0.0) for n in config.STUDY_LEGS])
+        soles = armlib.soles_off(armlib.load_arm(), hub + np.radians([off.get(n, 0.0) for n in config.STUDY_LEGS]) - moved, (0.0, 0.0, 1.0))
+        assert soles == pytest.approx((0.0, 0.0), abs=near), (hwi, soles)
+        assert moved[config.STUDY_LEGS.index("left_hip_roll")] == pytest.approx(math.radians(side), abs=0.003) and moved[1] == moved[6]
+
+
+def test_both_heels_up_alike_are_read_once_more_and_not_stored(tmp_path):
+    """Neither the twist nor a joint against its twin shows it, and what both soles read alike goes into the ankles' zeros."""
+    rig, _ = duck(tmp_path, 3)
+    turn = lambda deg: [setattr(servo(rig, config.LEG_IDS[n]), "true_position", servo(rig, config.LEG_IDS[n]).true_position + deg * ft.STEPS_PER_TURN / 360) for n in ("left_ankle", "right_ankle")]     # noqa: E731
+    down = rig.on_say["Press down lightly on both feet"]
+    rig.on_say["Press down lightly on both feet"] = lambda r: (down(r), turn(3.0))
+    rig.hands.answers["Press each heel and each toe down onto its block, one after the other, then lay a hand"] = lambda p: turn(-3.0) and None
+    assert take(rig, 3, "zeros", "soles") == 0, tail(rig)
+    assert any("3.0 degrees otherwise than a moment ago" in t for t in rig.hands.asked)
+    assert abs(json.loads(rig.config.read_text())["soles_alike_deg"]) < 0.15
+
+
+def test_what_the_trunk_and_the_imu_say_of_soles_off_alike_counts_half_each(tmp_path):
+    rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 2.0, "right_ankle": 2.0})
+    rig.body.horns, rig.body.tilt = np.radians([2.0 if "ankle" in n else 0.0 for n in config.STUDY_LEGS]), 2.0
+    assert take(rig, 3, "zeros", "soles") == 0, tail(rig)
+    assert json.loads(rig.config.read_text())["soles_alike_deg"] in (pytest.approx(1.0, abs=0.15), pytest.approx(3.0, abs=0.15))
+
+
+@pytest.mark.parametrize("far", [(5.0, 0.0), (0.0, -5.0), (math.nan, 0.0), (0.0, math.nan)])
+def test_soles_too_far_off_alike_stop_stage_3_and_leave_nothing(tmp_path, monkeypatch, far):
+    rig, _ = duck(tmp_path, 3)
+    monkeypatch.setattr(stage_robot, "alike_of", lambda off, v: far)
+    assert take(rig, 3, "zeros", "soles") == 1
+    assert "alike by" in rig.said[-1], tail(rig)
+    assert not {"soles_alike_deg", "hips_alike_deg"} & json.loads(rig.config.read_text()).keys()
+
+
 def test_stage_3_does_not_share_out_a_twist_that_is_a_bad_zero(tmp_path):
     """Each joint within 4 degrees of its twin, and the sole 6 off all the same."""
     rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 3.0, "left_knee": 3.0})
+    rig.hands.answers["otherwise than the stand makes them"] = lambda p: "n"
     assert take(rig, 3, "zeros") == 1
     assert "nose up or down against each other" in rig.said[-1], rig.said[-1]
     assert kept(rig) is None                             # and leaves no value behind
@@ -287,6 +341,18 @@ def test_a_correction_that_is_none_is_refused_at_the_start(value):
     validate_calibration(good | {"soles_untwist_deg": -2.0})
     with pytest.raises(ValueError, match="soles_untwist_deg"):
         validate_calibration(good | {"soles_untwist_deg": value})
+    validate_calibration(good | {"soles_alike_deg": -4.0})
+    with pytest.raises(ValueError, match="soles_alike_deg"):
+        validate_calibration(good | {"hips_alike_deg": 0.5, "soles_alike_deg": value if value != 2.1 else 4.1} | ({"soles_alike_deg": -4.5} if value == -3 else {}))
+
+
+def test_a_hips_correction_that_is_none_is_refused_at_the_start():
+    good = {"arm_signs": dict.fromkeys(config.ARM_IDS, 1), "arm_offsets": dict.fromkeys(config.ARM_IDS, 0.0), "joints_offsets": dict.fromkeys(config.STUDY_LEGS, 0.0),
+            "saturation": {"max_time_s": 1.0, "max_error_deg": dict.fromkeys(config.ARM, 5.0)}}
+    validate_calibration(good | {"hips_alike_deg": 4.0})
+    for value in (4.1, math.nan, "1", None):
+        with pytest.raises(ValueError, match="hips_alike_deg"):
+            validate_calibration(good | {"hips_alike_deg": value})
 
 
 def test_a_servo_that_missed_one_answer_does_not_keep_the_robot_stepping(tmp_path):
@@ -323,6 +389,16 @@ def test_a_heel_that_stood_up_is_not_stored_as_a_twist(tmp_path, soon):
     assert first_steps(rig) == 0 and kept(rig) == pytest.approx(0.0, abs=0.12), tail(rig)
 
 
+@pytest.mark.parametrize("off, passes", [({"left_hip_yaw": 10.0}, False), ({"left_hip_yaw": 1.5, "left_knee": -1.0, "left_ankle": 1.0}, True)])
+def test_a_hip_that_turns_while_the_feet_are_pressed_down_is_no_new_reference(tmp_path, soon, off, passes):
+    """The soles' twist is the same with it. Its 10 degrees went into the file that stage 4 goes by, and stage 4 passed."""
+    rig, _ = duck(tmp_path, 3)
+    rig.on_say["Press down lightly on both feet"] = lambda r: (seat(r, off), setattr(r.body, "feet", (True, True)))
+    assert (first_steps(rig) == 0) == passes, tail(rig)
+    was = json.loads((rig.folder / "legs.json").read_text())
+    assert passes or "(hip yaw)" in rig.said[-1] and max(abs(a) for a in was) < 1.0, rig.said[-1]
+
+
 def test_a_heel_that_is_pressed_down_at_the_second_asking(tmp_path):
     rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 3.0})
     rig.hands.answers["press each heel and each toe down"] = lambda p: seat(rig)
@@ -348,6 +424,7 @@ def test_a_foot_whose_switch_stays_open_is_read_again(tmp_path, soon):
 
 def test_a_stopped_stage_3_leaves_the_kept_value(tmp_path):
     rig, _ = duck(tmp_path, 3, legs_off={"left_hip_pitch": 5.0, "left_knee": -1.5})
+    rig.hands.answers["otherwise than the stand makes them"] = lambda p: "n"
     armprep.merge_config(rig.config, soles_untwist_deg=0.25)
     assert take(rig, 3, "zeros") == 1 and kept(rig) == 0.25
 
@@ -377,7 +454,7 @@ def test_a_slip_takes_the_pass_of_stage_3_back(tmp_path):
     del rig.on_say["forward, slowly: walked"]
     off.update(left_ankle=0.0)                           # the play has come back
     next_run(rig, port)
-    assert take(rig, 5) == 1 and "stage 4 has not passed" in rig.said[-1], rig.said[-1]
+    assert take(rig, 5) == 1 and "stage 3 has not passed" in rig.said[-1], rig.said[-1]
 
 
 def test_a_horn_that_slipped_since_stage_3_is_found_at_the_first_stand(tmp_path):
@@ -504,7 +581,7 @@ def test_feet_that_stand_elsewhere_still_take_a_step_or_two(tmp_path, steps_help
 def test_the_step_or_two_is_judged_like_a_walk(tmp_path):
     rig, _, off = stage_5(tmp_path)
     rig.on_say["forward, slowly: walked"] = lambda r: off.update(left_hip_roll=5.0)
-    rig.on_say["forward: walked"] = lambda r: setattr(r.body, "tilt", 20.0)
+    rig.on_say["forward: walked"] = lambda r: setattr(r.body, "tilt", 24.0)
     assert take(rig, 5) == 1 and "a step or two: the trunk tilted" in rig.said[-1], rig.said[-1]
 
 
@@ -612,6 +689,7 @@ def test_a_trunk_set_down_a_little_otherwise_is_no_slip(tmp_path, number):
 def test_stage_3_leaves_room_to_the_limit_of_the_walks(tmp_path, deg, code):
     """A twist that only just passed here read too far apart at stage 5, over and over."""
     rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": deg})
+    rig.hands.answers["otherwise than the stand makes them"] = lambda p: "n"
     assert take(rig, 3, "zeros") == code, tail(rig)
 
 
@@ -653,9 +731,31 @@ def test_no_prompt_says_nan(tmp_path):
     assert not any("nan" in t for t in asked + rig.hands.asked)
 
 
+def test_a_foot_not_quite_down_under_the_hand_is_read_once_more(tmp_path, soon):
+    """One time in ten in practice. All ten zeros were taken again for it."""
+    rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 0.4})
+    rig.on_say["Press down lightly on both feet"] = lambda r: (seat(r, {"left_ankle": 2.0}), setattr(r.body, "feet", (True, True)))
+    rig.hands.answers["otherwise than a moment ago"] = lambda p: seat(rig, {"left_ankle": 0.4})
+    assert first_steps(rig) == 0, rig.said[-1]
+    assert sum("otherwise than a moment ago" in t for t in rig.hands.asked) == 1 and abs(stage_robot.stage_3s_twist(rig)) < 0.7
+
+
 def test_a_twist_past_the_limit_with_both_feet_pressed_down(tmp_path, soon):
     """Just inside it at the two readings before, and within a degree of them: no correction is kept that the walks could not use."""
     rig, _ = duck(tmp_path, 3, legs_off={"left_ankle": 3.3})
     rig.on_say["Press down lightly on both feet"] = lambda r: (seat(r, {"left_ankle": 3.9}), setattr(r.body, "feet", (True, True)))
     assert first_steps(rig) == 1
     assert "both feet pressed down: 3." in rig.said[-1], rig.said[-1]
+
+
+def test_a_servo_with_worn_gears_shows_as_the_robot_stands():
+    """Its joint hunts over the play. One that settles in one go, a joint of the arm and the rows without the policy do not count."""
+    t = np.arange(500) * config.LOOP_S
+    q = np.zeros((500, 17))
+    q[:, 3] = np.radians(1.3 * np.sin(2 * np.pi * 1.7 * t))
+    q[:, 1] = np.radians(9 * np.exp(-t / 0.7))
+    q[:, 12] = np.radians(8 * np.sin(5 * t))
+    rows = [{"present": list(r), "policy": True} for r in q] + [{"present": [1.0] * 17}] * 50 + [{"policy": True}] * 3
+    joint, by = stage_robot.hunting(rows)
+    assert joint == "left knee" and 2.3 < by < 2.62 and by > stage_robot.WORN_DEG
+    assert stage_robot.hunting(rows[:20])[0] == "not read"

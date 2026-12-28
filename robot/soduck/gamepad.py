@@ -20,12 +20,11 @@ DEFAULT_MAP = {
     "hat": 0,
 }
 X_RANGE, Y_RANGE, YAW_RANGE = (-0.15, 0.15), (-0.2, 0.2), (-1.0, 1.0)     # upstream's; a policy's clearance may narrow them (policy.Cleared)
-DEAD_ZONE = 0.08
+DEAD_ZONE = 0.15               # (call) of a stick's way: the springs of a used pad leave it up to so far off its centre
 TRIGGER_THRESHOLD = 0.1
 LOCKOUT_S = 0.2
 HOLD_S = 1.0
 STALE_S = 0.3
-CENTRED = 0.08
 STICKS = ("left_x", "left_y", "right_x", "right_y")
 FULL = 0.98                    # a stick against its rim reads its end value steadily, link or no link
 DEVICE_HZ = 20
@@ -42,22 +41,26 @@ class Sample:
 
 
 # ------------------------------------------------------------------ layer 1: device
-def gone(pygame, pad):
-    """Whether this very pad went away since the last look. Counting them does not say so: one that comes back over Bluetooth can be there
+def happened(pygame, pad):
+    """Whether this very pad went away since the last look, and which of its buttons went down in it: a quick tap is over before the next one. Counting them does not say so: one that comes back over Bluetooth can be there
     before its old self is dropped, and the old one goes on answering, its sticks centred and no button pressed. Reading the
     events also keeps their queue from filling up, after which SDL would tell of nothing more."""
-    return any(e.type == pygame.JOYDEVICEREMOVED and pad is not None and e.instance_id == pad.get_instance_id() for e in pygame.event.get())
+    own = [e for e in pygame.event.get() if pad is not None and getattr(e, "instance_id", None) == pad.get_instance_id()]
+    return any(e.type == pygame.JOYDEVICEREMOVED for e in own), {e.button for e in own if e.type == pygame.JOYBUTTONDOWN}
 
 
 class Device:
     """Reads the controller through pygame on its own thread and keeps the latest Sample."""
 
-    def __init__(self, mapping=None, index=0):
+    def __init__(self, mapping=None, index=0, name=None):
+        """name: the pad that the mapping is of, if that is known (stage 1). Another one may count its sticks the other way, so it is not listened to."""
         self.mapping = mapping or DEFAULT_MAP
+        self.stranger = None          # the name of such another one, while it is there
         self.index = index
         self.latest = None
         self._stop = threading.Event()
         self._thread = None
+        self.name, self.learned = name, name                 # without a learned one, that of the pad that is open
         self._rumble_s = 0.0
         self._last, self._changed_t = None, None
         self.can_rumble = None        # unknown until tried: pygame 2.0.2+ and a pad and driver that rumble
@@ -87,12 +90,20 @@ class Device:
         pygame.joystick.init()
         pad = None
         while not self._stop.is_set():
+            tapped = set()
             try:
-                if gone(pygame, pad) or pygame.joystick.get_count() <= self.index:
+                gone, tapped = happened(pygame, pad)
+                if gone or pygame.joystick.get_count() <= self.index:
                     pad = None                   # a pad that went away may still answer, with its last values or zeros
+                    self.stranger = None
                 elif pad is None or not pad.get_init():
                     pad = pygame.joystick.Joystick(self.index)
                     pad.init()
+                    now = pad.get_name()
+                    self.name = self.learned or now
+                    self.stranger = None if now == self.name else now
+                    if self.stranger is not None:
+                        pad = None
             except pygame.error:                 # it is there and does not open yet: at the next look
                 pad = None
             if pad is not None and self._rumble_s:
@@ -104,7 +115,7 @@ class Device:
             m, now, seen = self.mapping, time.monotonic(), None
             if pad is not None:
                 try:
-                    seen = ({k: pad.get_axis(i) for k, i in m["axes"].items()}, {k: bool(pad.get_button(i)) for k, i in m["buttons"].items()},
+                    seen = ({k: pad.get_axis(i) for k, i in m["axes"].items()}, {k: bool(pad.get_button(i)) or i in tapped for k, i in m["buttons"].items()},
                             tuple(pad.get_hat(m["hat"])))
                 except pygame.error:             # it went in this moment, or another one is there that lacks a control: no link, and the thread
                     pad = None                   # goes on, or the link would never come back
@@ -164,7 +175,11 @@ class Controls:
     connected: bool = True
 
     def sticks_centred(self):
-        return max(abs(self.left_x), abs(self.left_y), abs(self.right_x), abs(self.right_y)) < CENTRED
+        return not any((self.left_x, self.left_y, self.right_x, self.right_y))
+
+    def hands_off(self):
+        """Nothing is held over that would move the arm: the sticks, the d-pad and the triggers."""
+        return self.sticks_centred() and not any((self.left_trigger, self.right_trigger, *self.hat))
 
 
 class Conditioner:
@@ -216,8 +231,9 @@ class Conditioner:
                 started = self.down_since.pop(name)
                 fired = name in self.hold_fired
                 self.hold_fired.discard(name)
-                if name in ("A", "Y") and not fired and s.t - started < HOLD_S \
-                        and s.t - self.last_event.get(name, -9) >= LOCKOUT_S:
+                if name in ("A", "B", "Y") and not fired and s.t - started >= HOLD_S:
+                    c.presses.append(name + "_hold")     # let go between two looks, just as the second was full
+                elif name in ("A", "Y") and not fired and s.t - self.last_event.get(name, -9) >= LOCKOUT_S:
                     c.presses.append(name)               # A and Y act on release, if released within the second
                     self.last_event[name] = s.t
         return c
@@ -238,7 +254,7 @@ class LinkWatch:
             return False
         if self.frozen_s is None or sample.changed_t is None:
             return True
-        over = any(CENTRED < abs(v) < FULL for k, v in sample.axes.items() if k in STICKS)
+        over = any(DEAD_ZONE <= abs(v) < FULL for k, v in sample.axes.items() if k in STICKS)
         return not over or now - sample.changed_t <= self.frozen_s
 
     def update(self, sample, now):
@@ -280,6 +296,8 @@ def intents(mode, c, arm_mode="free", idle=False, limits=None):
     if mode == "idle":
         if "A_hold" in p:
             out.append(Intent("start"))
+        elif any(k in p for k in ("A", "B", "X", "Y", "Y_hold", "RB")):
+            out.append(Intent("none"))
         return out
     if mode == "park":
         if "B_hold" in p:
@@ -290,8 +308,8 @@ def intents(mode, c, arm_mode="free", idle=False, limits=None):
             if k in p:
                 out.append(Intent("none", why=f"{k} does nothing in Park"))
         return out
-    if mode == "arm" and "B" in p:
-        return [Intent("stop")]                  # the stop wins over everything else in the cycle
+    if "B" in p or "A_hold" in p:                # the stop wins over everything else in the cycle. An A that is pressed firmly means one too
+        return [Intent("stop")] + [Intent("sound")] * (mode == "walk" and "B" in p)
     if "Y_hold" in p:
         out.append(Intent("park"))
     if mode == "walk":
@@ -310,8 +328,6 @@ def intents(mode, c, arm_mode="free", idle=False, limits=None):
             out.append(Intent("none", why="the jaw stays open while walking (decision 3)"))
         if "RB" in p:
             out.append(Intent("projector"))
-        if "B" in p:
-            out.append(Intent("sound"))
         return out
     # arm
     if "RB" in p:

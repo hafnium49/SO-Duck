@@ -97,7 +97,7 @@ def test_the_record_and_the_command_say_the_same(tmp_path, write):
     progress, draft = stage.Progress(r.record, stage.program_digest()), Path.replace
 
     def full(self, target):
-        if self.name == "stages.new" and json.loads(self.read_text())["passed"]:
+        if self.name == "stages.json.new" and json.loads(self.read_text())["passed"]:
             raise OSError(errno.ENOSPC, "No space left on device", str(self))
         return draft(self, target)
 
@@ -130,7 +130,7 @@ def test_stage_2s_files_on_a_full_disk_of_the_pc(tmp_path, monkeypatch, where):
     from soduck import cli, handover
     said = []
 
-    def full(*args):
+    def full(*args, **more):
         raise OSError(errno.ENOSPC, "No space left on device", "for_the_duck.json")
     monkeypatch.setattr(handover, "begun" if where == "before" else "pack", full)
     monkeypatch.setattr(handover, "to_pc", lambda *a: a[2].set_passed(1, "before"))

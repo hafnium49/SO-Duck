@@ -61,6 +61,14 @@ def test_help_lists_every_command_and_each_as_it_is_typed():
         cmd.parse(one, 0.9, 0.0)
 
 
+def test_a_byte_that_is_no_letter_does_not_end_the_typed_commands():
+    """Half of a Japanese letter that was taken back: `stop` was not heard any more."""
+    t = cmd.Terminal(io.TextIOWrapper(io.BytesIO("start\n".encode() + b"\xe3\x81\nstop\n"), encoding="utf-8")).start()
+    t.thread.join(2.0)
+    lines = t.pending()
+    assert lines[0].strip() == "start" and lines[-1].strip() == "stop"
+
+
 def test_terminal_hands_over_typed_lines():
     t = cmd.Terminal(io.StringIO("start\nstatus\n")).start()
     t.thread.join(1.0)
@@ -267,13 +275,13 @@ def test_a_jaw_that_is_blocked_again_in_the_three_seconds_is_told(asked):
     run(m, st, cycles=50, jaw_follows=False)
     st.jaw = 0.2
     said = [t for _ in range(100) for t in run(m, st, jaw_follows=False).messages]
-    assert sum("the arm waits" in t for t in said) == 1 and said[0].endswith("or B"), said
+    assert sum("the arm waits" in t for t in said) == 1 and "Press B first, then empty the gripper" in said[0], said
 
 
 def test_on_the_pad_the_way_out_is_a_held_b():
     m, _ = kept_open(cycles=1)
     m.mode = "park"
-    assert "hold B" in m._hands_away() and "hold B" in m._way_out()
+    assert "hold B" in m._hands_away()
 
 
 def test_a_press_in_the_three_seconds_before_a_park_is_not_told_that_the_arm_moves():
@@ -555,7 +563,7 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     m.free.jaw, m.free.moving = 0.6, False
     m.cycle([], st)
     out = m.cycle([gp.Intent("park")], st)              # Park waits for the jaw to close
-    assert "parking: waiting for the jaw to close (empty the gripper)" in out.messages and out.jaw < 0.1
+    assert "parking: waiting for the jaw to close (press B first, then empty the gripper)" in out.messages and out.jaw < 0.1
     st.jaw = 0.3                                        # closing, when a trip comes: it keeps closing, never reopens
     assert m.cycle([gp.Intent("stop", why="watch")], st).jaw == pytest.approx(out.jaw)
     m, st = parking()
@@ -951,7 +959,7 @@ def test_a_settle_goes_only_to_the_hub_of_the_stance_the_feet_read():
     st.stance = "walking"                              # the feet are in the other stance: its hub, never the study's
     out = m.cycle([], st)
     assert m._back_to_hub(st, out) is True and "walking stance" in out.messages[-1]
-    assert m.stance == "walking" and m.player.motion.name == "settle at the hub"
+    assert m.stance == "walking" and m.player.motion.name == "settle at the hub" and m.straightens
     assert np.allclose(m.player.motion.postures[-1], HUB) and np.allclose(m.hub, HUB)
     alone = ModeMachine(sets={"study": sets["study"]})  # one set: it is the stance, whatever the status names
     alone.mode, alone.arm_mode, alone.hold = "arm", "stored", off.copy()
@@ -1080,8 +1088,12 @@ class Lines:
         return out
 
 
-def test_controller_starts_powers_up_gently_and_walks_on_the_simulated_bus():
+@pytest.mark.parametrize("goal", [[], ["on"]])
+def test_controller_starts_powers_up_gently_and_walks_on_the_simulated_bus(monkeypatch, goal):
+    """goal: on the real servo a goal alone may switch the torque on. All legs read as left holding then, and took it at full stiffness."""
     from soduck import arm as armlib
+    from soduck import simbus
+    monkeypatch.setattr(simbus, "GOAL", goal)
     port = duck(config.ALL_IDS.values())
     hwi = HWI(bus=Bus(port))
     sets = {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}

@@ -86,7 +86,9 @@ WAITS = """import json, sys, time
 from soduck import cli, stage
 def wait(rig, sheet):
     rig.say("the step waits here")
-    time.sleep(60)
+    for n in range(300):
+        time.sleep(0.2)
+        print("still", n, flush=True)
 cli.stage_steps = lambda n: (stage.Step("wait", "Waiting", wait),)
 (__import__("pathlib").Path.home() / "so_duck_record/stages.json").write_text(json.dumps({"steps": {}, "passed": {"3": {"at": "x", "digest": stage.program_digest()}}}))
 sys.exit(cli.main(sys.argv[2:]))
@@ -158,17 +160,23 @@ def window(real, monkeypatch):
 
 def test_ctrl_c_reaches_the_program_on_the_duck_and_its_results_come_back(window):
     terminal, desk = window  # noqa: F811
+    terminal.type("\x13")                                                 # Ctrl-S would hold up what it prints, and so the loop that holds the robot up
+    count = int(terminal.until(r"still (\d+)\b")[1])
+    terminal.until(f"still {count + 12}\\b")
     terminal.type("\x03")
     terminal.until("STOP: .*ended by hand")
-    terminal.until("Results: ")
+    terminal.until("switch the Duck.s computer off now.*Type y or n")
+    terminal.type("\n")                                                  # an Enter alone is no answer
+    terminal.until("switch the Duck.s computer off now.*Type y or n")
+    terminal.type("n\n")
     assert terminal.ended() == 1
     assert list((desk.pc / "so-duck-record/stages/stage4").glob("stage4_*.json"))
     write(desk.home / "waits.py", "print('the next one')")                # and the same command again, to its end
     again = Terminal(terminal.command, terminal.env)
     again.until("Then press Enter")
     again.type("\n")
-    again.until("Switch the Duck off now")
-    again.type("\n")
+    again.until("switch the Duck.s computer off now")
+    again.type("y\n")
     again.until("Switch the power off now")
     assert again.ended() == 0 and (desk.pi / "down").exists()
 
@@ -213,7 +221,7 @@ def test_a_link_that_goes_silent_is_noticed_and_the_next_command_ends_what_ran_o
         assert terminal.ended() == 1
         write(desk.home / "waits.py", "print('the next one')")
         code, out = desk("4", "\nn\n")
-        assert "ending the stage that still ran on the Duck" in out and "the next one" in out and code == 0, out
+        assert "ending what still ran on the Duck" in out and "the next one" in out and code == 0, out
         assert record_on_the_duck(desk)["what"] == "ended by hand"
     finally:
         for pid in behind:

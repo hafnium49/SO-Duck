@@ -72,7 +72,7 @@ SERVO_KG = 0.055
 PRINT_DENSITY = 1240.0  # kg/m3, as assumed for the six-part design
 # Targets with no posture that passes every check (postures.UNREACHED). Their frames show
 # the best posture found and are left out of the checks below.
-NO_POSTURE = (60, 64, 74, 78, 89, 93)
+NO_POSTURE = (64, 74, 78, 89, 93)
 # Bodies of robot.xml whose frame the viewer stores under another name.
 MODEL_BODY = {
     "upper_mount": "shoulder_mount",

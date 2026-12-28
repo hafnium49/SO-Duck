@@ -118,6 +118,36 @@ def test_one_lost_write_leaves_no_leg_soft(tmp_path, lost):
     assert len(dropped) == lost and port.servos[KNEE].get("P_Coefficient") == (30 if lost == 1 else controlled.LOW_P)
 
 
+def drops_the_first(port, register):
+    """The first write of this register to many servos is lost on the wire. Nothing would have answered it."""
+    write, lost = port.write, []
+
+    def lossy(data):
+        if data[4] == ft.SYNC_WRITE and data[5] == ft.REGISTERS[register][0] and not lost:
+            lost.append(1)
+            return len(data)
+        return write(data)
+    port.write = lossy
+    return lost
+
+
+@pytest.mark.parametrize("register", ["P_Coefficient", "Goal_Position"])
+def test_one_lost_write_before_the_torque_lets_no_leg_jump(tmp_path, register):
+    """The goal of a servo after a power cycle is 0: with the torque it would swing there, and at full stiffness."""
+    c, port, _ = controller(tmp_path, None)
+    c.hwi.set_kps([30] * 14)
+    c.machine.mode, c.powered = "park", False
+    for servo in port.servos.values():
+        servo.power_cycle()
+    lost, before = drops_the_first(port, register), {i: port.servos[i].true_position for i in config.LEG_IDS.values()}
+    c.cycle(now=0.0)
+    assert lost and all(port.servos[i].get("P_Coefficient") == controlled.LOW_P for i in before)
+    for k in range(1, 20):
+        port.step(config.LOOP_S)
+        c.cycle(now=k * config.LOOP_S)
+    assert all(abs(port.servos[i].true_position - at) < 40 for i, at in before.items())
+
+
 def test_a_leg_silent_while_the_others_stiffen_does_not_stay_soft(tmp_path):
     """Its plug loose for a second, just as the gains go out: it would carry the robot at a fraction of its stiffness, and nothing says so."""
     c, port, _ = controller(tmp_path, None)
@@ -148,6 +178,97 @@ def test_a_servo_that_lets_go_ends_the_walk(walks, name, silent_bits):
     assert any("torque off by itself" in t for t in run.said) and any("Hold the robot by its body" in t for t in run.said)
 
 
+@pytest.mark.parametrize("name", ["left_knee", "shoulder_pitch"])
+@pytest.mark.parametrize("bit", [2, 5])
+def test_an_overloaded_servo_that_holds_on_with_a_fifth_of_its_torque_ends_the_walk_too(walks, name, bit):
+    """The maker's table has it so, and the program waited for a register that then may never read off."""
+    c, port, run = walks()
+    servo = port.servos[config.ALL_IDS[name]]
+    servo.let_go(bit, keeps=200)
+    steps = run(100)
+    assert servo.get("Torque_Enable") == 1
+    assert next(k for k, s in enumerate(steps) if speed(s) == 0.0) * config.LOOP_S < 0.5
+    assert any("torque off by itself" in t for t in run.said)
+    run(100, "pause")                                    # nor does anybody walk on with it
+    assert speed(run(60)[-1]) == 0.0
+
+
+@pytest.mark.parametrize("name", ["left_knee", "shoulder_pitch"])
+@pytest.mark.parametrize("keeps", [None, 200])
+def test_a_jammed_servo_that_pushes_again_with_every_goal_ends_the_walk(walks, monkeypatch, name, keeps):
+    """By the data sheet the next position command clears an overload, and the walk sends fifty a second: it pushed for two seconds, let go for one
+    cycle and pushed again, each time in one reading, and nothing said so until the servo was hot."""
+    from soduck import simbus
+    monkeypatch.setattr(simbus, "GOAL", ["on", "clears"])
+    c, port, run = walks()
+    servo = port.servos[config.ALL_IDS[name]]
+
+    def gives_way():
+        servo.let_go(keeps=keeps)
+        run(1)
+        c.hwi.set_legs(HUB[:10])                         # as the walking script does it every cycle, with the policy's
+    for _ in range(3):                                   # once in a while may be a stumble
+        gives_way()
+        assert speed(run(round((controlled.AGAIN_S + 1) / config.LOOP_S))[-1]) > 0.05 and servo.get("Torque_Enable") and not servo.get("Status"), run.said[-3:]
+    for _ in range(2):
+        gives_way()
+        steps = run(100)
+    assert speed(steps[-1]) == 0.0 and any(f"servo {servo.id}: torque off by itself" in t for t in run.said), run.said[-3:]
+
+
+def test_an_overload_that_comes_and_goes_is_told_too_and_the_grippers_ends_no_walk(walks):
+    c, port, run = walks()
+    read, n = c.hwi.bus.read_twice, [0]
+
+    def flickers(*args, **more):
+        found, missing, errors = read(*args, **more)
+        n[0] += 1
+        return found, missing, errors | {config.ARM_IDS[config.JAW]: 1 << 5} | ({KNEE: 1 << 5} if n[0] > 150 and n[0] % 2 else {})
+    c.hwi.bus.read_twice = flickers
+    assert speed(run(140)[-1]) > 0.05 and not any("torque off" in t for t in run.said)
+    assert speed(run(100)[-1]) == 0.0 and any(f"servo {KNEE}: torque off by itself, or down to a little of it (overload)" in t for t in run.said)
+
+
+def test_one_garbled_status_byte_ends_no_walk(walks):
+    c, port, run = walks()
+    read = c.hwi.bus.read_twice
+    n = [0]
+
+    def garbled(*args, **more):
+        found, missing, errors = read(*args, **more)
+        n[0] += 1
+        return found, missing, errors | ({13: 1 << 5} if n[0] % 20 == 0 else {}) | {i: 1 | 1 << 4 for i in found if i != 13}      # a full battery, and "torque on" by some tables
+    c.hwi.bus.read_twice = garbled
+    assert speed(run(150)[-1]) > 0.05 and not any("torque off" in t for t in run.said)
+
+
+@pytest.mark.parametrize("locked", [0, 1])
+def test_the_soft_start_is_never_saved(tmp_path, locked):
+    """One table has a servo's lock open after power-on: then each start would write the low stiffness to its store, and a cut there leaves soft legs."""
+    c, port, _ = controller(tmp_path, None)
+    c.machine.mode, c.powered = "park", False
+    for servo in port.servos.values():
+        servo.starts_locked = locked
+        servo.power_cycle()
+        servo.set("P_Coefficient", 32)
+        servo.saved[:] = servo.mem[:len(servo.saved)]
+    write, lost = port.write, []
+
+    def lossy(data):                                     # the first one is lost on the wire, and nothing would have answered it
+        if data[4] == ft.SYNC_WRITE and data[5] == ft.REGISTERS["Lock"][0] and not lost:
+            lost.append(1)
+            return len(data)
+        return write(data)
+    port.write = lossy
+    c.cycle(now=0.0)
+    assert lost
+    legs = [port.servos[i] for i in config.LEG_IDS.values()]
+    assert any(s.get("P_Coefficient") < 32 for s in legs)
+    for s in legs:
+        s.power_cycle()
+        assert s.get("P_Coefficient") == 32
+
+
 @pytest.mark.parametrize("name", ["left_knee", "right_hip_yaw", "shoulder_pitch"])
 def test_nobody_walks_on_a_servo_that_has_let_go_until_it_reads_with_its_torque(walks, name):
     """It is looked for once a second, a leg's once in ten: between two looks A used to walk the robot on it."""
@@ -172,6 +293,20 @@ def test_a_hot_servo_ends_the_walk_and_is_told_once_a_second(walks):
     assert 9 <= sum("too hot" in t for t in run.said) <= 12
     run(150, "pause")                                    # A does not walk on it
     assert c.machine.paused
+
+
+def test_legs_that_are_warm_finish_a_walk_and_start_none(walks):
+    """A knee near the watch's figure would end the next walk in mid-room: it is told before."""
+    c, port, run = walks(temperature_limits=dict.fromkeys(config.ALL_IDS.values(), 70))
+    port.servos[config.ARM_IDS["wrist_roll"]].set("Present_Temperature", 50)       # the arm's do not count
+    port.servos[KNEE].set("Present_Temperature", 47)
+    assert speed(run(300)[-1]) > 0 and not any("cool below" in t for t in run.said)
+    run(200, "pause")
+    assert c.machine.paused
+    assert not any(speed(s) for s in run(200, "pause")) and c.machine.paused
+    assert [t for t in run.said if "cool below" in t] == ["the left knee reads 47 C: let the legs cool below 45 before the next walk"]
+    port.servos[KNEE].set("Present_Temperature", 44)
+    assert speed(run(150, "pause")[-1]) > 0
 
 
 def test_a_battery_that_stays_critical_ends_the_walk_and_a_peak_does_not(walks):
@@ -216,6 +351,23 @@ def test_nobody_walks_on_from_a_stand_once_the_battery_reads_critical(walks):
     assert c.machine._critical_s < 0.1 and not any(speed(s) for s in run(60, "pause"))
 
 
+def test_a_robot_started_colder_than_at_stage_3_walks_only_on_more_battery(walks):
+    """The walk's own warmth changes nothing afterwards, and one sensor that reads nonsense neither."""
+    c, port, run = walks()
+    c.battery_at_stage_3 = {"dip_v": 1.5, "walks_from_v": 7.7, "coldest_c": 40}         # warm from the work before: counted as 25
+    for servo in port.servos.values():
+        servo.set("Present_Temperature", 15)
+    port.servos[41].set("Present_Temperature", 1)
+    run(5)
+    assert c.machine.walks_from_v == pytest.approx(6.2 + 1.5 * 1.3) and c.machine.colder_by == 10 and c.battery_at_stage_3 is None
+    for servo in port.servos.values():
+        servo.set("Present_Temperature", 38)
+        servo.set("Present_Voltage", 79)
+    run(150, "pause")
+    assert not any(speed(s) for s in run(60, "pause"))
+    assert any("needs 8.2 V: charge it. It is 10 degrees colder than at stage 3" in t for t in run.said), run.said[-5:]
+
+
 def test_a_walk_starts_only_on_the_battery_that_stage_3_asks_for(walks):
     """Its sag at a walk's peaks is this battery's own: at 6.7 V a weak one takes the Pi down with it."""
     c, port, run = walks()
@@ -254,6 +406,15 @@ def test_no_silent_leg_is_asked_whether_it_let_go(walks):
     c.hwi.bus.read_each = lambda ids, name: asked.extend(ids) or read(ids, name)
     run(1100, mute=gone)
     assert len(set(asked)) == 14 and not set(asked) & {config.LEG_IDS[n] for n in gone}
+
+
+def test_the_steps_on_a_silent_leg_end_once_the_robot_is_in_the_hands(walks):
+    c, port, run = walks()
+    run(30, mute=("left_knee",))
+    assert c.machine.stepping_on
+    c.feet = lambda: (False, False)
+    run(round(2.5 / config.LOOP_S), mute=("left_knee",))
+    assert c.machine.held and not c.machine.stepping_on
 
 
 @pytest.mark.parametrize("walked", [True, False])
@@ -400,13 +561,15 @@ def test_a_flaky_plug_does_not_write_the_hours_at_every_cycle(tmp_path, monkeypa
     monkeypatch.setattr(upkeep, "time", types.SimpleNamespace(monotonic=lambda: now[0], strftime=upkeep.time.strftime))
     h, saves = upkeep.Hours(tmp_path / "h.json"), []
     save = h.save
-    h.save = lambda: saves.append(now[0]) or save()
+    h.save = lambda sync=True: saves.append(now[0]) or save(sync)
     for k in range(501):
         h.saw({}, {KNEE: "did not answer"} if k % 2 else {}, False)
+        h.file()
         now[0] += config.LOOP_S
     assert 9 <= len(saves) <= 12
     now[0] += 1.0
     h.saw({}, {}, False)
+    h.file()
     assert upkeep.Hours(tmp_path / "h.json").data["since"]["trips"][f"{KNEE}: did not answer"] == 250
 
 
@@ -449,6 +612,28 @@ def walked_to(tmp_path, monkeypatch, cycles, **options):
     return walker, c
 
 
+@needs_upstream
+def test_a_robot_in_somebodys_hands_does_not_balance_on_them(tmp_path, monkeypatch):
+    """Snatched up while it walked, the policy went on; and A pressed by a sleeve on the way to the floor began it."""
+    walker, c = walked_to(tmp_path, monkeypatch, 240)
+    c.feet = lambda: (False, False)
+    for _ in range(round(4.0 * config.LOOP_HZ)):
+        c.inject.append(STICK)
+        walker.once()
+    assert held_up(walker, c) and sum("neither foot switch" in t for t in c.messages) == 1, list(c.messages)[-4:]
+    c.inject.append(gp.Intent("pause"))
+    walker.once()
+    for _ in range(50):
+        walker.once()
+    assert held_up(walker, c) and sum("neither foot switch" in t for t in c.messages) == 2
+    c.feet = lambda: (True, True)
+    for _ in range(20):
+        walker.once()
+    c.inject.append(gp.Intent("pause"))
+    walker.once()
+    assert not c.machine.paused
+
+
 def held_up(walker, c):
     return c.machine.mode == "walk" and c.machine.held and all(s.get("Torque_Enable") == 1 for s in walker.hwi.bus.port.servos.values())
 
@@ -468,8 +653,11 @@ def test_ctrl_c_brings_the_robot_to_a_stand(tmp_path, monkeypatch, again):
             os.kill(os.getpid(), signal.SIGINT)
         return once()
     walker.once, walker.begin = pressed, lambda: None
+    shook = []
+    c.shake = lambda: shook.append(held_up(walker, c))
     walker.run()
     assert held_up(walker, c) and n[0] > 20
+    assert shook[-1:] == [True]                              # whoever holds the gamepad does not see that the PC's line is gone
     after = signal.signal(signal.SIGINT, before)
     assert after is signal.default_int_handler
 
@@ -510,9 +698,11 @@ def test_a_terminal_that_is_gone_cuts_no_stop_short(tmp_path, monkeypatch):
     assert held_up(walker, c)
 
 
-def test_a_lost_ssh_ends_the_walking_script_as_ctrl_c_does(tmp_path, monkeypatch):
+@pytest.mark.parametrize("how", ["SIGHUP", "SIGQUIT"])
+def test_a_lost_ssh_ends_the_walking_script_as_ctrl_c_does(tmp_path, monkeypatch, capsys, how):
+    """And so does Ctrl-\\, which is pressed for it: it killed the program in mid-stride."""
     from soduck import walk
-    before = {n: signal.getsignal(n) for n in (signal.SIGHUP, signal.SIGTERM)} if hasattr(signal, "SIGHUP") else {}
+    before = {n: signal.getsignal(n) for n in (signal.SIGHUP, signal.SIGTERM, signal.SIGQUIT)} if hasattr(signal, "SIGHUP") else {}
     if not before:
         pytest.skip("no SIGHUP here")
     seen = []
@@ -525,7 +715,7 @@ def test_a_lost_ssh_ends_the_walking_script_as_ctrl_c_does(tmp_path, monkeypatch
 
         def run(self):
             try:
-                os.kill(os.getpid(), signal.SIGHUP)
+                os.kill(os.getpid(), getattr(signal, how))
                 signal.pause()
             except KeyboardInterrupt:
                 seen.append("as by hand")
@@ -534,8 +724,19 @@ def test_a_lost_ssh_ends_the_walking_script_as_ctrl_c_does(tmp_path, monkeypatch
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(walk.policy, "load", lambda *a: None)
     monkeypatch.setattr(walk.policy, "load_cleared", lambda *a: None)
+    monkeypatch.setattr(walk.bus, "find_port", lambda: "a port")     # pyserial is not on every computer that runs the tests
+    monkeypatch.setattr(walk, "not_brought_up", lambda record: "stage 5 has not passed")
+    assert walk.main(Walker, ["--onnx_model_path", "x.onnx"]) == 2 and not seen
+    monkeypatch.setattr(walk, "not_brought_up", lambda record: None)
+
+    def busy(port):
+        raise OSError("Could not exclusively lock port x")
+    monkeypatch.setattr(walk.bus, "open_serial", busy)
+    assert walk.main(Walker, ["--onnx_model_path", "x.onnx"]) == 2 and not seen
+    assert "Another command may have the servo board" in capsys.readouterr().out
+    monkeypatch.setattr(walk.bus, "open_serial", lambda port: types.SimpleNamespace(close=lambda: None))
     try:
-        assert walk.main(Walker, ["--onnx_model_path", "x.onnx"]) == 0
+        assert walk.main(Walker, ["--onnx_model_path", "x.onnx", "--serial_port", "x"]) == 0
     finally:
         for number, handler in before.items():
             signal.signal(number, handler)
@@ -606,6 +807,23 @@ def test_an_error_in_the_program_is_told_after_the_stand(tmp_path, monkeypatch):
     assert held_up(walker, c) and (tmp_path / "hours.json").exists()
 
 
+@pytest.mark.parametrize("fault, words", [("a leg lets go", "torque off by itself"), ("all silent", controlled.NO_SERVO), ("the port", "USB port fails")])
+def test_what_needs_a_persons_hands_shakes_the_gamepad(walks, fault, words):
+    """Whoever walks beside the robot looks at it. These stood on the PC's screen only."""
+    c, port, run = walks()
+    shook, knee = [], port.servos[KNEE]
+    c.shake = lambda: shook.append(run.said[-1])
+    run(30)
+    assert not shook
+    if fault == "a leg lets go":
+        knee.let_go(5)
+    if fault == "the port":
+        unplugged(port, OSError("gone"))
+    for _ in range(60):
+        run(2, mute=tuple(config.ALL_IDS) if fault == "all silent" else ())
+    assert any(words in t for t in shook), (shook, run.said)
+
+
 def test_a_shutdown_that_no_servo_can_hear_is_not_called_done(tmp_path):
     c, port, _ = controller(tmp_path, None)
     said = []
@@ -663,3 +881,14 @@ def test_a_slow_computer_does_not_fill_the_screen(tmp_path, monkeypatch, capsys)
     told = [line for line in capsys.readouterr().out.splitlines() if "budget exceeded" in line]
     assert 2 <= len(told) <= (walk.time.now - began) / 5 + 1, told
     assert "exceeded by 0.004" in told[0] and "times since the last such line" in told[-1]
+
+
+def test_the_servos_follow_without_a_ramp_of_their_own_from_every_start(tmp_path):
+    """New ones have been seen with a limit on their acceleration, and one of the two registers starts anew with the power. The legs' too: the seller's
+    script sets theirs to 0, nobody knows when it last ran, and the policy was cleared on legs that follow at once."""
+    c, port, _ = controller(tmp_path, None)
+    c.machine.mode, c.powered = "park", False
+    for servo in port.servos.values():
+        servo.set("Acceleration", 30), servo.set("Maximum_Acceleration", 50)
+    c.cycle(now=0.0)
+    assert {(port.servos[i].get("Acceleration"), port.servos[i].get("Maximum_Acceleration")) for i in config.ALL_IDS.values()} == {(0, 0)}

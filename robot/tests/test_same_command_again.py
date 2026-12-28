@@ -221,8 +221,8 @@ def test_a_leg_servo_that_starts_anew_as_the_feet_hang_is_told_as_one_without_to
     rig, port = duck(tmp_path, 4)
     when(rig, "both feet hang free: yes", lambda r: port.servos[config.LEG_IDS["right_hip_pitch"]].power_cycle())
     assert take(rig, 4) == 1
-    do = stopped(rig, 4, "hanging, the legs hold their stance within")["do"]
-    assert "no torque in servo 12 (right_hip_pitch)" in do and "let it cool" in do and "whether something holds" not in do
+    do = stopped(rig, 4, "servo 12 (right_hip_pitch): torque off by itself")["do"]
+    assert "push its plugs home" in do and "what held that joint" not in do
 
 
 def test_an_answer_that_comes_late_is_a_missed_one_in_stage_3s_look_at_the_bus(tmp_path):

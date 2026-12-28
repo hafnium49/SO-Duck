@@ -2,16 +2,19 @@
 import json
 import math
 import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from soduck import arm as armlib
-from soduck import config, stage, stage_robot
+from soduck import config, stage, stage_robot, watches
 from test_soles import patient, stage_5
 from test_stage_robot import LOADED, duck, servo, tail, take
 
+ROOT = Path(__file__).resolve().parents[2]
 GATE = json.loads(stage_robot.GATE.read_text(encoding="utf-8"))
 
 
@@ -37,14 +40,39 @@ def test_a_limit_of_the_walks_that_is_missing_or_no_number_stops_stage_5(tmp_pat
 
 def a_walk(imu):
     present, load = [0.0] * 17, dict.fromkeys(config.ALL_IDS.values(), 0)
-    return [{"t": 0.02 * n, "policy": True, "imu": imu, "arm": [0.0] * 7, "present": present, "load": load} for n in range(60)]
+    return [{"t": 0.02 * n, "policy": True, "imu": imu, "legs": [0.0] * 10, "arm": [0.0] * 7, "present": present, "load": load, "temperature": {24: 30}} for n in range(60)]
 
 
-def judge(rows):
+def judge(rows, limp=(), sheet=None):
     limits = dict.fromkeys(config.ALL_IDS.values(), 500)
     rig = SimpleNamespace(gate=GATE, held=SimpleNamespace(machine=SimpleNamespace(hub=LOADED[0]["walking"].hub), controller=SimpleNamespace(
-        arm=armlib.load_arm(), saturation=SimpleNamespace(torque_limits=limits))))
-    stage_robot.judge_walk(rig, stage.Sheet(lambda text: None), rows, "forward")
+        arm=armlib.load_arm(), _gives_way=dict, saturation=SimpleNamespace(torque_limits=limits),
+        hwi=SimpleNamespace(bus=SimpleNamespace(read_each=lambda ids, name: {i: int(i not in limp) for i in ids})))))
+    rig.idle = dict.fromkeys(config.ALL_IDS.values(), 7.9)
+    stage_robot.judge_walk(rig, sheet or stage.Sheet(lambda text: None), rows, "forward")
+
+
+def test_a_loose_joint_in_the_legs_own_feed_is_seen_in_a_walk():
+    """The legs hang at stage 3 and draw nothing, and the arm's lead leaves the supply before the board's tails: half an ohm there passed every stage."""
+    def fed(legs, arm):
+        volts = dict.fromkeys(config.LEG_IDS.values(), legs) | dict.fromkeys(config.ARM_IDS.values(), arm)
+        return [r | {"voltage_by_id": volts} for r in a_walk([0.0, 0.0, 0.0, 0.0, 0.0, 9.81])]
+    judge(fed(7.1, 7.4))
+    judge(fed(6.6, 6.7))                                 # a battery that sags is another matter
+    with pytest.raises(stage.Stop, match="the legs' servos read lower than the arm's by") as stop:
+        judge(fed(6.1, 7.4))
+    assert "10 A fuse" in stop.value.do
+
+
+def test_a_joint_that_trails_as_worn_gears_do_is_said():
+    most = GATE["arm_error_deg_max"]["shoulder_yaw"]
+    for deg, said in ((most + 0.5, False), (most + stage_robot.ON_TARGET_DEG + 0.5, True)):
+        rows = a_walk([0.0, 0.0, 0.0, 0.0, 0.0, 9.81])
+        sheet = stage.Sheet(lambda text: None)
+        for r in rows:
+            r["present"] = [0.0] * 10 + [np.radians(deg)] + [0.0] * 6
+        judge(rows, sheet=sheet)
+        assert any("shoulder_yaw, more than" in r["name"] for r in sheet.rows) == said, deg
 
 
 def test_a_walk_without_one_imu_reading_is_no_level_walk():
@@ -53,6 +81,41 @@ def test_a_walk_without_one_imu_reading_is_no_level_walk():
         judge(a_walk(None))
     with pytest.raises(stage.Stop, match="forward: the policy did not run"):
         judge([r | {"policy": False} for r in a_walk(None)])
+
+
+def test_a_walk_is_no_walk_with_a_limp_leg_or_without_its_legs_goals():
+    with pytest.raises(stage.Stop, match="every leg servo has its torque still.*24"):
+        judge(a_walk([0.0, 0.0, 0.0, 0.0, 0.0, 9.81]), limp=(24,))
+    with pytest.raises(stage.Stop, match="every leg joint moves with its goal"):
+        judge([r | {"legs": None} for r in a_walk([0.0, 0.0, 0.0, 0.0, 0.0, 9.81])])
+
+
+def test_a_leg_joint_is_held_against_its_goal_second_by_second():
+    """Seized halfway it had swung before, and over the whole walk that counted. One that comes a third of a second late follows."""
+    t = np.arange(250) * config.LOOP_S
+    goal = np.zeros((250, 10))
+    goal[:, 0] = 4.0 * np.sin(2 * math.pi * t / 0.54)
+    late, seized, slack = np.roll(goal, 15, axis=0), goal.copy(), 0.05 * goal
+    seized[100:] = seized[100]
+    shares = [stage_robot.swing_shares(goal, seen) for seen in (goal, late, seized, slack)]
+    assert all(np.isinf(s[1:]).all() for s in shares)
+    assert min(shares[0][0], shares[1][0]) > 0.9 and shares[2][0] == 0.0 and shares[3][0] < stage_robot.LEG_MOVES_SHARE
+    spike = np.zeros((250, 10))
+    spike[120, 0] = 12.0                                 # for one cycle: no servo gets there
+    assert stage_robot.swing_shares(spike, np.zeros((250, 10)))[0] == math.inf
+    for end in (0.0, 1.0, 2.0, 3.0):                     # the left knee as the policy has it: its goal swings beyond its own end
+        beyond = 84.0 + np.maximum(0.0, 4.0 + 5.0 * np.sin(2 * math.pi * t / 0.54))[:, None] * np.eye(10)[3]
+        assert stage_robot.swing_shares(beyond, np.minimum(beyond, 84.0 + end))[3] > stage_robot.LEG_MOVES_SHARE, end
+    bends = 86.0 + 8.0 * np.sin(2 * math.pi * t / 0.54)[:, None] * np.eye(10)[3]       # a knee that swings, near its end, and seizes where it is least bent
+    stuck = bends.copy()
+    stuck[100:, 3] = 78.5
+    assert stage_robot.swing_shares(bends, stuck)[3] == 0.0 and stage_robot.swing_shares(bends, bends)[3] > 0.9
+    assert stage_robot.swing_shares(goal + 80.0 * np.eye(10)[0], seized * 0.0 + 80.0 * np.eye(10)[0])[0] == 0.0       # stuck near its end, with the goal to both sides
+    model = {j.get("name"): np.degrees([float(v) for v in j.get("range").split()]) for j in ET.parse(ROOT / "legs/duck.xml").iter("joint") if j.get("range")}
+    assert np.allclose(stage_robot.LEG_ENDS_DEG.T, [model[n] for n in config.STUDY_LEGS], atol=0.1)
+    step = np.zeros((250, 10))
+    step[180:, 3] = 20.0                                 # the last second's one move, seen later
+    assert stage_robot.swing_shares(step, np.roll(step, 15, axis=0) * (np.arange(250)[:, None] > 14))[3] > 0.9
 
 
 def test_a_silent_leg_is_named_where_the_zeros_are_read(tmp_path):
@@ -102,7 +165,7 @@ def test_after_each_pickup_the_hand_is_told_that_the_jaw_closes_and_the_readings
     rig, _ = duck(tmp_path, 6)
     rig.pickups = 2
     assert take(rig, 6) == 0, tail(rig)
-    asked = [q for q in rig.hands.asked if "Take hold of the cube" in q or "Take the cube away: the jaw closes" in q]
+    asked = [q for q in rig.hands.asked if "Take hold of the cube" in q or "your hand out of the jaw: the jaw closes" in q]
     assert len(asked) == 2 * rig.pickups and all("the jaw closes" in q for q in asked[1::2]), asked
     assert all(next(rig.folder.glob(f"pickup_{n}.jsonl*")).stat().st_size for n in (1, 2))
 
@@ -152,11 +215,11 @@ def test_a_stick_let_go_ends_the_look_at_how_often_the_gamepad_reports(held, pad
         stage_pi.changes(rig, SimpleNamespace(read=lambda: samples.pop(0)), 1.0, lambda now: now[0][0] > 0.4)
 
 
-def test_a_gamepad_that_goes_while_its_controls_are_learnt_is_named():
+def test_a_gamepad_that_goes_while_its_controls_are_learnt_is_named(tmp_path):
     from soduck import stage_pi
     rest = ([0.0] * 6, [False] * 12, [(0, 0)])
     samples = [rest] * 5
-    rig = SimpleNamespace(**a_clock(), say=lambda text: None, devices={"pad": SimpleNamespace(read=lambda: samples.pop(0) if samples else None)})
+    rig = SimpleNamespace(**a_clock(), say=lambda text: None, record=tmp_path, devices={"pad": SimpleNamespace(read=lambda: samples.pop(0) if samples else None)})
     with pytest.raises(stage.Stop, match="the gamepad went away") as stopped:
         stage_pi.pad_map(rig, stage.Sheet(rig.say))
     assert "Switch the gamepad on" in stopped.value.do
@@ -283,14 +346,16 @@ def test_a_path_that_the_guard_refuses_is_not_one_of_the_arms_stage():
     assert not stage_arm.checked(arm, [hub[10:], away, hub[10:]], hub[:10])
 
 
-def test_the_walking_script_opens_the_servo_board_after_the_stage_let_go_of_it(tmp_path, monkeypatch):
-    """Two programs' answers on one line: each would read the other's."""
+@pytest.mark.parametrize("number", [3, 4])
+def test_the_walking_script_opens_the_servo_board_after_the_stage_let_go_of_it(tmp_path, monkeypatch, number):
+    """Two programs' answers on one line: each would read the other's. And on its stand, in stage 3, the robot goes through the reaches as well that stage 4 has left out."""
     from soduck import policy, walk
     order = []
 
     class Walk:
-        def __init__(self, *_, **__):
+        def __init__(self, *_, soduck, **__):
             order.append("opened")
+            assert soduck["every_reach"] is (number == 3)
             self.hwi, self.controller = SimpleNamespace(bus="the script's"), None
 
         def __getattr__(self, name):
@@ -300,7 +365,83 @@ def test_the_walking_script_opens_the_servo_board_after_the_stage_let_go_of_it(t
     monkeypatch.setattr(policy, "load_cleared", lambda path, contract: None)
     monkeypatch.chdir(tmp_path)
     rig = stage.Rig(record=tmp_path)
+    rig.stage = number
     rig.scripts, rig.policy, rig.config, rig.port = tmp_path, tmp_path, tmp_path, "a port"
     rig._bus = SimpleNamespace(port=SimpleNamespace(close=lambda: order.append("closed")))
     stage_robot.live(rig, SimpleNamespace(say=None))
     assert order == ["closed", "opened"] and rig._bus == "the script's"
+
+
+def test_one_servo_of_the_legs_with_a_weak_supply_is_seen_in_a_walk():
+    """A volt less at one servo moves the legs' mean by a tenth."""
+    def fed(servo, less):
+        volts = dict.fromkeys(config.ALL_IDS.values(), 7.4) | {servo: 7.4 - less}
+        return [r | {"voltage_by_id": volts} for r in a_walk([0.0, 0.0, 0.0, 0.0, 0.0, 9.81])]
+    judge(fed(24, 0.75))
+    for servo in (24, 13):
+        with pytest.raises(stage.Stop, match=f"servo {servo}, or one behind it, reads lower than its twin in the other leg by") as stop:
+            judge(fed(servo, 0.85))
+        assert "the one before it" in stop.value.do
+    rows = fed(20, 0.0)                                  # a weak plug before the second servo of the leg: all behind it lose as much, and the last reads the lowest by a step
+    rows = [r | {"voltage_by_id": r["voltage_by_id"] | {21: 6.5, 22: 6.4, 23: 6.5, 24: 6.3}} for r in rows]
+    with pytest.raises(stage.Stop, match="servo 21, or one behind it"):
+        judge(rows)
+
+
+def test_a_leg_servo_warmer_than_its_twin_is_said():
+    for warm, said in ((41, False), (42, True)):
+        rows = [r | {"temperature": dict.fromkeys(config.ALL_IDS.values(), 30) | {13: warm}} for r in a_walk([0.0, 0.0, 0.0, 0.0, 0.0, 9.81])]
+        sheet = stage.Sheet(lambda text: None)
+        stage_robot.asked_twice(sheet, rows, "forward")
+        assert any("servo 13 is warmer than its twin" in r["name"] for r in sheet.rows) == said
+
+
+def test_answers_lost_from_every_servo_send_to_the_board_and_not_to_a_plug():
+    ids = list(config.ALL_IDS.values())
+    for asked, do in (([(ids[k % 17],) for k in range(100)], stage.NOISE), ([(23,)] * 100, stage.PLUGS), ([(ids[k * 5 % 17],) for k in range(6)], stage.NOISE),
+                      ([(20 + k % 5,) for k in range(100)], stage.PLUGS), ([(23,) if k % 5 < 2 else (ids[k % 17],) for k in range(170)], stage.PLUGS)):
+        rows = [{"asked_again": a, "temperature": dict.fromkeys(ids, 30)} for a in asked]
+        with pytest.raises(stage.Stop, match="had to be asked for twice") as stop:
+            stage_robot.asked_twice(stage.Sheet(lambda text: None), rows, "forward")
+        assert stop.value.do == do
+
+
+def standing(feet):
+    drive_arm = armlib.load_arm()
+    hub = list(LOADED[0]["study"].hub)
+    up = stage_robot.settling.up_in_trunk(drive_arm, np.asarray(hub[:10], float))
+    return drive_arm, [{"feet": f, "imu": [0.0, 0.0, 0.0, *(9.81 * up)], "present": hub} for f in feet]
+
+
+@pytest.mark.parametrize("foot", ["left", "right"])
+def test_a_dead_foot_switch_is_told_from_a_foot_in_the_air(foot):
+    k = ("left", "right").index(foot)
+    shut, gone = (True, True), tuple(n != k for n in (0, 1))
+    arm, rows = standing([shut] * 20 + [gone] * 300)
+    with pytest.raises(stage.Stop, match=f"the {foot} foot's switch open for: 6.00 s") as stop:
+        stage_robot.floor_check(stage.Sheet(lambda text: None), rows, True, None, "study 20", arm)
+    assert stop.value.do == stage_robot.SWITCH_OPEN and "body" in stage.sent_to(stop.value)
+    for n, what in ((149, None), (151, "switch open for: 3.02")):
+        arm, some = standing([shut] * 20 + [gone] * n)
+        with pytest.raises(stage.Stop, match=what or "a sole off the floor for") as stop:
+            stage_robot.floor_check(stage.Sheet(lambda text: None), some, True, None, "study 20", arm)
+    # the trunk went over with it: a foot in the air. Both open: no switch. Closed again after nine seconds: a sole that pressed lightly
+    for rad in (0.3, math.radians(2.5)):
+        over = [r | {"imu": [0.0, 0.0, 0.0, *(watches.turned([0, 0, 1], [0, math.sin(rad), math.cos(rad)], r["imu"][3:6]) if n > 150 else r["imu"][3:6])]} for n, r in enumerate(rows)]
+        with pytest.raises(stage.Stop, match="a sole off the floor for") as stop:
+            stage_robot.floor_check(stage.Sheet(lambda text: None), over, True, None, "study 20", arm)
+        assert stop.value.do == stage_robot.SOLES_FLAT
+    arm, both = standing([shut] * 20 + [(False, False)] * 300)
+    with pytest.raises(stage.Stop, match="a sole off the floor for"):
+        stage_robot.floor_check(stage.Sheet(lambda text: None), both, True, None, "study 20", arm)
+    arm, light = standing([shut] * 20 + [gone] * 450 + [shut] * 20)
+    stage_robot.floor_check(stage.Sheet(lambda text: None), light, True, None, "study 20", arm)
+
+
+def test_a_foot_switch_that_flickers_is_said_and_stops_nothing():
+    for times, said in ((19, False), (20, True)):
+        arm, rows = standing([(k % 10 != 5 or k // 10 >= times, True) for k in range(400)])
+        for foot, some in (("left", rows), ("right", [r | {"feet": r["feet"][::-1]} for r in rows])):
+            sheet = stage.Sheet(lambda text: None)
+            stage_robot.floor_check(sheet, some, True, None, "study 20", arm)
+            assert any(f"the {foot} foot's switch opened for one cycle" in r["name"] for r in sheet.rows) == said

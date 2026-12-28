@@ -12,6 +12,7 @@ writer's to keep out.
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 NOREPLY = re.compile(r"^(?:[\w.+\[\]-]+@users\.noreply\.github\.com|noreply@github\.com)$", re.I)     # as in check_merge.py
 KINDS = (
@@ -41,31 +42,37 @@ def git(*args):
     return run.stdout.decode("utf-8", "replace")
 
 
+def one(commit):
+    """What this commit would publish, as scan() gives it."""
+    found, unread = [], []
+    short = commit[:7]
+    if not all(NOREPLY.match(address) for address in git("log", "-1", "--format=%ae%x00%ce", commit).strip().split("\0")):
+        found.append(f"{short} its author or committer: not a GitHub no-reply address")
+    found += [f"{short} its message, or a name in it: {kind}" for kind in kinds(git("log", "-1", "--format=%an%n%cn%n%B", commit))]
+    # -m --first-parent: what a merge brought in itself is read too, and what it only joins was read in its own commit
+    same = ("-m", "--first-parent", "--root", "--no-commit-id", "-r")
+    for name in git("diff-tree", *same, "--name-only", "--diff-filter=d", "-z", commit).split("\0"):
+        found += [f"{short} the name of a file: {kind}" for kind in kinds("/" + name)]
+    unread += [f"{short} {row.split(chr(9), 2)[2]}" for row in git("diff-tree", *same, "--numstat", "--diff-filter=d", "-z", commit).split("\0") if row.startswith("-\t-\t")]
+    name = number = None
+    for line in git("show", "-m", "--first-parent", "--format=", "--unified=0", "--no-color", "--no-ext-diff", "--no-renames", commit).split("\n"):
+        if line.startswith("+++ ") and number is None:
+            name = line[6:].rstrip("\t") if line != "+++ /dev/null" else None
+        elif line.startswith("diff --git "):
+            name = number = None
+        elif m := re.match(r"@@ -\S+ \+(\d+)", line):
+            number = int(m[1])
+        elif line.startswith("+") and name and number is not None:
+            found += [f"{short} {'a file' if kinds('/' + name) else name}:{number}: {kind}" for kind in kinds(line[1:])]
+            number += 1
+    return found, unread
+
+
 def scan(commits):
     """What the commits of a range would publish: (["<commit> <place>: <kind>"], [binary files, not read])."""
-    found, unread = [], []
-    for commit in git("rev-list", commits).split():
-        short = commit[:7]
-        if not all(NOREPLY.match(address) for address in git("log", "-1", "--format=%ae%x00%ce", commit).strip().split("\0")):
-            found.append(f"{short} its author or committer: not a GitHub no-reply address")
-        found += [f"{short} its message, or a name in it: {kind}" for kind in kinds(git("log", "-1", "--format=%an%n%cn%n%B", commit))]
-        # -m --first-parent: what a merge brought in itself is read too, and what it only joins was read in its own commit
-        same = ("-m", "--first-parent", "--root", "--no-commit-id", "-r")
-        for name in git("diff-tree", *same, "--name-only", "--diff-filter=d", "-z", commit).split("\0"):
-            found += [f"{short} the name of a file: {kind}" for kind in kinds("/" + name)]
-        unread += [f"{short} {row.split(chr(9), 2)[2]}" for row in git("diff-tree", *same, "--numstat", "--diff-filter=d", "-z", commit).split("\0") if row.startswith("-\t-\t")]
-        name = number = None
-        for line in git("show", "-m", "--first-parent", "--format=", "--unified=0", "--no-color", "--no-ext-diff", "--no-renames", commit).split("\n"):
-            if line.startswith("+++ ") and number is None:
-                name = line[6:].rstrip("\t") if line != "+++ /dev/null" else None
-            elif line.startswith("diff --git "):
-                name = number = None
-            elif m := re.match(r"@@ -\S+ \+(\d+)", line):
-                number = int(m[1])
-            elif line.startswith("+") and name and number is not None:
-                found += [f"{short} {'a file' if kinds('/' + name) else name}:{number}: {kind}" for kind in kinds(line[1:])]
-                number += 1
-    return list(dict.fromkeys(found)), list(dict.fromkeys(unread))
+    with ThreadPoolExecutor(8) as several:                # most of it is waiting for git, and a landing has hundreds of commits
+        read = list(several.map(one, git("rev-list", commits).split()))
+    return [list(dict.fromkeys(line for part in read for line in part[k])) for k in (0, 1)]
 
 
 def main(args):

@@ -75,7 +75,7 @@ DUCK_NAMES = {
     "foot_side": "Foot, side", "foot_top": "Foot, top", "foot_bottom_tpu": "Sole, TPU", "foot_bottom_pla": "Sole plate, PLA",
 }
 ARM_NAMES = {
-    "shoulder_pitch_link": ("Shoulder bracket", "Rotation_Pitch_SO101"), "shoulder_collar": ("Shoulder servo holder", "Motor_holder_SO101_Base"),
+    "shoulder_pitch_link": ("Shoulder bracket, printed anew: not the kit's", "Rotation_Pitch_SO101"), "shoulder_collar": ("Shoulder servo holder", "Motor_holder_SO101_Base"),
     "forearm_pitch_link": ("Upper arm", "Upper_arm_SO101"), "wrist_roll_link": ("Wrist bracket", "Wrist_Roll_Pitch_SO101"),
     "wrist_roll_follower_so101_v1": ("Gripper body with the fixed jaw", "Wrist_Roll_Follower_SO101"),
     "moving_jaw_so101_v1": ("Moving jaw", "Moving_Jaw_SO101"),
@@ -449,7 +449,7 @@ def build():
             elif name in dict((c, 0) for c, _, _ in ARM_SERVOS):
                 _, number, joint = next(s for s in ARM_SERVOS if s[0] == name)
                 add(f"servo-{number}", f"Servo {number}, {joint}", "servos", b["name"], [piece(g, files)], number=f"ID {number}",
-                    bom="Servo with its horn, STS3215, in the arm", material="Feetech STS3215, 7.4 V, 1/345", mass="55 g (hollow/cad/params.py)", source="hollow/BUILD.md; IDs: WIRING.md",
+                    bom="Servo with its horn, STS3215, in the arm (five also with an idler)", material="Feetech STS3215, 7.4 V, 1/345", mass="55 g (hollow/cad/params.py)", source="hollow/BUILD.md; IDs: WIRING.md",
                     note="Bought: the arm's seventh servo." if number == 43 else "From the SO-101 follower.")
             elif mesh in ARM_NAMES:
                 title, file = ARM_NAMES[mesh]
@@ -485,13 +485,13 @@ def build():
     half = np.array([32.0, 67.0, 12.0]) / 2                       # WIRING.md, the Pi's place
     add("pi", "Raspberry Pi Zero 2 W with its expansion board", "electronics", "trunk_assembly", [dict(shape=box(centre - half, centre + half))], approx=True,
         number="Provisional place", mass=f"{pi['grams'] + board['grams']:.0f} g, assumed", source="WIRING.md, The Pi's place", size="32 × 67 × 12 mm: the free pocket, not the board",
-        note="The box is the pocket that is kept free for them. Whether both fit is tried at the conversion's step 5.")
-    add("speaker", "Speaker with its amplifier", "electronics", "trunk_assembly", [dict(shape=marker(np.array(speaker["pos_mm"]) + [0, 0, 14]))], approx=True,
+        note="The box is the pocket that is kept free for them. Whether both fit is tried at the conversion's step 3.")
+    add("speaker", "Speaker with its amplifier", "electronics", "trunk_assembly", [dict(shape=marker(np.array(speaker["pos_mm"]) + [0, -16, 14]))], approx=True,
         number="Marker, no size", mass=f"{speaker['grams']:.0f} g, assumed", source="WIRING.md; spikes/handoff/handoff.json", size="No size in the repository",
         note="Goes beside the Pi on an adhesive pad. The place is not settled: the marker stands over the pocket that it shares in the mass model.")
-    add("regulator", "5 V regulator", "electronics", "trunk_assembly", [dict(shape=marker(regulator["pos_mm"]))], approx=True, number="Marker, no size",
-        mass=f"{regulator['grams']:.0f} g, assumed", source="WIRING.md; spikes/handoff/handoff.json", size="No size in the repository",
-        note="In the pocket with the Pi, or at this optional place in front. The marker is that place's centre.")
+    add("regulator", "5 V regulator", "electronics", "trunk_assembly", [dict(shape=marker(np.array(pi["pos_mm"]) + [0, 16, 14]))], approx=True, number="Marker, no size",
+        mass=f"{regulator['grams']:.0f} g, assumed", source="CONVERSION.md, step 5", size="No size in the repository",
+        note="Beside the Pi, as the conversion's step 5 says. An optional place is in front of the neck socket: the reach of its wires there is not checked.")
     for side, body, pin in (("left", "left_foot", ""), ("right", "right_foot", "")):
         add(f"foot-switch-{side}", f"Foot switch, {side}", "electronics", body, [dict(shape=marker([0, 0, 6], 5.0))], approx=True, number="Marker, no size", mass="Not given",
             bom="Foot switch", source="WIRING.md; DESIGN.md section 4", size="No size in the repository", note="Stays where it is. Its exact place in the foot is not in the repository.")
@@ -509,7 +509,7 @@ def build():
             source="spikes/stand/REPORT.md and stand.txt", note="Loose. In place at stage 2 only, so that the feet set the leg angles." if "block" in name else "")
 
     connectors = np.array(plugs["pos_mm"])
-    add("connectors", "Lever connectors of the stop and the arm's lead, and its fuse", "wiring", "trunk_assembly", [dict(shape=marker(connectors, 8.0))], approx=True, number="WAGO 221-612, 221-613, 221-413; 5 A blade fuse",
+    add("connectors", "Lever connectors of the stop and the arm's lead, and the two fuses", "wiring", "trunk_assembly", [dict(shape=marker(connectors, 8.0))], approx=True, number="WAGO 221-612, -613, -413; blade fuses, 5 and 10 A",
         mass=f"{plugs['grams']:.0f} g with their wires, estimated", source="WIRING.md, The independent stop, step 5", size="No size in the repository", note="Tied within 40 mm fore and aft of the neck socket. The marker is the mass model's point.")
     roof = np.array([-110.0, -40.0, 100.0])                       # spikes/electrical/extra_mass.py, "the roof's right rear"
     add("xt60", "XT60 plug of the stop", "wiring", "trunk_assembly", [dict(shape=marker(roof + [0, 0, 14], 6.0))], approx=True, number="XT60, 12 AWG", mass="In the connectors' 45 g",
@@ -553,7 +553,7 @@ def build():
 # Each connection of WIRING.md's diagram: kind, and the parts at its ends.
 CONNECTIONS = (
     ("power", "cell", "cell-2"), ("power", "cell", "bms"), ("power", "bms", "power-switch"), ("power", "usb-c-charger", "bms"), ("power", "power-switch", "xt60"), ("power", "xt60", "stop"),
-    ("power", "xt60", "connectors"), ("power", "connectors", "board"), ("power", "power-switch", "regulator"), ("power", "regulator", "pi"), ("power", "regulator", "speaker"),
+    ("power", "xt60", "connectors"), ("power", "connectors", "board"), ("power", "power-switch", "regulator"), ("power", "regulator", "pi"), ("power", "pi", "speaker"),
     ("data", "pi", "board"), ("data", "pi", "bno055"), ("data", "pi", "foot-switch-left"), ("data", "pi", "foot-switch-right"), ("data", "pi", "speaker"), ("data", "board", "connectors"),
     ("bus", "board", "servo-20"), ("bus", "servo-20", "servo-21"), ("bus", "servo-21", "servo-22"), ("bus", "servo-22", "servo-23"), ("bus", "servo-23", "servo-24"),
     ("bus", "board", "servo-10"), ("bus", "servo-10", "servo-11"), ("bus", "servo-11", "servo-12"), ("bus", "servo-12", "servo-13"), ("bus", "servo-13", "servo-14"),
@@ -606,7 +606,7 @@ APART = {
     "body-front": (150, 0, 0), "body-back": (-170, 0, 0), "body-middle-bottom": (0, 0, -120), "body-middle-top": (0, 0, 95), "battery-pack-lid": (-210, 0, 0),
     "trunk-top": (0, 0, 35), "trunk-bracket-left": (0, 80, 62), "trunk-bracket-right": (0, -80, 62), "roll-bearing": (0, 45, -45), "roll-bearing-2": (0, -45, -45), "servo-10": (0, -80, 25), "servo-20": (0, 80, 25),
     "cell": (-75, -12, 0), "cell-2": (-75, 12, 0), "holder": (-110, 0, 0), "usb-c-charger": (-75, -50, 0), "power-switch": (-85, 0, 60), "bms": (-10, -85, 0), "bno055": (-10, 85, -30),
-    "board": (-10, 115, 25), "pi": (-50, 0, -55), "speaker": (-50, 60, -55), "regulator": (80, 40, -35), "connectors": (75, -40, -15), "xt60": (-40, -50, 40), "stop": (0, 0, 40),
+    "board": (-10, 115, 25), "pi": (-50, 0, -55), "speaker": (-50, 60, -55), "regulator": (-50, -60, -55), "connectors": (75, -40, -15), "xt60": (-40, -50, 40), "stop": (0, 0, 40),
     "servo-30": (130, 0, 210), "neck-left-sheet": (185, 30, 210), "neck-right-sheet": (185, -30, 210), "head-pitch-to-yaw": (185, 0, 245),
     "servo-40": (0, 0, 55), "servo-41": (55, 0, 0), "shoulder-collar": (0, 60, 0), "servo-42": (0, 65, 0), "servo-43": (65, 0, 0), "servo-44": (0, 0, 60), "servo-45": (-10, 0, 65), "servo-46": (0, 60, 0),
 }

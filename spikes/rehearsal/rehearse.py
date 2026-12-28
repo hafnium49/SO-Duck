@@ -55,7 +55,7 @@ class Room:
         for name, text in desk.PI.items():
             write(self.pi / "bin" / name, text)
         write(self.home / ".virtualenvs/open-duck-mini-runtime/bin/python",
-              f'#!/bin/bash\ncase $* in *"-m soduck stage"*) {python};; *"import serial"*) exit 0;; *) exec {sys.executable} "$@";; esac\n')
+              f'#!/bin/bash\ncase $* in *"-m soduck stage"* | *"soduck_walk.py"*) {python};; *"import serial"*) exit 0;; *) exec {sys.executable} "$@";; esac\n')
         write(self.pc / ".so-duck/venv/bin/python",
               f'#!/bin/bash\ncase $* in *"-m soduck stage"* | *"-m soduck prepare"*) {python};; *"import "*) exit 0;; *) exec {sys.executable} "$@";; esac\n')
         write(self.home / ".bashrc", desk.BASHRC)
@@ -98,7 +98,8 @@ class Room:
         desk.write(self.folder / f"gate/cleared/{sha}.json", json.dumps(json.loads(cleared.read_text()), indent=1))
         shutil.move(cleared, self.pc / ".so-duck/policy.cleared.json")
 
-    def run(self, what, typed, slip=""):
+    def run(self, what, typed, slip="", answers=()):
+        """answers: typed one by one, each after another "Type y or n" is there, for what is typed ahead is no answer. `typed` comes after them."""
         for name in ("down",):                           # the Duck is switched on again
             (self.pi / name).unlink(missing_ok=True)
         env = os.environ | {"HOME": str(self.pc), "PATH": f"{self.folder / 'bin'}:{os.environ['PATH']}", "PI": str(self.pi), "FAULT": "", "SODUCK_WAIT": "1",
@@ -106,12 +107,20 @@ class Room:
                             "SODUCK_GATE": str(self.folder / "gate/walk_gate.json"), "REHEARSAL_GATE": str(self.folder / "gate/walk_gate.json"),
                             "REHEARSAL_ROOM": str(self.folder), "REHEARSAL_TESTS": str(TESTS), "REHEARSAL_LEGS_OFF": json.dumps(LEGS_OFF), "REHEARSAL_SLIP": slip, "OPENBLAS_NUM_THREADS": "1"}
         log = self.folder / f"{what.replace(' ', '_')}.log"
+        had = log.read_text().count("Type y or n") if log.exists() else 0
         with open(log, "a") as out:
-            code = subprocess.run(["bash", str(ROBOT / "stage.sh"), *what.split()], input=typed, stdout=out, stderr=subprocess.STDOUT, text=True, env=env).returncode
-        return code, log.read_text()
+            command = subprocess.Popen(["bash", str(ROBOT / "stage.sh"), *what.split()], stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT, text=True, env=env)
+            for n, answer in enumerate(answers, had + 1):
+                while command.poll() is None and log.read_text().count("Type y or n") < n:
+                    time.sleep(0.05)
+                time.sleep(0.2)
+                command.stdin.write(answer)
+                command.stdin.flush()
+            command.communicate(typed)
+        return command.returncode, log.read_text()
 
 
-TYPED = {"prepare": "", "1": "\n\n\n", "2": "\n", "3": "\n\n", "4": "\n\n", "5": "\n\n", "6": "\n\n"}         # the Enter after stage.sh's own prompts
+TYPED = {"prepare": "", "1": "\n\ny\n", "2": "\n", "3": "\ny\n", "4": "\ny\n", "5": "\ny\n", "6": "\ny\n", "walk": "\n\nn\n"}         # after stage.sh's own prompts; y: switch the Duck off
 
 
 # with --slips: where the person ends each stage by hand, before starting the same command again
@@ -144,10 +153,31 @@ def plain(rows):
     return {r["name"]: float(f"{r['value']:.3g}") for r in rows if isinstance(r.get("value"), (int, float)) and "ok" in r}
 
 
+def upkeep(room):
+    """The commands that stand between two walks (MAINTENANCE.md), one after the other. 0 if each says what it should."""
+    for what, wanted, words in (("inspection", 0, "warmest servo"), ("inspected", 0, "Nothing was changed, so every pass stands"), ("changed mount 1", 0, "Now stage 1"), ("walk", 1, "STOP: not walking: ")):
+        log = room.folder / f"{what.replace(' ', '_')}.log"
+        before = len(log.read_text()) if log.exists() else 0
+        code, said = room.run(what, "\n\n", answers=("y\n",) * 6 if what == "inspected" else ())
+        if code != wanted or words not in said[before:]:
+            print(what, code, said[before:][-1500:])
+            return 1
+    return 0
+
+
+def walked(folder, code, before):
+    """The walk after the stages (robot/OPERATOR.md, A walk): the Duck has walked, was parked and switched itself off."""
+    seen = [json.loads(t) for t in (folder / "seen.jsonl").read_text().splitlines()][before:]
+    walk_s = seen[-1]["walked_s"] if seen else 0
+    off = "shutdown -h now" in (folder / "pi/sudo.log").read_text()
+    ok = code == 0 and seen and walk_s > 40 and off and not seen[-1]["torque_left"] and list((folder / "pc/so-duck-record/walks").glob("*.jsonl"))
+    return (0 if ok else code or 1), f"walk: {'it walked twice, parked and switched itself off' if ok else 'NOT to its end'}, {seen[-1]['simulated_s'] / 60 if seen else 0:.0f} minutes on the robot's clock."
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--upstream", required=True)
-    p.add_argument("--stages", default="prepare,1,2,3,4,5,6")
+    p.add_argument("--stages", default="prepare,1,2,3,4,5,6,walk,upkeep")
     p.add_argument("--room")
     p.add_argument("--slips", action="store_true", help="each stage is ended by hand half way, with Ctrl-C, and started again")
     p.add_argument("--write", action="store_true")
@@ -169,7 +199,19 @@ def main():
             code, _ = room.run(what, TYPED[what], SLIPS[what])
             slipped = f", after an end by hand at \"{SLIPS[what]}\"" if code else ", though it was to be ended by hand"
             before += 1
+        if what == "upkeep":
+            code = upkeep(room)
+            lines.append(f"the commands after a walk: {'an inspection, a new mount, and no walk on it before its stages' if code == 0 else 'NOT as they should be'}.")
+            print(lines[-1], f"({time.time() - began:.0f} s)", flush=True)
+            failed += code
+            continue
         code, said = room.run(what, TYPED[what])
+        if what == "walk":
+            code, line = walked(folder, code, before)
+            lines.append(line)
+            print(line, f"({time.time() - began:.0f} s)", flush=True)
+            if code == 0:
+                continue
         verdict = [t.strip() for t in said.splitlines() if re.match(r"\s*(PASS|STOP): ", t)][-1:] or ["no verdict"]
         lines.append(f"{what if what == 'prepare' else 'stage ' + what}: {verdict[0].rstrip('.')}{slipped}.")
         print(lines[-1], f"({time.time() - began:.0f} s)", flush=True)

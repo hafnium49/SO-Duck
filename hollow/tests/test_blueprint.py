@@ -37,7 +37,7 @@ def test_the_blueprint_is_current(build):
     assert build.check() == [], "run python blueprint/build.py"
 
 
-def test_a_stale_blueprint_is_noticed(build, page, monkeypatch):
+def test_a_stale_blueprint_is_noticed(build, page, monkeypatch, tmp_path):
     old = copy.deepcopy(page)
     old["bodies"][5]["frame"][3] += 0.5
     old["parts"][0]["mass"] = "1 g"
@@ -45,8 +45,10 @@ def test_a_stale_blueprint_is_noticed(build, page, monkeypatch):
     v, f = build.unpack(mesh)
     mesh.update(build.pack(np.rint((v + [0.6, 0, 0]) / build.GRID).astype(int), f))
     monkeypatch.setattr(build, "read_page", lambda: old)
+    (tmp_path / "so_duck.png").write_bytes(b"\x89PNG of an older arm")
+    monkeypatch.setattr(build, "LOOK", tmp_path / "so_duck.png")
     found = " ".join(build.check())
-    assert "bodies" in found and "parts" in found and "mm off" in found
+    assert "bodies" in found and "parts" in found and "mm off" in found and "README's picture" in found
 
 
 def test_every_body_is_where_mujoco_puts_it(build, scene, root):

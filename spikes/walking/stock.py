@@ -218,16 +218,16 @@ def robots():
     return both | {k: replace(v, arm_kp=None, mount_flex=None) for k, v in trials.WORST.items()}
 
 
-def jobs(limits):
+def jobs(limits, normal):
     """{family: {name: job}}"""
     trials.set_limits(*limits)
     out = {"ahead": {}, "stand": {}, "command": {}, "stop": {}, "dead IMU": {}}
     for name, robot in robots().items():
         out["ahead"][f"{name}, 20 s"] = dict(robot=robot, command=trials.COMMANDS["forward"], walk_s=20, watch_s=0)
         out["stand"][f"{name}, 10 s"] = dict(robot=robot, walk_s=0, watch_s=8.0)
-        for gait in (1.0, trials.FAST):
+        for gait in (normal, trials.FAST):
             for kind, c in (trials.COMMANDS | trials.MIXED).items():
-                out["command"][f"{kind}, gait {gait}, {name}"] = dict(robot=robot, command=c, gait=gait, walk_s=8, watch_s=4)
+                out["command"][f"{kind}, gait {gait}, {name}"] = dict(robot=robot, command=c, gait=gait, normal=normal, walk_s=8, watch_s=4)
         for s in (0.5, 1, 2, 5):
             out["stop"][f"{name}, after {s} s"] = dict(robot=robot, command=trials.COMMANDS["forward"], walk_s=s)
     for f in trials.FLOORS:
@@ -252,7 +252,7 @@ def tell(out):
                     print(f"  {'':24} nominal {r['moved_m'][0]:.2f} m ahead, {r['moved_m'][1]:+.2f} m to its left, turned {r['turned_deg']:+.0f} deg; all robots {min(ahead):.2f} to {max(ahead):.2f} m")
                 if family == "command":
                     for kind in trials.COMMANDS:
-                        r = rows[f"{kind}, gait 1.0, nominal"]
+                        r = next(r for k, r in rows.items() if k.startswith(f"{kind}, gait ") and k.endswith(", nominal") and f"gait {trials.FAST}," not in k)
                         if not r["fell"]:
                             print(f"  {'':24} {kind} for 8 s: {r['moved_m'][0]:+.2f} m ahead, {r['moved_m'][1]:+.2f} m to its left, turned {r['turned_deg']:+.0f} deg")
 
@@ -274,7 +274,7 @@ def main():
     for duck, make, policy in (("stock Duck", stock_duck, args.official), ("SO-Duck", trials.so_duck, args.policy)):
         policylib.load(policy, None)
         for held, limits in (("full", FULL), ("held", HELD)):
-            families = jobs(limits) | (outside(make, floors) if held == "held" else {})
+            families = jobs(limits, trials.cleared_gait(policy)) | (outside(make, floors) if held == "held" else {})
             todo += [(duck, held, family, name, dict(duck=make) | job | dict(spec=(job.get("folder", playground), str(policy.resolve()), None), arm=trials.CARRY))
                      for family, rows in families.items() for name, job in rows.items() if not args.only or family.split()[0] in args.only.split(",")]
     out = {}

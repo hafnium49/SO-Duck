@@ -29,8 +29,9 @@ class Person:
 
     def answer(self, text):
         self.asked.append(text)
-        if self.act is not None:
-            self.act(text)
+        said = self.act(text) if self.act is not None else None
+        if said is not None:
+            return said
         for part, what in self.answers.items():
             if part in text:
                 return (what(self.port) if callable(what) else what) or ""
@@ -132,13 +133,14 @@ class Body:
     def __init__(self):
         self.carried = 0                                 # readings left in which hands turn the robot
         self.board, self.side = 0.0, 0.0                 # deg: the IMU's board turned about the vertical, and the trunk leaning to its left with the legs saying nothing
+        self.horns = np.zeros(10)                       # rad: how far each leg's horn sits off its servo's middle, for a test that asks how the trunk then stands
         self.feet, self.tilt, self.n, self.pad_sample, self.presses = (False, False), 0.0, 0, None, []
 
     def imu(self):
         self.n += 1
         self.carried = max(0, self.carried - 1)
         a = math.radians(self.tilt)
-        x, y, z = self.up() if all(self.feet) else (0.0, 0.0, 1.0)            # standing, the legs say how the trunk is; else the stand or a hand
+        x, y, z = self.up() if any(self.feet) else (0.0, 0.0, 1.0)            # standing, on one sole too, the legs say how the trunk is; else the stand or a hand
         x, z = x * math.cos(a) + z * math.sin(a), z * math.cos(a) - x * math.sin(a)
         s, b = math.radians(self.side), math.radians(self.board)
         y, z = y * math.cos(s) + z * math.sin(s), z * math.cos(s) - y * math.sin(s)
@@ -167,7 +169,7 @@ class RobotRig(SimRig):
     def __init__(self, tmp_path, port, person, sets, restance, tolerance):
         super().__init__(tmp_path, port, person)
         self.body, self.loaded, self.probe_s = Body(), (sets, restance, tolerance), 0.05
-        self.say = lambda text: (self.said.append(text), self.heard(text))
+        self.say = lambda text: (self.log.append((self.now, text)), self.said.append(text), self.heard(text))
         self.on_say = {}
 
     def heard(self, text):
@@ -188,6 +190,8 @@ class RobotRig(SimRig):
         sets, restance, tolerance = self.loaded
         arm = load_arm()
         saved = SimpleNamespace(json_config=json.loads(self.config.read_text()))
+        if self.stage != 3:
+            sets = {k: s.without(library.left_out(saved.json_config, k)) for k, s in sets.items()}
         hwi = HWI(duck_config=saved, bus=self.bus())
         hwi.record_electrical = True
         pad = SimpleNamespace(latest=None)
@@ -196,7 +200,7 @@ class RobotRig(SimRig):
                                       feet=self.soles_seen, pad=pad if self.pad_there else None, stands=library.stands(library.load()[2]))
         self.pad = pad
         self.controller = drive.controller
-        self.body.up = lambda: settle.up_in_trunk(arm, np.array([ft.steps_to_rad(self.sim.servos[config.LEG_IDS[n]].true_position) for n in config.STUDY_LEGS]))
+        self.body.up = lambda: settle.up_in_trunk(arm, np.array([ft.steps_to_rad(self.sim.servos[config.LEG_IDS[n]].true_position) for n in config.STUDY_LEGS]) - self.body.horns)
         for _, _, text in drive.controller.start_checks():
             self.say(text)
 
@@ -206,8 +210,9 @@ class RobotRig(SimRig):
             self.look(drive, step)
             self.tell(step)
             if step.policy:
-                hwi.set_legs(drive.controller.hubs["walking"] + self.stride(step.commands))
-                drive.controller.recorder.note(policy=True)
+                goals = drive.controller.hubs["walking"] + self.stride(step.commands)
+                hwi.set_legs(goals)
+                drive.controller.recorder.note(legs=[float(q) for q in goals], policy=True)
             self.pass_time(config.LOOP_S)
             return not step.halt
 

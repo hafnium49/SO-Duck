@@ -131,8 +131,14 @@ def test_the_variants_table_is_the_output():
     fine_ = {name: [cell.split(" / ")[1] for cell in cells[:2]] + [cells[-1]] for name, cells in rows("walk_variants.txt").items() if name != "Robot"}
     table = page[page.index("| What is changed |"):].split("\n\n")[0].splitlines()[2:]
     told = sorted([c.strip() for c in line.strip("|").split("|")][1:] for line in table)
-    assert told == sorted([f"{sunk} mm", design, half] for name, (design, half, sunk) in fine_.items() if "parked" not in name)
-    assert float(fine_["all together 3 and the arm parked"][0]) * 60 < 6 and "in about 5 minutes" in page
+    assert told == sorted([f"{sunk} mm", design, half] for name, (design, half, sunk) in fine_.items() if "parked" not in name and "with steps" not in name)
+    assert f"in about {float(fine_['all together 3 and the arm parked'][0]) * 60:.0f} minutes" in page
+    now = {name: cells[0].split(" / ")[1] for name, cells in rows("walk_strength.txt").items() if isinstance(name, str) and " / " in cells[0]}
+    for line in page[page.index("| Simulated robot | Upstream's steps |"):].split("\n\n")[0].splitlines()[2:]:
+        name, *hours = [c.strip() for c in line.strip("|").split("|")]
+        name = name[0].lower() + name[1:]
+        steps = f"{'as designed' if 'mount' in name else name} with steps"
+        assert hours == [fine_[f"{steps} 1.0 times as quick"][0], now[name], fine_[f"{steps} 1.2 times as quick"][0]], name
 
 
 def test_a_hole_wears_by_the_same_curve():

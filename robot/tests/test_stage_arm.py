@@ -171,10 +171,10 @@ def test_an_arm_that_holds_itself_where_no_checked_way_begins_is_let_go_by_the_s
         for s in arm:
             s.power_cycle()
         stand_up(p)
-    rig.hands.answers["Support the arm with one hand, press the stop and set it again"] = the_stop
+    rig.hands.answers["Press the stop, then release it, its yellow lever in"] = the_stop
     assert stage.run(2, only("set_up", "loose", "lower"), rig) == 0, "\n".join(rig.said[-20:])
-    asked = [t for t in rig.hands.asked if "press the stop and set it again" in t or "Stand the arm upright by hand" in t]
-    assert len(asked) == 2 and "press the stop" in asked[0], asked
+    asked = [t for t in rig.hands.asked if "Press the stop, then release it" in t or "Stand the arm upright by hand" in t]
+    assert len(asked) == 2 and "Press the stop" in asked[0], asked
 
 
 def test_a_joint_that_binds_fails_its_step(tmp_path):
@@ -199,7 +199,7 @@ def test_the_motor_against_the_model(tmp_path, factor, code):
         stopped(rig, 2, "shoulder's load")
 
 
-@pytest.mark.parametrize("share, scale, words", [(1.0, 1.05, None), (1.6, 1.05, None), (1.6, 0.9, None), (0.5, 1.0, None), (0.1, 1.05, "the friction in it"), (3.0, 1.05, "the friction in it"), (3.5, 1.05, "the friction in it")])
+@pytest.mark.parametrize("share, scale, words", [(1.0, 1.05, None), (1.6, 1.05, None), (1.6, 0.9, None), (0.5, 1.0, None), (0.1, 1.05, "the joint's friction, where it shows"), (3.0, 1.05, "the friction in it"), (3.5, 1.05, "the friction in it")])
 def test_the_load_is_read_through_the_gears_friction(tmp_path, share, scale, words):
     """Friction holds more of a load the heavier it is, on a real servo: up to half of it, one way after a lift and the other way after a
     descent. A sound arm with stiff new gears passes, and one whose joint rubs does not."""
@@ -210,7 +210,7 @@ def test_the_load_is_read_through_the_gears_friction(tmp_path, share, scale, wor
 
 
 @pytest.mark.parametrize("reads, words", [({"load_77_above": 0}, "the motor carries of it"),
-                                          ({"load_77_above": -245, "load_77_below": -245}, "the friction in it"),
+                                          ({"load_77_above": -245, "load_77_below": -245, "load_85_above": -80, "load_85_below": -80}, "the joint's friction, where it shows"),
                                           ({"load_77_above": -180, "load_77_below": -290}, "pulls the way it should")])
 def test_something_under_the_heaviest_posture_is_told(tmp_path, reads, words):
     """It carries the arm on the way down alone, or the arm presses down on it both times, as hard as it should hold itself up."""
@@ -593,7 +593,7 @@ def test_a_recording_with_a_hole_is_made_again(tmp_path):
     (rig.record / "stage2").mkdir(parents=True, exist_ok=True)
     row = {"mode": "moving", "arm": [0.0] * 6, "present": [0.0] * 16, "missing": [41]}
     with gzip.open(rig.record / "stage2" / "posture_02.jsonl.gz", "wt") as file:
-        file.write(json.dumps(row) + "\n")
+        file.write(5 * (json.dumps(row) + "\n"))
     assert stage.run(2, stage_arm.STEPS, rig) == 1
     stopped(rig, 2, "did not answer in this recording", "makes the sweeps and the postures again")
     done = rig.progress.steps(2)
