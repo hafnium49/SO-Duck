@@ -305,19 +305,19 @@ def own_limits(rig, sheet):
 def loose(rig, sheet):
     """A y alone says little late in the evening. Rocked with a finger's force at its tip the arm gives by 1 to 3 degrees, and untouched by a quarter."""
     drive, told = arm_drive(rig), ""
-    for more in ("Its joints felt no hand. Rock it some more, half a centimetre up and down, and as much sideways. ", "Once more, a little harder, both ways. ", None):
+    for more in ("Its joints felt no hand. Move the tip further: a whole centimetre up and as much down, then to each side. ", "Once more, a little further, both ways. ", None):
         since = drive.rows[-1]["t"] if drive.rows else -math.inf
         tight(rig, sheet, told)
         moved = [np.ptp([r["present"][10 + config.ARM.index(j)] for r in drive.rows if r["t"] > since and r.get("present") is not None] or [0.0]) for j in ("shoulder_pitch", "shoulder_yaw")]
         if min(moved) >= math.radians(FELT_DEG):
             return
         told = more
-    sheet.check("a hand was felt as the arm was rocked", False, "two joints read no movement, three times", "Support the arm, press the stop. The next time, at that question, take the gripper's tip and move it half a centimetre up and down, "
-                "and as much sideways: a loose horn shows only so")
+    sheet.check("a hand was felt as the arm was rocked", False, "two joints read no movement, three times", "Support the arm, press the stop. The next time, at that question, take the gripper's tip and move it a whole centimetre up and as much down, "
+                "then to each side, about one swing a second: a loose horn shows only so")
 
 
 def tight(rig, sheet, told):
-    rig.yes(f"The arm holds itself now. {told}Take the gripper's tip and rock it gently, up and down and sideways. Did every link stay tight on its horn, with no click and nothing sliding? "
+    rig.yes(f"The arm holds itself now. {told}Take the gripper's tip and rock it gently, a centimetre up, down and to each side. Did every link stay tight on its horn, with no click and nothing sliding? "
             "Take your hand away before you answer: after y the arm moves by itself, for some 20 minutes.", sheet, "Support the arm, press the stop, and tighten that horn's screws. Its zero is then set anew", redo="offsets")
 
 

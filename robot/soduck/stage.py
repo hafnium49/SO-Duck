@@ -541,6 +541,7 @@ class Rig:
 
 
 # ------------------------------------------------------------------ the run
+LIES = "Press the stop where the robot lies, one hand on the arm, for it lets go. Fold the arm onto the roof before you lift the robot."
 ARM_DOWN = "Lower the arm by hand onto the roof before you let go of it, no finger between two links."
 AT_STOP = {                                 # what to do with the robot itself when a stage stops half way
     1: "The robot is safe as it stands: its servos have no power.",
@@ -900,7 +901,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         stop.do = "Press the stop and leave it pressed, the other hand on the arm: if it held itself, it drops"
     if held or stage == 1:
         first_that = stage in (2, 3)                     # a weight in the jaw comes off before the arm is lowered; the cube can wait
-        say("\n" + " ".join(t for t in (rig.leave if first_that else "", AT_STOP[stage], "" if first_that else rig.leave) if t))
+        lies = stage == 3 and stop is not None and stop.do.startswith(FELL)               # it went over with its stand
+        say("\n" + " ".join(t for t in (rig.leave if first_that else "", LIES if lies else AT_STOP[stage], "" if first_that else rig.leave) if t))
     if stop is not None and stage > 1:
         kept(say, lambda: progress.ask(*sent_to(stop, stage)))
     first = next((n for n in range(1, stage) if not progress.passed(n)), stage)
