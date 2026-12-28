@@ -47,6 +47,8 @@ def private_details(new):
 
 
 def main():
+    if len(sys.argv) > 1:                              # --help pushed a branch that nobody wanted on GitHub (2026-12-27)
+        raise SystemExit(f"{__doc__}\nSTOP: it takes no arguments. Nothing was pushed.")
     branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
     if branch in ("main", "HEAD"):
         raise SystemExit(f"STOP: on {branch}, not on a branch of your own. Merging into main is the owner's word.")

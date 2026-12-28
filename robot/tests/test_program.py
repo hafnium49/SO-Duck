@@ -4,6 +4,7 @@ machine, and the controller's cycle on the simulated bus."""
 import io
 import json
 import math
+import re
 
 import numpy as np
 import pytest
@@ -40,9 +41,24 @@ def test_commands_give_the_gamepads_intents():
     move = p("move 0 25 -10 20")
     assert move.repeat == 20 and move.intents[0].value["move"] == pytest.approx((0.0, 0.5, -0.2))
     assert p("status").query == "status" and p("help").query == "help"
-    for bad in ("", "go", "jaw", "stance sideways", "move 0 0 60", "fly"):
+    for bad in ("", "go", "jaw", "stance sideways", "move 0 0 60", "fly", "jaw nan", "jaw inf", "jaw 30deg", "move nan 0 0", "move 0 -inf 0",
+                "move 0 0 10 0", "move 0 0 10 -5", "move 0 0 10 2.5"):
         with pytest.raises(ValueError):
             p(bad)
+
+
+def test_help_lists_every_command_and_each_as_it_is_typed():
+    typed = []
+    for line in cmd.HELP.splitlines():
+        first, *others = re.split(r"\s{3,}", line.strip().replace(" [cycles]", ""))[0].split(" | ")
+        after = first.split()[0] + " " if first.startswith(("jaw", "stance")) else ""        # "jaw open | close | <degrees>"
+        typed += [first, *(after + o for o in others)]
+    for blank, word in (("<target>", "12"), ("<degrees>", "30"), ("<x> <y> <z>", "1 2 3")):
+        typed = [t.replace(blank, word) for t in typed]
+    assert sorted(typed) == sorted(["start", "stop", "park", "unpark", "legs", "shutdown", "walk", "arm", "pause", "free", "stored", "go 12", "jaw open", "jaw close",
+                                    "jaw 30", "stance walking", "stance study", "move 1 2 3", "status", "help"])
+    for one in typed:
+        cmd.parse(one, 0.9, 0.0)
 
 
 def test_terminal_hands_over_typed_lines():
@@ -177,6 +193,106 @@ def test_a_start_waits_for_the_jaw_to_come_into_range_and_b_cancels_it():
     assert np.allclose(st.present, T1) and 0.0 <= out.jaw <= 0.5
 
 
+def kept_open(cycles=50):
+    m = ModeMachine({"hub_to_park": Motion([HUB, PARK]), "hub_to_1": Motion([HUB, T1], jaw=(0.0, 0.5), start_jaw=(0.0, 0.1))}, HUB, PARK)
+    m.mode, m.arm_mode, m.jaw = "arm", "stored", 0.8
+    st = Status(present=HUB.copy(), jaw=0.8)
+    run(m, st, [gp.Intent("go")], cycles=cycles, jaw_follows=False)          # one second: the jaw stands still at 46 degrees
+    return m, st
+
+
+def test_a_jaw_that_is_blocked_again_gives_the_hand_the_whole_time_again():
+    m, st = kept_open()
+    for blocked in (0.8, 0.0):
+        st.jaw = 0.0
+        run(m, st, cycles=100, jaw_follows=False)
+        assert m.mode == "arm"                                               # two of the three seconds
+        st.jaw = blocked
+        run(m, st, cycles=20 if blocked else 1, jaw_follows=False)
+    run(m, st, cycles=60, jaw_follows=False)
+    assert m.mode == "moving"
+
+
+def test_what_a_reading_leaves_out_or_a_press_adds_does_not_change_the_three_seconds():
+    m, st = kept_open()
+    said, inside = [], 0
+    for n in range(250):
+        st.jaw = None if n % 30 == 7 else 0.2 if n % 8 == 1 else 0.0         # an answer lost, and noise past the range's edge
+        said += run(m, st, [gp.Intent("jaw")] if n in (10, 40) else [gp.Intent("go")] if n == 60 else [], jaw_follows=False).messages
+        if m.mode == "moving":
+            break
+        inside += st.jaw == 0.0
+    assert 149 <= inside <= 151 and sum("hands away" in t for t in said) == 4 and not any("empty the gripper" in t for t in said), (inside, said)
+
+
+def test_a_jaw_that_closes_slowly_is_kept_by_nothing():
+    m, st = kept_open(cycles=1)
+    for n in range(80):                                                      # 1.6 seconds, at half a degree a cycle
+        st.jaw = 0.8 - 0.01 * n
+        run(m, st, cycles=1, jaw_follows=False)
+        if m.mode == "moving":
+            break
+    assert m.mode == "moving" and st.jaw > 0.1
+
+
+def test_nobody_is_sent_back_to_the_gripper_in_the_three_seconds_before_a_park():
+    m, st = kept_open(cycles=1)
+    run(m, st, [gp.Intent("park")], cycles=50, jaw_follows=False)
+    st.jaw = 0.0
+    said = [t for _ in range(120) for t in run(m, st, jaw_follows=False).messages]
+    assert said == ["the jaw is free: hands away, the arm sets off in three seconds"] and m.mode == "arm" and m.parking, said
+
+
+@pytest.mark.parametrize("asked", ["go", "park"])
+def test_a_hand_that_works_a_thing_out_of_the_jaw_gets_its_three_seconds(asked):
+    """It moves the jaw to and fro, so the jaw never stands still."""
+    m, st = kept_open(cycles=1)
+    if asked == "park":
+        run(m, st, [gp.Intent("park")], cycles=1, jaw_follows=False)
+    for n in range(150):
+        st.jaw = 0.3 + 0.035 * math.sin(2 * math.pi * 2.0 * n * 0.02)
+        run(m, st, cycles=1, jaw_follows=False)
+    st.jaw = 0.0
+    assert any("hands away" in t for t in run(m, st, jaw_follows=False).messages)
+    run(m, st, cycles=140, jaw_follows=False)
+    assert m.mode == "arm" and (m.parking or m.pending)
+
+
+@pytest.mark.parametrize("asked", ["go", "park"])
+def test_a_jaw_that_is_blocked_again_in_the_three_seconds_is_told(asked):
+    m, st = kept_open()
+    if asked == "park":
+        run(m, st, [gp.Intent("park")], cycles=50, jaw_follows=False)
+    st.jaw = 0.0
+    run(m, st, cycles=50, jaw_follows=False)
+    st.jaw = 0.2
+    said = [t for _ in range(100) for t in run(m, st, jaw_follows=False).messages]
+    assert sum("the arm waits" in t for t in said) == 1 and said[0].endswith("or B"), said
+
+
+def test_on_the_pad_the_way_out_is_a_held_b():
+    m, _ = kept_open(cycles=1)
+    m.mode = "park"
+    assert "hold B" in m._hands_away() and "hold B" in m._way_out()
+
+
+def test_a_press_in_the_three_seconds_before_a_park_is_not_told_that_the_arm_moves():
+    m, st = kept_open(cycles=1)
+    run(m, st, [gp.Intent("park")], cycles=50, jaw_follows=False)
+    st.jaw = 0.0
+    run(m, st, cycles=50, jaw_follows=False)
+    assert run(m, st, [gp.Intent("go")], jaw_follows=False).messages == ["the jaw is free: hands away, the arm sets off in three seconds"]
+
+
+def test_a_wait_that_was_ended_does_not_slow_the_next_start():
+    m, st = kept_open()
+    run(m, st, [gp.Intent("stop")], jaw_follows=False)
+    st.jaw = 0.0
+    run(m, st, cycles=5, jaw_follows=False)
+    run(m, st, [gp.Intent("go")], cycles=2, jaw_follows=False)
+    assert m.mode == "moving"
+
+
 def two_stances():
     study_hub = np.r_[np.full(10, 0.2), np.zeros(6)]
     sets = {"study": StoredSet({"hub_to_park": Motion([study_hub, np.r_[study_hub[:10], PARK[10:]]])}, study_hub,
@@ -193,7 +309,7 @@ def test_moving_between_stances_needs_the_robot_lifted_and_the_set_follows():
     run(m, st, [gp.Intent("start")])
     assert m.mode == "arm" and m.stance == "study"
     out = run(m, st, [gp.Intent("stance", "walking")])
-    assert m.mode == "arm" and "lift" in out.messages[0]
+    assert m.mode == "arm" and "on its stand" in out.messages[0]
     st.feet_off_ground = True
     run(m, st, [gp.Intent("stance", "walking")], cycles=300)
     assert np.allclose(st.present, HUB)
@@ -248,7 +364,7 @@ def test_a_stance_change_stopped_half_way_goes_on_or_back_along_its_own_path_onl
     st.feet_off_ground = False                         # set down half way: nothing moves the legs
     for intent in (gp.Intent("go"), gp.Intent("park"), gp.Intent("stance", "walking"), gp.Intent("stance", "study")):
         out = run(m, st, [intent])
-        assert "lift the robot first" in out.messages[-1] and np.allclose(st.present, stopped)
+        assert "set the robot on its stand first" in out.messages[-1] and np.allclose(st.present, stopped)
     assert not m.parking and m.half_way
     st.feet_off_ground = True
     out = run(m, st, [gp.Intent("mode", "walk")])      # Walk: not from half way, and says why
@@ -278,6 +394,30 @@ def test_a_stance_change_stopped_half_way_goes_on_or_back_along_its_own_path_onl
     assert fresh.mode == "moving" and fresh.player.motion.name == "park, legs where they stopped"
 
 
+def test_a_battery_that_turns_critical_stops_a_reach_and_no_way_home():
+    """A move between the stances and a way back end at a hub, where the park starts; stopped, the first would leave the legs half way."""
+    sets, restance, study_hub = half_way_setup()
+    told = {}
+    for what, first in (("the move between the stances", [gp.Intent("stance", "walking")]), ("out", [gp.Intent("go")]), ("back", [gp.Intent("go")])):
+        m = ModeMachine(sets=sets, restance=restance)
+        st = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=True)
+        run(m, st, [gp.Intent("start")])
+        m.arm_mode = "stored"
+        run(m, st, first, cycles=300 if what == "back" else 5)
+        if what == "back":
+            run(m, st, [gp.Intent("go")], cycles=5)
+        assert m.mode == "moving"
+        st.battery, told[what] = "critical", []
+        for _ in range(600):
+            out = run(m, st)
+            told[what] += out.messages
+            if what == "the move between the stances" and np.allclose(st.present, HUB):
+                st.stance = "walking"
+        assert m.mode == "park", (what, told[what][-3:])
+    assert "battery critical: the arm stops here, and then it parks" in told.pop("out")
+    assert all("battery critical: the arm parks after this motion" in t and "stopped: holding" not in t for t in told.values())
+
+
 def test_the_legs_stop_where_they_are_if_the_robot_is_set_down_while_they_move_between_the_stances():
     sets, restance, study_hub = half_way_setup()
     m = ModeMachine(sets=sets, restance=restance)
@@ -287,7 +427,7 @@ def test_the_legs_stop_where_they_are_if_the_robot_is_set_down_while_they_move_b
     st.feet_off_ground = False
     before = st.present.copy()
     out = run(m, st)
-    assert m.mode == "arm" and m.half_way and "set down while the legs move between the stances" in out.messages[-1]
+    assert m.mode == "arm" and m.half_way and "a foot touches while the legs move" in out.messages[-1]
     run(m, st, cycles=20)
     assert np.allclose(st.present, before) and on_the_move(before, study_hub) and not np.allclose(before, study_hub)
     st.feet_off_ground, st.stance, st.feet_in_tolerance = True, "none", False
@@ -298,7 +438,7 @@ def test_the_legs_stop_where_they_are_if_the_robot_is_set_down_while_they_move_b
     waiting.pending = (restance[("study", "walking")], "restance")
     st = Status(present=study_hub.copy(), jaw=0.0, stance="study", feet_off_ground=False)
     out = run(waiting, st)
-    assert waiting.pending is None and waiting.mode == "arm" and "lift the robot first" in out.messages[-1]
+    assert waiting.pending is None and waiting.mode == "arm" and "set the robot on its stand first" in out.messages[-1]
 
 
 def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
@@ -383,8 +523,10 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     assert np.allclose(m.cycle([gp.Intent("stop", why="watch")], st).pose, held)
     m.free.refuse = False
     m.cycle([gp.Intent("jog", {"move": (1.0, 0.0, 0.0), "turn": (0.0, 0.0, 0.0)})], st)    # jogged again:
-    st.present = m.hold - 0.05                          # the next trip holds where the arm then reads
-    assert np.allclose(m.cycle([gp.Intent("stop", why="watch")], st).pose, st.present)
+    st.present = m.hold - 0.05                          # the next trip holds where the arm then reads, and the legs, which carry it, where they were sent
+    held = m.cycle([gp.Intent("stop", why="watch")], st).pose
+    assert np.allclose(held[10:], st.present[10:]) and np.allclose(held[:10], st.present[:10] + 0.05)
+    st.present = held.copy()
     m.free.jaw = 0.02
     m.cycle([], st)                                     # free control sends the guard's jaw
     m.jaw = 0.9                                         # a jaw move the guard holds back: a trip sends the guard's
@@ -397,7 +539,7 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     assert out.jaw == pytest.approx(0.6) and not m.free_ready and m._free_goal     # handed over, its goal held
     m.hold = st.present + 0.1                           # its goal ran ahead of a blocked arm: a trip relieves it
     out = m.cycle([gp.Intent("stop", why="watch")], st)
-    assert out.jaw == pytest.approx(0.6) and np.allclose(out.pose, st.present)
+    assert out.jaw == pytest.approx(0.6) and np.allclose(out.pose[10:], st.present[10:])
     m.cycle([gp.Intent("arm_mode", "free")], st)
     m.cycle([], st)                                     # free control again
     m.arm_mode = "stored"                               # typed: the controller sets the mode directly
@@ -528,7 +670,7 @@ def test_a_pickup_without_a_checked_way_back_is_a_dead_end_once_it_has_grasped()
     held = run(m, st, [gp.Intent("stop")], cycles=100) and st.present.copy()
     assert m.mode == "arm" and not np.allclose(held, pickup.postures[-1])
     out = run(m, st, [gp.Intent("go")])
-    assert "no checked way back from pickup with the jaw held: jog back, or stop" in out.messages and np.allclose(st.present, held)
+    assert "no checked way back from pickup with the jaw held: jog back, or support the arm by hand and use the stop" in out.messages and np.allclose(st.present, held)
     assert m._stuck()
 
 
@@ -656,7 +798,7 @@ def test_a_set_down_while_the_legs_slow_stops_them_at_once_and_a_wait_for_the_ja
     st.feet_off_ground = False                          # set down while B slows the legs
     before = st.present.copy()
     out = run(m, st)
-    assert not m.stopping and m.half_way and "set down while the legs move" in out.messages[-1]
+    assert not m.stopping and m.half_way and "a foot touches while the legs move" in out.messages[-1]
     run(m, st, cycles=10)
     assert np.allclose(st.present, before)
     assert run(m, st, [gp.Intent("jaw")]).jaw == pytest.approx(0.0)     # the jaw keeps to the move's range
@@ -716,7 +858,7 @@ def test_battery_critical_half_way_on_the_floor_says_so_once_and_parks_once_lift
     for k in range(20):
         st.present = at + (0.004 if k % 2 else -0.004)   # a reading that flickers by a count or two
         said += m.cycle([], st).messages
-    assert said.count("battery critical: parking") == 1 and sum("lift the robot first" in s for s in said) == 1
+    assert said.count("battery critical: parking") == 1 and sum("set the robot on its stand first" in s for s in said) == 1
     st.feet_off_ground = True                          # lifted: the park goes back along the move, then parks
     for _ in range(600):
         run(m, st)
@@ -733,7 +875,7 @@ def test_b_promises_no_park_where_the_robot_has_to_be_lifted_first():
     st.feet_off_ground, st.battery, said = False, "critical", []
     for k in range(1200):
         said += m.cycle([gp.Intent("stop")] if k == 100 else [], st).messages
-    assert m.mode == "arm" and sum("lift the robot first" in s for s in said) == 1
+    assert m.mode == "arm" and sum("set the robot on its stand first" in s for s in said) == 1
     assert not any("tried again" in s for s in said)
 
 
@@ -960,6 +1102,24 @@ def test_controller_starts_powers_up_gently_and_walks_on_the_simulated_bus():
     assert step.policy and step.commands == [0.0] * 7
 
 
+def test_what_is_typed_wrong_is_answered_and_the_loop_goes_on():
+    from soduck import arm as armlib
+    port, lines, said = duck(config.ALL_IDS.values()), Lines(), []
+    c = Controller(HWI(bus=Bus(port)), {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}, arm=armlib.load_arm(), terminal=lines, say=said.append)
+    for n, (typed, answer) in enumerate([("start", "started in Arm at the hub"), ("help", cmd.HELP), ("jaw nan", "not a number: 'nan'"), ("flap", "not a command: 'flap' (type help)"),
+                                         ("go nowhere", "no stored target nowhere in the walking set")]):
+        lines.queue.append(typed)
+        c.cycle(now=n * config.LOOP_S)
+        assert said[-1] == answer
+    assert c.machine.mode == "arm" and np.allclose(c.machine.hold, HUB) and c.machine.jaw == 0.0
+
+
+def test_before_the_arm_was_ever_read_the_policy_is_told_that_it_is_at_the_hub():
+    c = Controller(HWI(bus=Bus(duck(config.ALL_IDS.values()))), {"walking": StoredSet({}, HUB + 0.1, PARK)})
+    pose, jaw = c._arm_seen(None, None)
+    assert np.allclose(pose, 0.1) and jaw == c.machine.jaw_open
+
+
 def test_the_controller_reads_the_stance_with_the_tolerance_it_was_given(monkeypatch):
     from soduck import arm as armlib
     seen = []
@@ -1045,11 +1205,12 @@ def test_a_fall_stops_the_policy_holds_everything_and_lowers_the_arms_limits(jaw
     sets = {"walking": StoredSet({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)}
     lines, said = Lines(), []
     port.servos[46].set("Torque_Limit", jaw_limit)
-    accel, turn = [np.array([0.0, 0.0, 9.81])], [0.0]               # turn: rad about y, in the next cycle
+    accel, turn = [np.array([0.0, 0.0, 9.81])], [0.0]               # turn: rad about y, still to come
 
     def imu():
-        gyro = 0.01 * np.random.default_rng().standard_normal(3) - [0.0, turn[0] / config.LOOP_S, 0.0]
-        turn[0] = 0.0
+        now = min(turn[0], 5.0 * config.LOOP_S)                       # at 5 rad/s, as a robot tips over: more counts as a garbage reading
+        gyro = 0.01 * np.random.default_rng().standard_normal(3) - [0.0, now / config.LOOP_S, 0.0]
+        turn[0] -= now
         return np.r_[gyro, accel[0]]
     c = Controller(hwi, sets, arm=armlib.load_arm(), terminal=lines, say=said.append, imu=imu, feet=lambda: (True, True))
     assert all(ok for _, ok, _ in c.start_checks())
@@ -1203,3 +1364,17 @@ def test_the_press_that_restores_the_link_starts_nothing_that_was_waiting_for_th
     st.feet_off_ground = True
     m.leg_goal = m.hold[:10] + 0.1
     lost_and_back(m, st)
+
+
+def test_a_run_whose_terminal_is_gone_goes_on(tmp_path, monkeypatch):
+    from soduck import cli
+    args = cli.parser().parse_args(["run", "--sim", "--no-pad", "--motions", str(motions_file(tmp_path)), "--record", str(tmp_path / "rec.jsonl")])
+
+    class Gone:
+        def write(self, text):
+            raise OSError("terminal gone")
+
+        flush = write
+    monkeypatch.setattr("sys.stdout", Gone())
+    assert cli.cmd_run(args, stdin=io.StringIO("start\nunpark\n"), max_cycles=300) == 0
+    assert json.loads((tmp_path / "rec.jsonl").read_text(encoding="utf-8").splitlines()[-1])["mode"] in ("moving", "arm")

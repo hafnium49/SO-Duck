@@ -6,7 +6,7 @@ SO-Duck `4ad9fa2`, 75.1 g comparison mount, Physical Engineering `7df7a41`. Thes
 
 | [Conversion](../../CONVERSION.md) step | Fresh result | Limit of the check |
 | --- | --- | --- |
-| 2, 3 and 8, rear screws | With the legs, hip yaw servos and shell out, both driver shafts clear the frame by 1.875 mm. Both handles clear by at least 73.93 mm. | Straight 3 mm shaft, 25 mm handle, screw head seated against the wall. Restoring the hip cases blocks the tool. |
+| 3, 4 and 8, rear screws | With the legs, hip yaw servos and shell out, both driver shafts clear the frame by 1.875 mm. Both handles clear by at least 73.93 mm. | Straight 3 mm shaft, 25 mm handle, screw head seated against the wall. Restoring the hip cases blocks the tool. |
 | 5, Pi | A solid 32 × 67 × 12 mm envelope centred at (−78, 1, −11) mm in the trunk frame clears the nearest mesh by 2.851 mm in the standing pose. Lowering it 7 mm intersects the lower shell. | Cells, other boards, plugs, supports and cable bends are absent. The envelope may be too low for the stack. |
 | 6 and 8, arm feed | The front route from the right plug takes 111 mm to z = 38 mm. With 3.6 mm cable and 5 mm bends it clears fixed parts by 2.34 mm, the roof edge by 3.70 mm and the stage by 2.32 mm over the sampled yaw sweep. | The remaining distance to the adapter and the rear fallback depend on the actual body. The assumed 300 mm feed remains provisional. |
 | 9, shell | The 100 × 50 mm opening clears the fitted mount by 1.00 mm per side and yaw case by 12.49 mm in a straight vertical sweep at 0.5 mm intervals. The assembled shoulder blocks it. | Shell before the rest of the arm. No allowance for tilt or print variation. |

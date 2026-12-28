@@ -7,7 +7,7 @@ import pytest
 
 from soduck import config
 from soduck import feetech as ft
-from soduck.bus import Bus
+from soduck.bus import Bus, BusError
 from soduck.hwi import HWI
 from soduck.simbus import SimPort, SimServo, duck
 
@@ -79,6 +79,24 @@ def test_hwi_reports_head_joints_at_their_targets_and_writes_no_head_servo():
         assert port.servos[i].get("Goal_Position") == ft.CENTRE and not port.servos[i].get("Torque_Enable")
 
 
+def test_a_lost_answer_is_asked_for_once_more_and_a_silent_servo_is_not_waited_for_twice():
+    port = duck(config.ALL_IDS.values())
+    answer, lost = port._answer, [22]
+    port._answer = lambda s, *a, **k: lost.remove(s.id) if s.id in lost else answer(s, *a, **k)
+    hwi = HWI(bus=Bus(port))
+    assert hwi.read() and hwi.asked_again == 1 and hwi.missing == []
+    for ask in (lambda b: b.ping(22), lambda b: b.read_register(22, "Lock") == 1, lambda b: b.write_register(22, "Lock", 1) == 0):
+        lost.append(22)
+        assert ask(hwi.bus) and not lost
+    port.servos[22].mute = True
+    assert not hwi.read() and hwi.asked_again == 1 and hwi.missing == [22]
+    assert not hwi.read() and hwi.asked_again == 0           # known by now, and the loop has no time for it
+    port.servos[22].mute = False
+    port._answer, hwi.missing = (lambda s, *a, **k: lost.remove(s.id) if s.id in lost else answer(s, *a, **k)), []
+    lost += config.ALL_IDS.values()
+    assert hwi.read() and hwi.asked_again == 17              # a question that nobody heard
+
+
 def test_hwi_returns_none_when_a_leg_servo_is_missing_and_names_it():
     port = duck(config.ALL_IDS.values())
     port.servos[22].mute = True
@@ -132,3 +150,95 @@ def test_one_read_a_cycle_serves_the_controller_and_the_observation():
     assert hwi.bus.stats["reads"] == reads                       # the read was used, not repeated
     hwi.get_present_positions()
     assert hwi.bus.stats["reads"] == reads + 1                   # without a fresh read(), it reads as upstream
+
+
+def test_a_port_that_works_again_is_no_longer_told_as_failed():
+    from soduck.bus import PORT_ERRORS
+    port = SimPort([SimServo(40)])
+    bus, writes = Bus(port), port.write
+    bus.forgiving = True                                 # as in the loop
+
+    def pulled(_):
+        raise PORT_ERRORS[0]("the cable is out")
+    port.write = pulled
+    assert bus.read_state([40])[1] == [40] and "the cable is out" in bus.port_error
+    port.write = writes
+    assert not bus.read_state([40])[1] and bus.port_error is None
+
+
+def test_one_register_of_several_servos_is_one_question_and_one_more_for_those_who_were_not_heard():
+    port = SimPort([SimServo(i, Torque_Enable=i % 2) for i in (40, 41, 42)])
+    bus, asked, write = Bus(port), [], port.write
+
+    def once(data):
+        asked.append(data)
+        port.servos[41].mute = len(asked) == 1
+        write(data)
+    port.write = once
+    assert bus.read_each([40, 41, 42], "Torque_Enable") == {40: 0, 41: 1, 42: 0} and len(asked) == 2
+    assert bus.read_each([40, 43], "Torque_Enable") == {40: 0} and bus.read_each([], "Torque_Enable") == {}
+
+
+def spoilt(port, answers):
+    """A wrong bit in the last byte of the answer to these questions, counted from 0."""
+    asked, read = [], port.read
+
+    def some(size):
+        asked.append(size)
+        data = read(size)
+        return data[:-1] + bytes([data[-1] ^ 1]) if data and len(asked) - 1 in answers else data
+    port.read = some
+    return asked
+
+
+@pytest.mark.parametrize("damaged, asked", [((0,), 2), ((0, 1), 3), ((0, 1, 2), 3)])
+def test_an_answer_that_comes_damaged_twice_is_asked_for_a_third_time(damaged, asked):
+    """On the wire one bit in a hundred thousand may be wrong: stage 3 takes 70 minutes, and must not send the builder to look for a loose plug."""
+    port = SimPort([SimServo(i, Present_Position=100 * i, Lock=1) for i in (40, 41)])
+    bus, seen = Bus(port), spoilt(port, damaged)
+    found, missing, _ = bus.read_twice([40, 41])
+    assert len(seen) == asked and missing == ([41] if asked == len(damaged) else []) and found[40]["position"] == 4000
+    seen.clear()
+    if asked == len(damaged):
+        with pytest.raises(BusError):
+            bus.read_register(41, "Lock")
+    else:
+        assert bus.read_register(41, "Lock") == 1
+    assert len(seen) == asked
+
+
+def test_a_damaged_answer_and_then_a_late_one_are_no_loose_plug():
+    port = SimPort([SimServo(i) for i in (40, 41)])
+    bus, seen, read = Bus(port), spoilt(port, (0,)), port.read
+    bus.patient = False                                  # as in the loop
+    port.read = lambda size: read(size) and b"" if len(seen) == 1 else read(size)
+    assert bus.read_twice([40, 41])[1] == [] and len(seen) == 3
+
+
+def test_a_silent_servo_is_not_asked_a_third_time():
+    port = SimPort([SimServo(40), SimServo(41)])
+    port.servos[41].mute = True
+    bus, seen = Bus(port), spoilt(port, ())
+    bus.patient = False                                  # as in the loop
+    assert bus.read_twice([40, 41])[1] == [41] and len(seen) == 2
+    seen.clear()
+    with pytest.raises(BusError):
+        bus.read_register(41, "Lock")
+    assert len(seen) == 2
+
+
+def test_a_damaged_answer_is_no_reason_not_to_take_hold():
+    """One spoilt answer in the only look before the torque ended stage 2 with an error of the program's own."""
+    from soduck import servotools
+    port = duck([40, 41])
+    bus, read, first = Bus(port), port.read, []
+
+    def once(size):
+        data = read(size)
+        if data and not first:
+            first.append(1)
+            data = data[:5] + bytes([data[5] ^ 4]) + data[6:]
+        return data
+    port.read = once
+    servotools.turn_on(bus, [40, 41], wait=port.step)
+    assert first and all(s.get("Torque_Enable") for s in port.servos.values())

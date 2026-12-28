@@ -12,9 +12,9 @@ This is the whole list of what a person must do for the SO-Duck. Everything else
 ## 3. Print and buy
 
 One print job, one list to buy, a wooden stand, and the stop's lead. The builder says when the files and the list are final ([the roadmap](ROADMAP.md)). Nothing has to be tried or reported in between. The guide is BUILD_PLAN section 6 and [hollow/BUILD.md](hollow/BUILD.md).
-1. **Print in one job** `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` and the parking pad: open [one project file](hollow/BUILD.md#printing) in PrusaSlicer 2.7 or later, choose the printer and PLA, and print. The settings are in it. Another slicer or a printing service has to be given them from that page. If the bed is too small for all four, it is the same job on two plates.
-2. **Buy** the [purchase list](WIRING.md#purchase-list): one list, in five orders, since no shop has it all. The two A3 sheets are on it.
-3. **Make the [stand](spikes/stand/REPORT.md#to-make-it):** a board, a post, a beam with a plate and a shelf on it, and two loose blocks. Seven cuts besides the board and its plate, which a home centre makes, and twelve screws. A strip of paper levels it if a cut is not square. The conversion's Duck is set down on it, and stages 1 to 3 run there.
+1. **Print in one job** `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` and the parking pad: open [one project file](hollow/BUILD.md#printing) in PrusaSlicer 2.7 or later, choose the printer and PLA, and print. The settings are in it. Another slicer or a printing service has to be given them from that page. If the bed is too small for all four, it is the same job on two plates. **Then the mount once more by itself, any day before stage 5:** delete the other three from the plate and slice again. Stage 5 walks on a bare hard floor, where in the simulation a fall most likely cracks the mount, and with a second one at hand that costs [the change](hollow/BUILD.md#changing-the-mount) and not a print as well. It is no condition of stage 5.
+2. **Buy** the [purchase list](WIRING.md#purchase-list): one list: five orders, the XT60 plugs first, a play mat to fall on, a trip to a home centre and a print on A3, since no shop has it all. The two A3 sheets are on it.
+3. **Make the [stand](spikes/stand/REPORT.md#to-make-it):** a board, a post, a beam with a plate and a shelf on it, and two loose blocks. Seven cuts besides the board and its plate, which a home centre makes, sixteen screws, and a cord that holds the robot down. A strip of paper levels it if a cut is not square. The conversion's Duck is set down on it, and stages 1 to 3 run there. Stages 4 to 6 start and end on it, so it stays together.
 4. **Make the stop's lead** and its short adapter for stage 2: wire, plugs and lever connectors, a crimp on the breaker's two studs, no soldering ([WIRING.md](WIRING.md#the-independent-stop)). The arm's servos are prepared through it, so it comes first.
 
 Slide a servo into both links' seats before anything is assembled, and the yaw servo, without its horn and cables, into the mount. A tight seat is eased with a file, never forced; in the mount only its roof, not the shelf ([step 2](hollow/BUILD.md#assembly)). Only if one cracks, or still does not take the servo, see [below](#only-if-something-is-found).
@@ -23,7 +23,7 @@ Slide a servo into both links' seats before anything is assembled, and the yaw s
 
 ## 4. Convert the body
 
-[CONVERSION.md](CONVERSION.md), battery disconnected. First, away from the Duck, prepare the arm's seven servos with one command, `bash robot/stage.sh prepare`, on the follower arm's own board ([BRINGUP.md](BRINGUP.md#the-arm-prepared-off-the-robot)). Before unplugging anything, take one phone photograph of the inside: the way back follows it.
+[CONVERSION.md](CONVERSION.md), battery disconnected. First, away from the Duck: take the follower arm apart, each servo with nothing on its shaft, and keep every screw, horn and cable. Then prepare the arm's seven servos with one command, `bash robot/stage.sh prepare`, on the follower arm's own board ([BRINGUP.md](BRINGUP.md#the-arm-prepared-off-the-robot)). Before the roof goes back on, the Pi gets one minute of power, so that a wrong wire is found while the body is open. Before unplugging anything, take one phone photograph of each place that is opened, the tail, the head and the body: the way back follows them.
 
 At step 5, check fit, wire reach and clearance for the [chosen layout](WIRING.md#the-pis-place). The support simulation allows the rear location, with the regulator there or at its optional place in front. For a different arrangement, leave the system unpowered and report the change for a new support check.
 
@@ -31,9 +31,9 @@ At step 5, check fit, wire reach and clearance for the [chosen layout](WIRING.md
 
 ## 5. Bring-up
 
-**Build the arm** on its mount after stage 1 has passed and before stage 2, with everything switched off: [hollow/BUILD.md](hollow/BUILD.md) steps 4 to 10.
+**Build the arm** on the table, at any time after its servos are prepared: [hollow/BUILD.md](hollow/BUILD.md) steps 4 to 9. **It goes onto the Duck** after stage 1 has passed and before stage 2, with everything switched off: steps 10 and 11.
 
-The rest is [BRINGUP.md](BRINGUP.md), stage by stage, as the operator. Each stage is one command on your PC, `bash robot/stage.sh 1` to `6`: do what it says and press Enter. It runs the stage's readings, compares them with the pass criteria, keeps the results on your PC and ends in PASS or STOP. You read no log and send nothing. A STOP says in one line what to do.
+The rest is [BRINGUP.md](BRINGUP.md), stage by stage, as the operator. Each stage is one command on your PC, `bash robot/stage.sh 1` to `6`: do what it says and press Enter. The PC needs a copy of this repository and Python 3.10 or later; on Windows also Git for Windows, whose Git Bash window takes these commands. Stage 1 asks once for the Duck's user name and address, and if your PC has no key for the Duck yet, it names the two commands that make one. WSL does not see the arm's board at the USB. It runs the stage's readings, compares them with the pass criteria, keeps the results on your PC and ends in PASS or STOP. You read no log and send nothing. A STOP says in one line what to do.
 
 Stage 1's command first copies the Pi's card to your PC, before it changes anything. That takes up to an hour with nothing to do.
 
@@ -41,7 +41,7 @@ From stage 3 on, the program runs your own walking policy file. Save it and its 
 
 Stage 2 runs on your PC with the Duck switched off, the arm's own board at the PC's USB. For it the unpowered legs stand on the [stand's](spikes/stand/REPORT.md) two blocks, each sole in its outline. That puts them in the study hub geometry by itself. In degrees, left then right in hip yaw, roll, pitch, knee, ankle order, the model gives (10, 0, −22.92, 71.62, −48.70) and (−10, 0, 22.92, 71.62, −48.70). The arm goes to its study hub (−42.11, 13.09, −30.21, −8.68, −4.60, 30.78), the jaw closed, by itself. If a sole does not lie in its outline, stop there. Only the follower's board powers servos in this stage. Support the arm before cutting its power.
 
-**Why it cannot be removed.** A person has to be there, with a hand on the independent stop. Nothing is read off an instrument except the angle gauge that sets four of stage 2's zeros, and a ruler on the A3 sheets' bars.
+**Why it cannot be removed.** A person has to be there, with a hand on the independent stop. Nothing is read off an instrument except the angle gauge, which levels the stand and sets four of stage 2's zeros, and a ruler, on the A3 sheets' bars and once between the jaw's tips.
 
 ## 6. Maintenance
 
@@ -54,11 +54,13 @@ Stage 2 runs on your PC with the Duck switched off, the arm's own board at the P
 Each happens only if the builder finds the condition, and the builder says so at once.
 
 - **The IMU reports an error** at stage 1: push the Pi's expansion board back onto its header, with the battery disconnected, and run the stage again. At stage 1 the arm is not built yet, so the shell comes off. Later, anything inside the body is reached [this way](MAINTENANCE.md#inside-the-body).
-- **A leg's zero is off** at stage 3, by more than 4° against the other leg with the feet set in twice: the stage stops and names the joint, and the builder gives the command that sets it.
+- **A leg's zero is off** at stage 3, by more than 4° against the other leg with the feet set in twice, though the angle gauge finds the belly's place in line with the stand's board: the stage stops and names the joint, and the builder gives the command that sets it.
 - **A part of the supply is short:** the protection board trips or the battery sags past [WIRING.md](WIRING.md)'s thresholds at bring-up stage 3 or 4, or the Pi drops out with every core busy at stage 1. Fit the board, cells or regulator of the next rating that the builder names.
-- **A servo does not go into a printed link or into the mount after filing, or the seat cracks:** tell the builder, who opens the seat in CAD. Then print both links again, 75 g together, or the mount, 89 g.
-- **The mount's saddle does not lie on the trunk's block** once the hook's two ribs are filed ([hollow/BUILD.md](hollow/BUILD.md#assembly), step 3): stop there and send a photograph. The builder changes the saddle in CAD, and the mount is printed again, 89 g. Without the saddle a fall would overload the neck screws.
-- **The Pi with its board does not fit the pocket** at the conversion's step 5: send a photograph. The builder gives another place from it and the step 1 photograph.
+- **A servo does not go into a printed link or into the mount after filing, or the seat cracks:** tell the builder, who opens the seat in CAD. Then print both links again, 75 g together, or the mount, 91 g.
+- **The mount's saddle does not lie on the trunk's block** once the hook's two ribs are filed ([hollow/BUILD.md](hollow/BUILD.md#assembly), step 3): stop there and send a photograph. The builder changes the saddle in CAD, and the mount is printed again, 91 g. Without the saddle a fall would overload the neck screws.
+- **The mount or a link is cracked,** after a fall ([where to look](MAINTENANCE.md#inspection)) or in the look that ends stage 5's walks: print that part again and fit it with new screws, the mount [in seven steps](hollow/BUILD.md#changing-the-mount). In simulation the mount holds every ordinary fall, but a hard floor can crack it, and walking tires it within hours. With a second mount printed from the start (91 g), that costs no day of printing.
+- **The Duck's own neck socket is cracked,** seen when the [mount is changed](hollow/BUILD.md#changing-the-mount): send a photograph. It is a part of upstream's `trunk_top`, and the builder says from it whether it can stay.
+- **The Pi with its board does not fit the pocket** at the conversion's step 5: send a photograph. The builder gives another place from it and the conversion's photographs.
 - **The yaw servo's plugs touch `Rotation_Pitch_SO101`** at shoulder yaw's ends, in the build's first hand sweep (`hollow/BUILD.md`, the checklist's item 9): tell the builder, who limits shoulder yaw to ±100°.
 - **A part needs a printed holder** because nothing else holds it safely (the Pi's expansion board, or a part kept by decision 5): say yes or no. A fourth printed part is a non-goal of DESIGN section 3, so this stays yours. The builder gives its weight and cost first.
 

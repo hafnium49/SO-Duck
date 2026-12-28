@@ -42,6 +42,13 @@ class Sample:
 
 
 # ------------------------------------------------------------------ layer 1: device
+def gone(pygame, pad):
+    """Whether this very pad went away since the last look. Counting them does not say so: one that comes back over Bluetooth can be there
+    before its old self is dropped, and the old one goes on answering, its sticks centred and no button pressed. Reading the
+    events also keeps their queue from filling up, after which SDL would tell of nothing more."""
+    return any(e.type == pygame.JOYDEVICEREMOVED and pad is not None and e.instance_id == pad.get_instance_id() for e in pygame.event.get())
+
+
 class Device:
     """Reads the controller through pygame on its own thread and keeps the latest Sample."""
 
@@ -71,6 +78,8 @@ class Device:
 
     def stop(self):
         self._stop.set()
+        if self._thread is not None:
+            self._thread.join(1.0)
 
     def _run(self):
         import pygame
@@ -78,30 +87,33 @@ class Device:
         pygame.joystick.init()
         pad = None
         while not self._stop.is_set():
-            pygame.event.pump()
-            if pygame.joystick.get_count() <= self.index:
-                pad = None                       # a pad that went away may still answer, with its last values or zeros
-            elif pad is None or not pad.get_init():
-                pad = pygame.joystick.Joystick(self.index) if pygame.joystick.get_count() > self.index else None
-                if pad is not None:
+            try:
+                if gone(pygame, pad) or pygame.joystick.get_count() <= self.index:
+                    pad = None                   # a pad that went away may still answer, with its last values or zeros
+                elif pad is None or not pad.get_init():
+                    pad = pygame.joystick.Joystick(self.index)
                     pad.init()
-            if pad is None:
-                self.latest = Sample(time.monotonic(), {}, {}, (0, 0), connected=False)
+            except pygame.error:                 # it is there and does not open yet: at the next look
+                pad = None
+            if pad is not None and self._rumble_s:
+                try:
+                    self.can_rumble = bool(pad.rumble(0.6, 0.6, int(1000 * self._rumble_s)))
+                except (AttributeError, pygame.error):
+                    self.can_rumble = False
+                self._rumble_s = 0.0
+            m, now, seen = self.mapping, time.monotonic(), None
+            if pad is not None:
+                try:
+                    seen = ({k: pad.get_axis(i) for k, i in m["axes"].items()}, {k: bool(pad.get_button(i)) for k, i in m["buttons"].items()},
+                            tuple(pad.get_hat(m["hat"])))
+                except pygame.error:             # it went in this moment, or another one is there that lacks a control: no link, and the thread
+                    pad = None                   # goes on, or the link would never come back
+            if seen is None:
+                self.latest = Sample(now, {}, {}, (0, 0), connected=False)
             else:
-                if self._rumble_s:
-                    try:
-                        self.can_rumble = bool(pad.rumble(0.6, 0.6, int(1000 * self._rumble_s)))
-                    except (AttributeError, pygame.error):
-                        self.can_rumble = False
-                    self._rumble_s = 0.0
-                m = self.mapping
-                now = time.monotonic()
-                axes = {k: pad.get_axis(i) for k, i in m["axes"].items()}
-                buttons = {k: bool(pad.get_button(i)) for k, i in m["buttons"].items()}
-                hat = tuple(pad.get_hat(m["hat"]))
-                if (axes, buttons, hat) != self._last:
-                    self._last, self._changed_t = (axes, buttons, hat), now
-                self.latest = Sample(now, axes, buttons, hat, changed_t=self._changed_t)
+                if seen != self._last:
+                    self._last, self._changed_t = seen, now
+                self.latest = Sample(now, *seen, changed_t=self._changed_t)
             time.sleep(1 / DEVICE_HZ)
 
 

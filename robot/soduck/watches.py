@@ -7,6 +7,7 @@ defaults until those exist, and say so.
 """
 
 import math
+from collections import deque
 from dataclasses import dataclass
 
 import numpy as np
@@ -21,22 +22,28 @@ class BatteryThresholds:
 
 
 class BatteryWatch:
-    """The bus voltage once a second, the median of the servos' readings, so one bad reading does not trip it."""
+    """The bus voltage once a second, the median of the servos' readings, and the level of the middle one of the last RECENT of those:
+    a single dip, a step's peak or a reach's, neither sends the arm home nor ends a walk, and a single better one does not hide a flat battery."""
+
+    RECENT = 5
 
     def __init__(self, thresholds=BatteryThresholds(), period_s=1.0):
         self.th = thresholds
         self.period_s = period_s
         self.last_t = -math.inf
         self.level = "ok"
-        self.volts = None
+        self.volts = None                # the last second's
+        self.recent = deque(maxlen=self.RECENT)
 
     def update(self, t, voltages):
         if t - self.last_t < self.period_s or not voltages:
             return self.level
         self.last_t = t
         self.volts = float(np.median(voltages))
-        per_cell = self.volts / self.th.cells
-        self.level = "critical" if per_cell < self.th.critical else "low" if per_cell < self.th.low else "ok"
+        self.recent.append(self.volts)
+        per_cell = float(np.median(self.recent)) / self.th.cells
+        # one or two readings may both be a dip: of the first ones none sends the arm home yet
+        self.level = "critical" if per_cell < self.th.critical and len(self.recent) > self.RECENT // 2 else "low" if per_cell < self.th.low else "ok"
         return self.level
 
 
@@ -113,7 +120,7 @@ class LetGoWatch:
 
 
 class ImuWatch:
-    """Dead or frozen IMU: all-zero readings, or readings that do not change for `frozen_s`.
+    """Dead or frozen IMU: all-zero readings, an accelerometer that reads nothing at all, or readings that do not change for `frozen_s`.
     Upstream's reader keeps returning its last reading after an error, so a frozen value is the symptom.
 
     WALKING_S is the limit while the policy walks: in the walking simulation (spikes/walking) a policy that
@@ -129,7 +136,7 @@ class ImuWatch:
 
     def update(self, dt, reading, frozen_s=None):
         r = np.asarray(reading, float)
-        if not np.any(np.abs(r) > self.eps):
+        if not np.any(np.abs(r) > self.eps) or len(r) == 6 and not np.any(np.abs(r[3:]) > self.eps):
             return "all zero"
         if self.last is not None and np.all(np.abs(r - self.last) <= self.eps):
             self.same_s += dt
@@ -139,12 +146,20 @@ class ImuWatch:
         return "frozen" if self.same_s >= (self.frozen_s if frozen_s is None else frozen_s) - 1e-9 else None
 
 
+def cross(a, b):
+    """np.cross for two single vectors, ten times faster: this runs in every cycle on a slow computer."""
+    (ax, ay, az), (bx, by, bz) = a.tolist(), b.tolist()
+    return np.array((ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx))
+
+
 def turned(v, before, now):
     """v by the smallest rotation that takes the direction `before` to `now`."""
+    if np.array_equal(before, now):
+        return np.asarray(v, float)
     a, b = (np.asarray(d, float) / np.linalg.norm(d) for d in (before, now))
-    axis, c = np.cross(a, b), float(a @ b)
+    axis, c = cross(a, b), float(a @ b)
     v = np.asarray(v, float)
-    return v if c < -0.9 else v * c + np.cross(axis, v) + axis * float(axis @ v) / (1.0 + c)
+    return v if c < -0.9 else v * c + cross(axis, v) + axis * float(axis @ v) / (1.0 + c)
 
 
 class FallWatch:
@@ -169,6 +184,7 @@ class FallWatch:
     told to be: 20 degrees beyond the furthest lean, where the replays allow 10 (spikes/walking/reach.py)."""
 
     G = 9.81
+    GYRO_MOST = 12.0                     # rad/s about one axis: a robot this high turns at 3 to 5 as it tips over. More is a garbage reading
 
     def __init__(self, tilt_deg=35.0, time_const_s=0.05, drift_deg_s=2.0, lifted_s=1.0, settle_s=0.5, over_deg=75.0):
         self.cos_limit = math.cos(math.radians(tilt_deg))
@@ -193,7 +209,8 @@ class FallWatch:
         if gyro is None or self.up is None:
             self.up = self.filtered / norm if norm else None
         else:
-            up = self.up - dt * np.cross(np.asarray(gyro, float), self.up)
+            rate = np.asarray(gyro, float)
+            up = self.up - dt * cross(rate, self.up) if np.abs(rate).max() <= self.GYRO_MOST else self.up.copy()
             up += dt / (self.settle_s + dt) * (a / self.G - up)
             self.up = up / np.linalg.norm(up)
         if self.fallen or norm < 0.3 * self.G:

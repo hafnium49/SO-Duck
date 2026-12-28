@@ -1,50 +1,5 @@
 # Pass criteria of the stage commands that no test has seen fail, as robot/tests/criteria.py finds them. A PASS says little
-# about these. Some cannot be reached failing, because a watch of the program stops the stage first; others only lack a test.
-# Taken on 2026-12-24, and there to get shorter: test_zz_criteria.py fails on a criterion that is not here and on a line that
-# is no longer true. A new line is a decision to be defended in the review. To take a line out, give the simulated robot the fault that the criterion is for and see the stage stop.
-stage_arm.py holding: its rise
-stage_arm.py holding: the warmest servo after a minute's hold
-stage_arm.py lower: the arm's torque is off
-stage_arm.py own_limits: each servo's own angle limits read back as written
-stage_arm.py postures: every stored posture of this stage was reached
-stage_arm.py postures: posture {name}: off its target
-stage_arm.py step_tests: {joint}: overshoot
-stage_arm.py step_tests: {joint}: rests off its goal by
-stage_arm.py step_tests: {joint}: time to rise
-stage_arm.py sweeps: {name[6:].replace('_', ' ')}: off its target
-stage_arm.py timing: the same for seventeen, worked out
-stage_pi.py feet: both foot switches read open
-stage_pi.py imu_state: the IMU calibrated itself
-stage_pi.py imu_watch: an IMU that reads {name} is noticed after
-stage_pi.py imu_watch: the real one is not taken for a dead one
-stage_pi.py pad_back: A was pressed with a stick over
-stage_pi.py pad_back: the link stays lost with a stick over
-stage_pi.py pad_back: the triggers rest at zero
-stage_pi.py pad_back: with the sticks centred, A brings it back
-stage_pi.py pad_link: the stick is held over
-stage_pi.py pad_map: the gamepad is connected
-stage_robot.py after_walk: Walk again, paused
-stage_robot.py begin: hanging, the legs hold their stance within
-stage_robot.py begin: the legs hold their posture within
-stage_robot.py delays: each arm joint's delay is measured
-stage_robot.py floor_check: {what}: the feet touched nothing
-stage_robot.py gamepad_off: holding Y parks the arm
-stage_robot.py judge_walk: {what}: every servo answered every time
-stage_robot.py judge_walk: {what}: the loop's period, 99th percentile
-stage_robot.py judge_walk: {what}: without an IMU reading for
-stage_robot.py judge_walk: {what}: {joint} at its torque limit for
-stage_robot.py modes: Arm after Walk: the arm off its hub
-stage_robot.py modes: Walk is refused in the study's stance
-stage_robot.py modes: Walk is refused with the jaw closed
-stage_robot.py modes: Walk starts paused: the policy does not run
-stage_robot.py modes: back at the hub
-stage_robot.py modes: parked on the pad
-stage_robot.py pickups: pickup {n}: corrected at the cube
-stage_robot.py pickups: pickup {n}: still held at the hub, the jaw open
-stage_robot.py pickups: pickup {n}: the legs off their posture
-stage_robot.py play: every stored posture of the {stance} stance was reached
-stage_robot.py play: {stance} {name}: the arm off its target
-stage_robot.py play: {stance} {name}: the legs off theirs
-stage_robot.py soles_and_level: both foot switches close on the blocks
-stage_robot.py standing: and turned by
-stage_robot.py standing: the feet from their stored places
+# about these. Empty since 2026-12-25: every one has now failed in a test. test_zz_criteria.py fails on a criterion that is
+# not here and on a line that is no longer true. A new line is a decision to be defended in the review. Rather than add one,
+# give the simulated robot the fault that the criterion is for and see the stage stop. If a watch of the program stops the
+# stage first, make the stage deaf to that watch (stage_rig.deaf_to) and see the criterion stop it in its place.
