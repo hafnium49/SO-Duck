@@ -614,6 +614,7 @@ def cmd_changed(args, say=print):
     from . import stage
     progress = stage.Progress(stage.RECORD, stage.program_digest())
     progress.ask("mount" if "mount" in limits else args.part)
+    say("Print the second plate again now, about a day (hollow/BUILD.md, Printing): when these hours are over, the next ones have to be there.")
     say("Now stage 1, with the arm still off, then the arm back on and stages 2 and 3, and those after them: the shoulder yaw's zero is a new one, and the legs were out." if "mount" in progress.asks() else
         "With the arm back on: stages 2 and 3, and those after them, for the shoulder yaw's zero is a new one.")
     return 0

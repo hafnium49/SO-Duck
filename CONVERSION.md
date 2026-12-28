@@ -104,9 +104,11 @@ The model counts 0.582 kg for the head that the arm and mount replace, and 0.745
   - The head and the neck servo go back with their own IDs, 30 to 33, which the arm never used.
   - The leg's original cable and the original + and − wires go back in their places at the servo board.
   - The Pi and the speaker go back into the head with their original cables, as the photographs show.
-  - If a head servo became the arm's seventh, it is set back to its old ID first.
-- **The program.** The robot program's [install steps](robot/INSTALL.md) have the way back to the seller's program: its automatic start switched on again, and the SO-Duck's program left idle. Stage 1's copy of the SD card is the last resort.
-- **The legs' calibration** is unchanged by the conversion and by the bring-up, as long as each leg went back line to line onto its horn (step 4), but for the zero of a leg joint whose servo or horn you changed. Stage 3 files the leg servos' settings before it writes the return delay, so that can be set back too.
+  - If a head servo went into the arm or into a leg, it is set back to its old ID first, 30 to 33. No command does that: ask the builder.
+- **The program.** The robot program's [install steps](robot/INSTALL.md) have the way back to the seller's program: its automatic start switched on again, and the SO-Duck's program left idle. Only once the head is on again: that program drives the head's servos. Stage 1's copy of the SD card is the last resort.
+- **The legs' calibration** is unchanged by the conversion and by the bring-up, as long as each leg went back line to line onto its horn (step 4), but for the zero of a leg joint whose servo or horn you changed. Of the leg servos' settings stage 3 changes only the return delay, to 0, the shortest, and files what it was before. The seller's program should run with it as well (not tried). If it does not, the builder sets it back from those files.
+- **The arm, if it is to be a follower again or to be sold.** Its servos have the IDs 40 to 46 where a follower's have 1 to 6, and limits on torque, travel, warmth and voltage that were chosen for the Duck. `prepare` filed what each had before, in `so-duck-record` on the PC. No command writes that back: ask the builder for it, with those files, while the servos can still be reached one at a time. Setting the IDs alone, as in the SO-101 guide, leaves the Duck's torque limits in, and the arm would be weak. The follower's six printed parts that were kept go back in place of the Duck's own, and the seventh servo, forearm roll, stays over.
+- **What stays on the Duck:** the parking pad, glued to the roof, which hinders nothing. The stop's pigtail comes out with the mount.
 
 ## Not settled yet
 

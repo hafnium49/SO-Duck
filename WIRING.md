@@ -365,7 +365,7 @@ At about 5 g a metre and 0.4 g a plug, those six weigh 9.6 g, what the [model](s
 
 **From the house:** a folded towel, printer paper and thin card for packing, a lamp, a kitchen scale if there is one (what 1 kg feels like under the thumb), a phone that takes pictures, a sewing needle (the prints' 1.8 mm holes), a craft knife (the paper out of the post's outline on the stand's board, and the mount's inner wall scraped smooth), the Duck's charger, a bucket, and a PC with a free USB port.
 
-**Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And PLA filament for the printed parts, a spool of 1 kg, unless as much is at hand, **plain and dark, fresh or dried, no silk, matte, foaming or fibre-filled kind** ([why](hollow/BUILD.md#printing)): the [two plates](OWNER_TASKS.md#3-print-and-buy) take about 560 g.
+**Anywhere:** a wooden cube with 20 mm sides, for the pickup at stage 6. Craft shops sell them by the bag. And PLA filament for the printed parts, two spools of 1 kg, unless as much is at hand, **plain and dark, fresh or dried, no silk, matte, foaming or fibre-filled kind** ([why](hollow/BUILD.md#printing)): the [two plates](OWNER_TASKS.md#3-print-and-buy) take about 560 g, and every two hours of walking another 286 g. One spool ends with the first change.
 
 ## When the parcels come
 

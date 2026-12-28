@@ -244,16 +244,19 @@ def _supply(bus, ids):
 
 def prepare_spare(bus, directory, joint, hands, say=print, wait=time.sleep, reconnect=None):
     """One servo in place of a dead one, of the arm or of a leg: its ID, its settings and its middle. True when read back so."""
-    ids = config.ARM_IDS | config.LEG_IDS
+    ids, joint = config.ARM_IDS | config.LEG_IDS, {"elbow": "forearm_pitch"}.get(joint, joint)
     if joint not in ids:
         raise Refused(f"no joint {joint!r}; one of: {', '.join(ids)}")
     hands.ask(f"The stop pressed, it and the 7.5 V supply on the arm's own board, as for the seven. Plug in only the servo that will be {joint}, nothing on its shaft. "
+              "On its label or its bag stands STS3215 with 7.4 V, and C001 if it names a type: C044 and C046 are 7.4 V too, and too weak. "
               "Then put the supply's mains plug in and release the stop, then press Enter.")
     if reconnect is not None:
         reconnect()
     servo_id = _alone(bus, joint, scan(bus))
     if joint in config.LEG_IDS and servo_id in config.ARM_IDS.values():
         raise Refused(f"this servo was prepared for the arm (ID {servo_id}), with the arm's limits: a leg takes one of the head's old ones, or a new one")
+    if servo_id == ids[joint] and hands.ask(f"This servo has the number {servo_id} already. If it was prepared as the new one, press Enter. If it is the one that came out of the robot, or nobody knows, type n and Enter."):
+        raise Refused(f"the old servo {servo_id} is not to go in again: the stop pressed, take it off, cross its number out and plug in the new one")
     _supply(bus, [servo_id])
     _kind(bus, [servo_id], hands)
     say(f"\n{joint}{ELBOW * (joint == 'forearm_pitch')}: ID {servo_id} -> {ids[joint]}. The servo turns now, to its middle and a little both ways.")
@@ -261,10 +264,33 @@ def prepare_spare(bus, directory, joint, hands, say=print, wait=time.sleep, reco
     say(f"filed before writing anything: {file_registers(directory, servo_id, before)}")
     if not prepare_one(bus, servo_id, joint, directory, say, wait, before=before):
         raise Refused(f"{joint} is not as the table: see above. Run the same command again")
+    if joint in config.LEG_IDS:
+        _as_a_leg(bus, joint, ids[joint], before, say, wait)
     say(f"Write {ids[joint]} on it. The stop pressed, the supply's mains plug pulled. No shaft is turned by hand until its horn is on. " + (
-        "The horn goes on the tooth that brings the leg nearest to its twin. Then stage 3, which stores the rest as its zero, and those after it."
-        if joint in config.LEG_IDS else "Its horn as hollow/BUILD.md, Indexing the horns, says. Then stage 2, which finds its zero, stage 3 and those after it."))
+        "It stands now as this joint does with the robot on its stand and both soles in their outlines. Hold the leg so, and the horn goes on the tooth that fits best. MAINTENANCE.md, Changing a servo, says how. " +
+        ("Then stage 1, for the foot switches were unplugged, and those after it: stage 3 stores the rest as its zero." if joint.endswith("hip_yaw") else "Then stage 3, which stores the rest as its zero, and those after it.")
+        if joint in config.LEG_IDS else "Its horn as hollow/BUILD.md, Indexing the horns, says, and the way in as MAINTENANCE.md, Changing a servo. " +
+        ("Then stage 1, for the foot switches were unplugged, stage 2, which finds its zero, and those after it." if joint == "shoulder_yaw" else "Then stage 2, which finds its zero, stage 3 and those after it.")))
     return True
+
+
+def _as_a_leg(bus, joint, servo_id, before, say, wait):
+    """A leg's servo keeps its own torque limits, but not another robot's lower ones, such as LeRobot's for a gripper. And it ends where its joint stands on
+    the stand: the horn's teeth are 14.4 degrees apart, the twin stands bent there, and a horn put on at the servo's middle beside it was up to five teeth off."""
+    full = {"Max_Torque_Limit": 1000, "Torque_Limit": 1000, "Protection_Current": 500, "Overload_Torque": 80}            # the last two as the makers' table has them for a new one
+    if any(before.get(n, full[n]) < full[n] for n in ("Max_Torque_Limit", "Overload_Torque")):
+        say(f"it was set up weaker for something else ({', '.join(f'{n} {before.get(n)}' for n in full)}): set to a new one's values")
+        if wrong := write_checked(bus, servo_id, full):
+            raise Refused(f"{joint} did not take them ({wrong}). Run the same command again")
+    from . import library
+    goal = ft.rad_to_steps(float(library.load()[0]["study"].hub[config.STUDY_LEGS.index(joint)]))
+    bus.write_register(servo_id, "Goal_Position", goal)
+    bus.write_register(servo_id, "Torque_Enable", 1)
+    wait(1.5)
+    there = bus.read_register(servo_id, "Present_Position")
+    bus.write_register(servo_id, "Torque_Enable", 0)
+    if there is None or not abs(there - goal) <= 5:
+        raise Refused(f"{joint} did not turn to the place that it has on the stand ({there}, {goal} wanted). Run the same command again")
 
 
 def _kind(bus, ids, hands):
