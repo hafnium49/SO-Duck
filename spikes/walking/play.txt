@@ -26,5 +26,5 @@ On 2026-12-28, with the legs that lean against what only the IMU sees. Their swi
 | park after a pause | 0 in 8 | 0 in 64 |
 | park after a lost link | 0 in 8 | 0 in 64 |
 | park after a flat battery | 0 in 8 | 0 in 64 |
-| park after a dead IMU | 0 in 8 | 17 in 64 |
+| park after a dead IMU | 0 in 8 | 14 in 64 |
 | park after a battery flat on the way to Arm | 0 in 8 | 0 in 64 |
