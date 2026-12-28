@@ -25,9 +25,10 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
 ## Inspection
 
 **When:**
+- **After every walk, a look at the neck mount.** From behind, with a lamp: the two upper corners of the opening that the shoulder servo went in through, the two smaller corners at its very top, and the edge above the servo ([picture](hollow/mount_look.png)). Each step rocks the arm, and in the simulation that uses up the mount's design life in about two hours of walking, or half an hour on the worst robot tried, good to a factor of two ([why](hollow/STRENGTH.md#walking-tires-it)). A white line or a crack: the robot does not walk on, and the second mount goes in ([how](hollow/BUILD.md#changing-the-mount)).
 - **After the first hour of walking.**
 - **Then every 5 hours of walking,** and before any session that follows a fall or a transport.
-- **Adjusting the interval.** If the first two inspections find nothing loose, the interval may double. If either finds something, halve it.
+- **Adjusting the interval.** If the first two inspections find nothing loose, the interval may double. If either finds something, halve it. The look at the mount stays after every walk, whatever the interval.
 - **Counting the hours.** The walking script counts the time the policy runs, in `~/soduck_hours.json`, whether or not the run is recorded: a recording keeps only its last two minutes. At start-up it says how long the robot has walked since the last inspection, and `INSPECTION DUE` once the interval is walked or after a fall that its fall watch found. It does not refuse to start. After an inspection, `bash robot/stage.sh inspected` on the owner's PC records it; `inspected 10` or `inspected 2.5` when the rule above doubles or halves the interval. A transport is not seen by the program, so inspect after one without being told ([`robot/soduck/upkeep.py`](robot/soduck/upkeep.py)).
 
 **What,** with the robot off, the battery disconnected, and the arm supported by hand where a servo is off:
@@ -41,6 +42,7 @@ What each of the arm's screws goes into ([hollow/BUILD.md](hollow/BUILD.md), scr
    - Check the loop beside each joint, each tie 20 mm from a plug, and each plug: no worn insulation, no pull on a plug, no tie moved.
    - Check the arm's lead where it passes the roof opening.
 4. **Printed parts.** No crack and no white stress mark at these places:
+   - the upper corners of the mount's opening behind the servo;
    - the mount's upright, and the saddle with its hook behind the neck (its plug's tabs are inside, and looked at with its screws);
    - the round ends, the fork's two arms and the web of `elbow_to_forearm_roll`;
    - the arm and round end of `forearm_roll_to_wrist`.
@@ -77,7 +79,7 @@ When a stage or the program says "Charge the battery": the arm on its pad, the r
 
 | Spare | Why |
 | --- | --- |
-| One of each printed part: `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` | 166 g of PLA in all. Printed from the same project file, as `hollow/BUILD.md` says. The mount carries the whole arm, and replacing it needs the legs out, so a spare saves a reprint at a bad time. The links are what a fall loads (below). |
+| One of each printed part: `neck_socket_mount`, `elbow_to_forearm_roll`, `forearm_roll_to_wrist` | 166 g of PLA in all. Printed from the same project file, as `hollow/BUILD.md` says. The mount is used up by walking, so a second one is there before the first walk, and the next is printed when it goes in. The links are what a fall loads (below). |
 | The parking pad | Glued, so it is replaced rather than moved |
 | One STS3215 of the 7.4 V kind (1/345), with its horn | Any of the arm's seven joints, or a leg's, takes it: the Duck's fourteen are all of that kind (DESIGN, "The original Duck"). The servos freed from the head are spares already, unless one became the arm's seventh (decision 6). Set its ID and centre it before fitting ([hollow/BUILD.md](hollow/BUILD.md)). |
 | One cable of each length in `hollow/BUILD.md` | The two hops over the forearm roll stage need cables of their own |

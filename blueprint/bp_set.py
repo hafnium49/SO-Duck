@@ -224,8 +224,9 @@ def on_stand(scene, light, draw):
                                        ("left foot's block", "Each foot block, two layers of 2×4"))):
         s.text(286, 57 + 5.6 * k, words, 3.6)
         s.text(404, 57 + 5.6 * k, " × ".join(mm(v) for v in size[name]), 3.6, anchor="end")
-    s.text(286, 96, "Two strips of hook-and-loop tape hold the belly on the plate, another cushions the tail.", 3, SOFT)
-    s.text(286, 101, "Details and clearances: spikes/stand/REPORT.md", 3, SOFT)
+    s.text(286, 96, "Two strips of hook-and-loop tape and a 5 mm cord over the roof hold the robot down.", 3, SOFT)
+    s.text(286, 101, "A strip of loops cushions the tail.", 3, SOFT)
+    s.text(286, 106, "Details and clearances: spikes/stand/REPORT.md", 3, SOFT)
     return s
 
 
@@ -276,7 +277,7 @@ def inside(scene, light, draw):
     s.across(top((lo[0], lo[1], 0)), top((hi[0], lo[1], 0)), 276, mm(hi[0] - lo[0]))
     s.upright(top((lo[0], lo[1], 0)), top((lo[0], hi[1], 0)), 34, mm(hi[1] - lo[1]))
     s.text(300, 48, "What is wired to what", 5, weight=700)
-    rows = ("Cells, protection board, power switch", "  to the stop, then the lever connectors", "    to the servo board: legs 10 to 14, 20 to 24", "    to the arm on its own lead: 40 to 46", "  to the 5 V regulator, before the stop", "    to the Pi and the speaker's amplifier",
+    rows = ("Cells, protection board, power switch", "  to the stop, then the lever connectors", "    to the servo board: legs 10 to 14, 20 to 24", "    to the arm, on a lead with a 5 A fuse: 40 to 46", "  to the 5 V regulator, before the stop", "    to the Pi and the speaker's amplifier",
             "Pi to the servo board: USB", "Pi to the IMU: I2C", "Pi to the two foot switches: GPIO")
     for k, words in enumerate(rows):
         s.text(300 + 3.2 * (len(words) - len(words.lstrip())) / 2, 55 + 5.2 * k, words.strip(), 3.5)

@@ -9,7 +9,7 @@ Written 2026-12-10 for package 7.6 of [DESIGN.md](../../DESIGN.md), and again on
 | Feet | 184 mm apart, each turned out 10° | as the policy leaves them, 185 mm apart, the toes turned in by 25° in all |
 | Hub's support margin, bare | 16.9 mm | 25.6 mm |
 | Targets with a posture and a checked path | 78 of 96 | 78 of 96 |
-| Of them the robot stays on its feet for, and the program offers | 59 | 57 |
+| Of them the robot stays on its feet for, and the program offers | 58 | 57 |
 | Overhead, park | both stored | both stored |
 | Pickup | stored, with its way back | not at this stance |
 | Feet tolerance | 2 mm and 1° | 10 mm and 5° |

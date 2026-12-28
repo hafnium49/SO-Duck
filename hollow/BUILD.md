@@ -129,7 +129,7 @@ The mount would need less support on its front (−x up, 33.7 cm² of overhang),
 
 The [blueprint](../blueprint/README.md) shows the whole robot taken apart, with these parts, servos and screws in their places.
 
-**When each step comes.** Step 2 is done on the bench, after the servos' preparation. Steps 1 and 3 are steps 4 and 8 of the [conversion](../CONVERSION.md): stop there. Steps 4 to 9 build the arm on the table, at any time after the preparation. Steps 10 and 11 wait until stage 1 of [bring-up](../BRINGUP.md) has passed: only then the arm goes onto the Duck, in one piece, everything switched off. On its stand the Duck is held by its weight and two strips of tape, and a driver at the elbow would push it sideways.
+**When each step comes.** Step 2 is done on the bench, after the servos' preparation. Steps 1 and 3 are steps 4 and 8 of the [conversion](../CONVERSION.md): stop there. Steps 4 to 9 build the arm on the table, at any time after the preparation. Steps 10 and 11 wait until stage 1 of [bring-up](../BRINGUP.md) has passed: only then the arm goes onto the Duck, in one piece, everything switched off. On its stand the Duck is held by its weight, two strips of tape and a cord, and a driver at the elbow would push it sideways.
 
 Every servo has its ID and stands at its middle position, 2048, before it goes into a part: `bash robot/stage.sh prepare` has done both ([BRINGUP.md](../BRINGUP.md#the-arm-prepared-off-the-robot)). From then on no shaft is turned by hand until its horn is on. A horn goes on where the [indexing check](#indexing-the-horns) says, then its centre screw. The IDs run from the trunk outward, as the robot's program and [BUILD_PLAN.md](../BUILD_PLAN.md) section 8 have them:
 

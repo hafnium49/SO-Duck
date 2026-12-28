@@ -75,6 +75,12 @@ class Robot:
     seed: int = 0
 
 
+@dataclass(frozen=True)
+class OnMat(Robot):
+    """A robot that stands on a mat (mat.py) and not on the hard floor."""
+    mat: str = None
+
+
 def carry(name):
     """The six arm angles of a single stored posture of hollow/ (fold_waypoint, overhead, park)."""
     head, row = (REPO / "hollow" / f"{name}.csv").read_text(encoding="utf-8").split()[:2]
@@ -179,6 +185,8 @@ def arm_bodies(m):
 
 
 class Sim:
+    mat = None                            # what it stands on; None: the hard floor (stock.py's robot too)
+
     def __init__(self, playground, robot=Robot(), arm=None, jaw=JAW_OPEN):
         self.robot = robot
         self.m = build(playground, robot)
@@ -199,6 +207,9 @@ class Sim:
         self.trunk = m.body("trunk_assembly").id
         self.mass = float(m.body_mass[1:].sum())
         self.rng = np.random.default_rng(robot.seed)
+        if getattr(robot, "mat", None):
+            from mat import Mat
+            self.mat = Mat(self, robot.mat, robot.friction)
         self.reset(carry("fold_waypoint") if arm is None else arm, jaw)
 
     def reset(self, arm, jaw=JAW_OPEN, legs=None):
@@ -226,6 +237,8 @@ class Sim:
         return d.qpos[self.leg_q] - self.offset, d.qvel[self.leg_v].copy(), d.qpos[self.arm_q].copy()
 
     def contacts(self):
+        if self.mat is not None:
+            return (self.mat.press_n > 0.5).astype(float)
         hit = [False, False]
         for c in self.d.contact:
             pair = {int(self.m.geom_bodyid[c.geom1]), int(self.m.geom_bodyid[c.geom2])}
@@ -255,13 +268,19 @@ class Sim:
 
     def advance(self):
         for _ in range(DECIMATION):
-            mujoco.mj_step(self.m, self.d)
+            if self.mat is not None:
+                self.mat.step(SIM_DT)
+            else:
+                mujoco.mj_step(self.m, self.d)
         self.imus.append(self._imu())
         self.joints.append(self._joints())
 
     def settle_readings(self):
-        """Every reading in the queues is of now: for a robot placed by hand."""
-        self.imus.extend([self._imu()] * self.imus.maxlen)
+        """Every reading in the queues is of now: for a robot placed by hand. The hand carries it, so the IMU reads gravity: MuJoCo has it falling."""
+        imu = np.zeros(6)
+        imu[3:] = 9.81 * self.d.xmat[self.base].reshape(3, 3)[2]
+        imu[3] += self.robot.accel_bias
+        self.imus.extend([imu] * self.imus.maxlen)
         self.joints.extend([self._joints()] * self.joints.maxlen)
 
     # ---------------------------------------------------------------- the truth

@@ -59,7 +59,7 @@ The test of the preparation: nothing printed, bought or flashed for the first bu
 
 ### From the repository
 
-- Three printable parts, a fastener list, ten assembly steps, a horn-indexing check and print orientations are in `hollow/BUILD.md`. Nothing has been printed.
+- Three printable parts, a fastener list, eleven assembly steps, a horn-indexing check and print orientations are in `hollow/BUILD.md`. Nothing has been printed.
 - The servo seats were expected to be tight: in the model the servo sat up to 0.40 mm inside the seat band. Since 2026-12-23 both links' bands are opened by that much.
 - The model weighs 2.183 kg. The stock Duck model weighs 2.107 kg. Arm and mount weigh 0.712 kg; the head they replace weighs 0.582 kg.
 - `hollow/BUILD.md` numbered the arm's servos 31 to 37 and said the bus runs from the trunk to the gripper. Cable lengths and routes were not worked out. Since 2026-12-09 it has the IDs 40 to 46, the cable lengths and routes of BUILD_PLAN section 4, and a print and fit checklist (7.9).
@@ -312,9 +312,9 @@ The gate of 85 in `hollow/tests` stays on the study set. The walking set gets it
 - Speeds: slow enough that the static checks are a fair model. The limit is stated with its reason.
 - **A park that is always available. (call)** Parking is what makes power-off, a low battery and a lost link safe, so it must not depend on the feet being within the tolerance for reaching. One park motion is checked over the whole spread of foot positions in which the policy stops (measured in 7.7). From Walk the path to it is: command zero, stand still, hold the legs, park. If no motion passes over the whole spread, the spread it does cover is stated as a limit.
 - **An accuracy budget for the tool point.** The study solves each target to 1.5 mm and assumes rigid joints. Against that stand: the mount's flex (4.86 mm at the tool in the stiffness check; 3.47 mm with the mount revised on 2026-12-15, 4.74 mm with that of 2026-12-23 in a stricter model of the print, and 3.51 mm in the same model with that of 2026-12-25), sag of each joint under its gains, backlash, offset error, and feet that are not exactly on their anchors. The budget adds these for the pickup and for the worst target and says what the gripper's opening forgives. The pickup clip lowers the fixed jaw past the cube with under 0.05 mm of clearance, which a real arm cannot do; the clip is changed to approach with clearance, and checked again. *Made on 2026-12-08 and 09 ([spike](spikes/accuracy/REPORT.md)):*
-  - Holding the stored joint targets, the pickup misses by up to 84.9 mm (root-sum-square 33.3 mm), mostly from sag and gear friction. Reading the joints back once settled and re-solving the arm leaves 30.5 mm (14.6 mm): the feet, backlash and offsets, which no reading corrects.
+  - Holding the stored joint targets, the pickup misses by up to 84.5 mm (root-sum-square 33.3 mm), mostly from sag and gear friction. Reading the joints back once settled and re-solving the arm leaves 30.3 mm (14.6 mm): the feet, backlash and offsets, which no reading corrects.
   - A pickup with clearance exists: the fixed jaw on the far face, backed off 21 mm (the budget's worst case in x), the jaw open 60° on the way down, the grasp raised 4.5 mm. One crouch passes every check on all 91 frames. A 10 mm back-off has one too; with the fixed jaw on the near face, neither has.
-  - It forgives 21 mm away from the robot and about 10 mm sideways, which covers the worst case in x and the root-sum-square budget in x and z, but not y. With the soles placed to 1 mm and 0.5° on a one-piece template, and backlash read back by the encoder (stage 2), the budget falls to 9.5 mm (4.2 mm) and is covered. A funnel for the cube on the template is the next step if stage 6 shows sideways misses. **(call)** for the owner: replacing the stored clip by the 21 mm one.
+  - It forgives 21 mm away from the robot and about 10 mm sideways, which covers the worst case in x and the root-sum-square budget in x and z, but not y. With the soles placed to 1 mm and 0.5° on a one-piece template, and backlash read back by the encoder (stage 2), the budget falls to 9.3 mm (4.2 mm) and is covered. A funnel for the cube on the template is the next step if stage 6 shows sideways misses. **(call)** for the owner: replacing the stored clip by the 21 mm one.
 - **The look box**, for the gamepad's counterpart of the Duck's head mode (7.10, 7.11): at each hub, the largest box of angles for the last three arm joints (forearm roll, wrist flex, wrist roll) in which every sample passes the same checks. Inside it the operator poses the gripper freely with the sticks.
 
 Done when every stored motion of both sets has a checked path or is listed as having none, the walking set's count is stated and pinned by a test, and the mode switches are specified with their conditions.
@@ -340,6 +340,7 @@ Done when the figures are reported. If the pass criterion is not met, this packa
 
 - The runs are more than appendix A's: fourteen robots, twenty directions, both gaits, stops and pauses at different moments of the stride. A gait is cleared only if the policy falls in none of these at it. Larger faults of the sensors and the body are tried and reported, not required.
 - A dead IMU is not in the pass criterion any more. No policy can balance on a dead reading, so the program stops the walk (7.5), and the falls that remain are stated.
+- The stock Duck's figures in the same simulation came on 2026-12-25 ([beside the SO-Duck's](spikes/walking/REPORT.md#beside-the-stock-duck)): the SO-Duck walks 118 % of the stock Duck's distance, and drifts less.
 - The stop has a small spread, but the policy stands with its trunk leaning 15° to the left, so the hub of the walking set is that stance with the trunk level (7.6).
 
 ### 7.8 Safety and bring-up
@@ -533,7 +534,7 @@ Since 2026-12-10 the owner's part is [OWNER_TASKS.md](OWNER_TASKS.md) and nothin
 - **The seat fit** may force a second print of both links. The seats are opened in CAD first for that reason, and tried before assembly.
 - **Seventeen servos on one bus** may not fit the 20 ms loop. The fallback is a second bus.
 - **Cable weight** may cost covered targets. The cable spike for 7.2 computes it ([spikes/cables/REPORT.md](spikes/cables/REPORT.md)): 9.6 g at an assumed 6 g a metre costs none, and the cables are bought at 26 AWG, about 5 g a metre, to keep it so.
-- **Drift while walking** was three times the stock Duck's in the spike. The cause is not known; 7.7 looks for it.
+- **Drift while walking** was three times the stock Duck's in the spike, which had the official policy. With the owner's policy it is less than the stock Duck's: 0.10 m to the side and 14° of turning in 20 s, against 0.39 m and 15° ([beside the stock Duck](spikes/walking/REPORT.md#beside-the-stock-duck)). That is of the nominal robot, in simulation.
 - **No room for the Pi in the body.** The model shows one pocket, and the Duck's own electronics may be in it. If so, another place is given from the conversion's photograph. Only a part that needs a printed holder goes to the owner ([OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found)).
 - **The radio link from inside the body** may be weaker than from the head. The link watch makes a lost gamepad safe, not rare.
 - **A cut of power drops the arm** from wherever it is: the switch, an empty battery, or the protection board tripping. Parking first and the voltage watch reduce this; nothing removes it.
