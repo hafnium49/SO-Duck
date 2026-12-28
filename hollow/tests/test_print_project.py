@@ -161,6 +161,27 @@ def test_the_slicer_gives_the_masses_of_the_model(plate, profile):
 
 
 @PLATES
+@pytest.mark.parametrize(("off", "good"), [(0, True), (-25, False), (25, False)])
+def test_a_plate_with_a_printers_own_supports_does_not_pass(plate, off, good, monkeypatch):
+    """The guide says not to print a plate that weighs 25 g less. The right file did, for the supports came from the printer's profile."""
+    import cadquery as cq
+
+    found = {}
+    for name, _, matrix in project.placed(plate):
+        if name == project.PAD:
+            found[name] = (4.0, np.zeros(3))
+            continue
+        solid = cq.importers.importStep(str(project.HERE / "parts" / f"{name}.step")).val()
+        bracket = name in params.BRACKET_PROFILE
+        grams = params.bracket_grams(solid) if bracket else params.part_grams(name, solid)
+        centre = np.array(solid.Center().toTuple()) if bracket else params.part_centre_mm(name, solid)
+        found[name] = (grams, matrix[:3, :3] @ centre + matrix[:3, 3])
+    support = project.PLATE_G[plate] - sum(grams for grams, _ in found.values()) + off
+    monkeypatch.setattr(project, "sliced", lambda *_: (found, support))
+    assert project.compare(plate) is good
+
+
+@PLATES
 def test_every_object_carries_the_settings_that_a_printer_profile_would_change(plate):
     config = project.contents(project.file(plate).read_bytes())["Metadata/Slic3r_PE_model.config"].decode()
     objects = re.findall(r"<object .*?</object>", config, re.S)
@@ -173,8 +194,12 @@ def test_every_object_carries_the_settings_that_a_printer_profile_would_change(p
 
 def test_build_guide_names_the_settings(root):
     build = (root / "hollow/BUILD.md").read_text(encoding="utf-8")
-    assert f"{project.WALL_MM_S} mm/s, and {project.SMALL_MM_S} round the screw holes" in build and project.SMALL_MM_S < project.WALL_MM_S <= 60
+    assert f"{project.WALL_MM_S} mm/s, and {project.SMALL_MM_S} round the screw holes, inside and in the solid zones {project.INNER_MM_S}" in build and project.SMALL_MM_S < project.WALL_MM_S <= 60
     assert "parts/print_project.3mf" in build and "parts/print_second.3mf" in build
+    first, second = (project.PLATE_G[plate] for plate in (project.FIRST, project.SECOND))
+    for page in (build, *((root / name).read_text(encoding="utf-8") for name in ("OWNER_TASKS.md", "WIRING.md"))):
+        assert f"{first} g and {second} g" in page or f"{first} g for the first and {second} g for the second" in page
+    assert f"| {first} g |" in build and f"| {second} g |" in build
     for name, profile in params.PRINT_PROFILE.items():
         row = next(line for line in build.splitlines() if re.match(rf"\| `{name}` \| {profile['walls']} \|", line))
         assert f"| {profile['caps']} | {100 * profile['infill']:g} % |" in row and f"| {profile['up']} |" in row
