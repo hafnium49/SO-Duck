@@ -2,14 +2,14 @@
 
 ## Resume in Claude Code
 
-**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `0c00de5` on 2026-12-25, with everything up to #112 in it, and #113 to #125 on top. The [stand](spikes/stand/REPORT.md) is that of 2026-12-26. The printed parts are those of 2026-12-27, from #122 and #123. The roadmap has [nothing left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
+**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `1f8efd9` on 2026-12-28, with everything up to #126 in it. The [stand](spikes/stand/REPORT.md) is that of 2026-12-26. The printed parts are those of 2026-12-27, from #122 and #123. The roadmap has [nothing left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
 
 **What is open, its order and its gates are in [ROADMAP.md](ROADMAP.md), and only there.** What each pull request did is in [docs/PULL_REQUESTS.md](docs/PULL_REQUESTS.md). This file has where the work stands, the owner's decisions and rules, and the lessons.
 
 1. Read the [shared rules](AGENTS.md). Then run `python scripts/state.py`: it says where `main` is now, what has landed since this snapshot and which pull requests are open. A Claude Code session on this repository gets it at its start. Read what has landed before reusing a conclusion.
 2. Run `python scripts/check_handoff.py`. Use the [seven results](#the-seven-offline-reviews) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions.
 3. Use the skill that fits: [review](.claude/skills/so-duck-review/SKILL.md) for a claim or a pull request, [ship](.claude/skills/so-duck-ship/SKILL.md) from a finished change to `main`, [handoff](.claude/skills/so-duck-handoff/SKILL.md) for the lessons and this file.
-4. **What landed last is #113 to #125,** or, if you read this on one of their branches, what lands next: with `scripts/land.py` in one command, in the order #113, #117, #114, #115, #118, #119, #120, #121, #122, #123, #124, #125 (#116 is inside #115), and #103, the progress report, whenever its word comes. They belong together, and #115 and #118 to #125 bring this line with them:
+4. **What landed last is #113 to #126 and #103,** on 2026-12-28 (#116 is inside #115). They belong together:
    - #113 and #117: new shapes of all three printed parts. The forearm and the wrist link carry the structure of the SO-101's own parts, the yaw servo lies on its shelf at all four screws, and the mount is stronger in a fall.
    - #114: the stand has no front post, and a cord holds the robot down while the arm moves.
    - #116: the program's answers to an IMU that dies, a leg servo that goes silent and feet that stand twisted.
@@ -22,6 +22,8 @@
    - #123: the forearm link solid at its round end too, at the same weight, so that it outlasts the neck mount. The print files of #122 are not used any more.
    - #124: steps 1.1 times as quick, for the neck mount's sake, every walking record on the last parts, and each printed part's own hours in the program.
    - #125: the two print files hold their supports' settings too, so that the weight check is right with every printer's profile, and six things that were missing for making the stand. **Print and glue with these.**
+   - #126: how the Duck's computer is looked at before it is taken apart, and what holds the body until the power is off.
+   - #103: the first [progress report](docs/Progress_Report_2026-12-23.md).
 5. Apart from that nothing waits on the builder. What can come next:
    - **A question from the printing, buying or conversion.** The answers are in [BUILD.md](hollow/BUILD.md), [WIRING.md](WIRING.md) and [CONVERSION.md](CONVERSION.md), and what to do if something does not fit in [OWNER_TASKS.md](OWNER_TASKS.md#only-if-something-is-found).
    - **A stage that ended in STOP.** Its record names the stage, the reading and the limit ([how a stage is run](BRINGUP.md#how-a-stage-is-run)). `python robot/tools/read_record.py for_a_session.zip` (or a walk's `.jsonl`), the one file that a STOP leaves beside its results, reads it: every try, what stopped the last one and the line of the program that judged it, each reading beside a sound robot's, and what the servos did in the last recordings. **The program's "What to do" goes by the stop's words and a few readings, so check it against the block on the servo that the stop names before you pass it on.** A stop at the gauge, the thread or a ruler has no reading: what was typed is in `said.txt`. **At a servo:** a load at its limit is a joint that something holds; a load of 0 is a servo that let go; the same answer again and again is one that hangs; one silent turn, after which it answers, is a lost answer and no dead servo.
@@ -126,7 +128,7 @@ These came up over many sessions and are easy to break without knowing them.
 - **Nothing waits on hosted CI** (2026-11-09). `python scripts/run_checks.py` runs the workflows' own commands here, and its table goes into the pull request. Never report a hosted check or its billing as what holds the work up.
 - **Before each commit:** `python scripts/study_inventory.py`, then `python scripts/verify_study.py`.
 - **One roadmap** (2026-12-23): open work, its order and its gates are in [ROADMAP.md](ROADMAP.md) and nowhere else.
-- **No progress reports here** (2026-12-24): #103 was closed for that, and is open again since 2026-12-25; only the owner's word lands it. This handoff is kept up to date instead.
+- **Progress reports are kept in `docs/`** (2026-12-28, when the owner had #103 merged; it had been closed on 2026-12-24 for the opposite rule). One is written when the owner asks for it and stands as written; this handoff is what is kept up to date.
 - **This repository is public.** No credentials, addresses, host names, order numbers, seller contacts or personal data, and nothing private from the walking repository: not its name, its files, its training or the policy's contract. The policy's checksum is public.
   - `python scripts/push_branch.py` is the only way to push. It looks for general patterns of such details in every new commit, and on the owner's PC for the owner's own terms too, which are private and stay in a hook there. A cloud session has the general patterns alone, so the writer reads the diff for the rest.
   - Never push past it with `--no-verify` without the owner's word.
@@ -269,7 +271,7 @@ python spikes/ik_guard/make_assets.py && python spikes/ik_guard/check_guard.py -
 
 **On 64-bit ARM Linux** the same commands work. The usual CAD versions have no wheels there, so the requirements choose newer ones, and CI keeps the usual ones. On 2026-12-22 on such a PC the three parts rebuilt the same, the checks of `crosswise`, `coverage`, `stow` and `stock` and the guard check passed, and `hollow/tests` gave 206 passed and 4 failed in 16 minutes. The four are `test_stock_part_matches_its_display_mesh` for the four stock links: with these versions the fitted placements differ from the stored ones by up to 1.4 µm, and the test allows 0.1 µm. The usual versions, on x86, decide on these.
 
-**In a cloud session** NumPy, pytest and ONNX Runtime are enough for the robot program, the handoff and the Git tools: `python scripts/run_checks.py` runs those workflows. The Jacobian check at the end of `checks` needs SciPy too. Only the CAD and mesh workflows (`--all`) need the packages above. A cloud session has no private term list and starts with another Git identity ([lessons](#tools-that-behave-unlike-they-look)).
+**In a cloud session** NumPy, pytest and ONNX Runtime are enough for the robot program, the handoff and the Git tools: `python scripts/run_checks.py` runs those workflows. Once before that, `python scripts/run_checks.py --pythons` makes an environment for each of the Python versions that they name, from a Python of that version installed here, with what its workflow installs: on 2026-12-28 two lines that 3.11 cannot read landed, since everything had run here with 3.13 alone. The Jacobian check at the end of `checks` needs SciPy too. Only the CAD and mesh workflows (`--all`) need the packages above. A cloud session has no private term list and starts with another Git identity ([lessons](#tools-that-behave-unlike-they-look)).
 
 `python -m pytest robot/tests -q` needs only NumPy and pytest. With `SODUCK_UPSTREAM_RUNTIME` naming a clone of upstream's runtime, the tests of the walking script run too; `run_checks.py robot` clones it by itself. A part of the suite skips the count of criteria seen failing, which needs all of it.
 
@@ -277,7 +279,7 @@ What the workflows run, and for how long, so that a long wait is not read as a s
 
 | Workflow | What it runs | Here | GitHub |
 | --- | --- | --- | --- |
-| `hollow` | the parts rebuilt and checked, `hollow/tests`, the guard against the exact meshes, the viewer, the postures, the stiffness table | about 33 min: the tests 18 min 38 s, the stiffness check 11 min 31 s, the guard check 1 min, the rest under 2 min | 27 min on #35 (2026-12-09), limit 40 |
+| `hollow` | the parts rebuilt and checked, `hollow/tests`, the guard against the exact meshes, the viewer, the postures, the stiffness table | about 33 min: the tests 18 min 38 s, the stiffness check 11 min 31 s, the guard check 1 min, the rest under 2 min | 27 min on #35 (2026-12-09). On 2026-12-28 the tests alone took 30 min there, and the limit of 40 cut it off in its last step, the stiffness check: it is 90 now |
 | `coverage` | `coverage/replay.py` | 70 s | not recorded |
 | `centered-stow` | `stow/verify.py` and the diff with `stow/results` | 44 s | not recorded |
 | `crosswise` | `crosswise/verify.py` and `targets.py` | 44 s | not recorded |

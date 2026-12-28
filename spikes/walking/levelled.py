@@ -87,7 +87,8 @@ def main():
         with Pool(args.jobs) as pool:
             out = list(pool.imap_unordered(one, jobs, chunksize=4))
         where = Counter(c for (c, _, _), fell in out if fell).most_common()
-        print(f"| {what} | {np.median(off):.1f} deg | {np.percentile(off, 95):.1f} deg | {' | '.join(f"{sum(f for (_, _, r), f in out if r == name)} in {len(out) // len(ROBOTS)}" for name in ROBOTS)} | {len({n for (_, n, _), f in out if f})} in {args.ducks} | "
+        falls = " | ".join(f"{sum(f for (_, _, r), f in out if r == name)} in {len(out) // len(ROBOTS)}" for name in ROBOTS)
+        print(f"| {what} | {np.median(off):.1f} deg | {np.percentile(off, 95):.1f} deg | {falls} | {len({n for (_, n, _), f in out if f})} in {args.ducks} | "
               f"{', '.join(f'{c} {n}' for c, n in where) or 'nowhere'} |", flush=True)
 
 
