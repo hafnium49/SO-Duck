@@ -2422,8 +2422,8 @@
     },
     {
       "path": "scripts/privacy_scan.py",
-      "bytes": 7420,
-      "sha256": "8d044c9f76597e076192d7aa8c753e02eab11ac11fd809a52120f71c7e6415f3"
+      "bytes": 7575,
+      "sha256": "4d7d6ca995feb5de01e3abe02a53a69bae8bff1fcd2c9ee04395343493f27f46"
     },
     {
       "path": "scripts/push_branch.py",
@@ -2452,8 +2452,8 @@
     },
     {
       "path": "scripts/test_git_tools.py",
-      "bytes": 36777,
-      "sha256": "b0249f1acd2d49389009dd8de57a74fa267a8de879a0e59d5f8c7f3147afe373"
+      "bytes": 37791,
+      "sha256": "88e2aad3a51a9b5432e4fc29a06b1e6940f624ddbbc7503b30dd02e6de496144"
     },
     {
       "path": "scripts/test_handoff.py",
@@ -3796,5 +3796,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124500773
+  "total_bytes": 124501942
 }

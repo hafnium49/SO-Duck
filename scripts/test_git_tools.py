@@ -483,6 +483,22 @@ def test_the_owners_walking_policy_is_not_pushed_under_any_name():
             assert code == 1 and "walking policy or its contract" in out and not pushed(c, "work"), (name, out)
 
 
+def test_a_private_name_is_not_shown_beside_what_else_is_wrong_with_its_file():
+    """A contract named after a computer was refused, and the refusal showed that name. The review on GitHub found it."""
+    import hashlib
+    contract, name = b'{"joints": []}\n', "backup.duck-owner" + ".local"
+    named = json.dumps({"contract_sha256": hashlib.sha256(contract).hexdigest()})
+    for path, data in ((name + ".txt", contract), (name + ".bin", b"\0\1\2")):
+        with Case() as c:
+            new_work(c)
+            commit(c.repo, {"robot/soduck/data/cleared/x.json": named}, "what the program knows of it")
+            (c.repo / path).write_bytes(data)
+            git(c.repo, "add", path)
+            git(c.repo, "-c", "user.name=x", "-c", "user.email=x@users.noreply.github.com", "commit", "-q", "-m", "a slip")
+            code, out = tool("push_branch.py", c.repo)
+            assert code == 1 and "duck-owner" not in out and ("by its checksum" if path.endswith("txt") else "not read") in out, (path, out)
+
+
 def test_a_file_that_cannot_be_read_is_named():
     with Case() as c:
         new_work(c)
