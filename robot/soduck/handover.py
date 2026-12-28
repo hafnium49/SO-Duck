@@ -45,7 +45,7 @@ def to_pc(fetched, config, progress):
         progress.ask(*(k for k in theirs_ask if k not in progress.data.get("known_asks", []) and (k in ("body", "mount") or progress.steps(2))))
         progress.data["known_asks"] = theirs_ask
         progress.save()
-    progress.data["look"] = bool(known.get("look"))      # said before the arm goes on (stage.run)
+    progress.data["look"] = bool(known.get("look", "fell" in known))      # said before the arm goes on (stage.run)
     progress.data["known_floor"] = known.get("floor") is not None               # for pack(): this stage 2 comes after what ended on the floor
     progress.save()
     own = _read(config) or {}

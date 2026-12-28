@@ -844,6 +844,36 @@ def test_a_newer_program_is_not_put_on_the_duck_before_the_stages_that_it_ends_a
     assert "come again" not in out, out                                                 # nothing is ended: no question
 
 
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck there has no Python")
+def test_an_older_pc_does_not_replace_a_newer_program_unseen(brought_up):
+    """A second PC, last used weeks ago, put its program over the newer one, and a look due after a fall was forgotten with it."""
+    write(brought_up.pc / ".so-duck/policy.onnx", "the cleared policy")
+    there, made = brought_up.home / "so_duck/robot/soduck/stage.py", brought_up.home / "so_duck/made"
+    write(there, "a newer version")
+    write(made, "4102444800\n")
+    for number in "13":
+        code, out = brought_up(number, "\ny\nn\nn\nn\n")
+        assert code == 1 and "STOP: this PC's program is older than the Duck's" in out and "git pull" in out and there.read_text() == "a newer version", out
+    code, out = brought_up("3", "\nn\nn\nn\n")                                        # on purpose
+    assert "older than the Duck's" not in out and there.read_text(encoding="utf-8") != "a newer version" and 1.7e9 < int(made.read_text()) < 4e9, out
+    code, out = brought_up("3", "\nn\nn\n")
+    assert "newer than this PC's" not in out, out                                       # its own
+    write(made, "1700000000\n")
+    write(there, "an older version")
+    code, out = brought_up("3", "\nn\nn\n")
+    assert "newer than this PC's" not in out and there.read_text(encoding="utf-8") != "an older version", out
+
+
+def test_new_cells_on_a_duck_whose_program_does_not_know_them_are_a_stop(brought_up):
+    """After a git pull `changed cells` ended in Python's own words, and the walk asked nothing."""
+    write(brought_up.home / "so_duck/robot/soduck/cli.py", 'choices=("all", *PARTS)')
+    code, out = brought_up("changed cells", "n\n")
+    assert code == 1 and "STOP: the Duck's program is from before new cells could be written down" in out and "stage.sh 3 comes first" in out, out
+    write(brought_up.home / "so_duck/robot/soduck/cli.py", 'choices=("all", "cells", *PARTS)')
+    code, out = brought_up("changed cells", "n\n")
+    assert "from before new cells" not in out, out
+
+
 def test_another_pc_fetches_stage_1_before_stage_2(desk):
     """It said that stage 1 had not passed, with the arm on: stage 1 is taken without it."""
     write(desk.home / "so_duck_record/stages.json", '{"steps": {}, "passed": {"1": "then"}}')
