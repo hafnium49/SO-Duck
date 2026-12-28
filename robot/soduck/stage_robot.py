@@ -137,7 +137,7 @@ def live(rig, drive):
     except policy.Refused as why:
         raise Stop(str(why), POLICY_FILES.format((gate(rig) or {"policy_sha256": "not named yet"})["policy_sha256"][:12])) from None
     walker = upstream_rlwalk(rig.scripts)(str(rig.policy), duck_config_path=str(rig.config), action_scale=0.25, pid=[30, 0, 0], control_freq=50,
-                                          pitch_bias=0, serial_port=rig.port, soduck={"terminal": drive, "say": drive.say, "every_reach": rig.stage == 3})
+                                          pitch_bias=0, serial_port=rig.port, soduck={"terminal": drive, "say": drive.say, "every_reach": getattr(rig, "stage", None) == 3})
     walker.hwi.record_electrical = True
     drive.controller, drive.once, drive.walker = walker.controller, walker.once, walker
     rig._bus = walker.hwi.bus

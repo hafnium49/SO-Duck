@@ -117,8 +117,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 29541,
-      "sha256": "a063ae76fb9a1c89ff8756f1998ffe2dcf860515e2ee463b6e6623bab96720bd"
+      "bytes": 30765,
+      "sha256": "620e8539223741e29b63fad845aa579c9bded6d0732cdeb751952014dd5e7991"
     },
     {
       "path": "DESIGN.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 64269,
-      "sha256": "fd37b0890366f346036cb3900389d118de014a5d6885d14dda6176652c06deaa"
+      "bytes": 64333,
+      "sha256": "ad580f05877504ad2f95f27a6fdb8e3e59287a53fcaafaf8e2b7b3fb02ee98e8"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 60175,
-      "sha256": "9e53a171c6981bc9cf2e6ed52f69a1897f2cf7467cdec1378456fd046bda5dc0"
+      "bytes": 60688,
+      "sha256": "03512ec166a82944c044199a341034819e9fdab3ea4962535275fa972628de39"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -2002,8 +2002,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 150450,
-      "sha256": "83252a48d2089d5dab2c9c767cf8d3cd7b4ae001de7754d36ed48fdebe13e45d"
+      "bytes": 150468,
+      "sha256": "e790acdc50300ebc975017b5a2438db24f675d0822c5840d242cc8b7706c0653"
     },
     {
       "path": "robot/soduck/support.py",
@@ -3781,5 +3781,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124142075
+  "total_bytes": 124143894
 }
