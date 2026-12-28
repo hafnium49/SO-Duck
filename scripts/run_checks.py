@@ -4,7 +4,8 @@
     python scripts/run_checks.py --all            # all of them; the hollow one alone takes about 30 minutes
     python scripts/run_checks.py robot checks     # these workflows
     python scripts/run_checks.py --list           # the commands, nothing run
-    python scripts/run_checks.py --pythons        # once on a computer: the workflows' own Python versions, with what they install (--all, or names, as above)
+    python scripts/run_checks.py --read           # only whether the workflows' Python versions can read every program, a few seconds
+    python scripts/run_checks.py --pythons        # once on a computer: an environment for each, from a Python of its version that is installed here (--all, or names, as above)
 
 The commands are read from the workflow files themselves, so there is no second list to keep. Package installs are left
 out and named: what a check then lacks shows as its failure. The end says what passed, failed and was not run, for the
@@ -21,6 +22,7 @@ AS_USER = "test_sitting.sh"
 HERE = "%d.%d" % sys.version_info[:2]
 KEPT = Path(os.path.expanduser("~")) / ".cache" / "so-duck-pythons"
 READY = "so-duck-ready"
+NO_FULL_PASS = "Some ran with another Python, or with other packages,"
 READS = """import sys
 for name in filter(None, sys.stdin.read().split(chr(0))):
     try:
@@ -95,11 +97,15 @@ def inside(folder):
 
 
 def python_for(name):
-    """(the Python that runs a workflow's commands, whether it is of the workflow's version)."""
+    """(the Python that runs a workflow's commands, what to say of it beside a result: "" if it is the workflow's own)."""
     wanted = version(name)
     if wanted and (kept(name) / READY).exists() and answers(inside(kept(name)), wanted):
-        return inside(kept(name)), True
-    return sys.executable, wanted in (None, HERE)
+        return inside(kept(name)), ""
+    if wanted is None:
+        return sys.executable, ""
+    if wanted != HERE:
+        return sys.executable, f" with Python {HERE}, not {wanted}"
+    return sys.executable, " with this Python's own packages" if installs(name) else ""     # a package that the workflow forgets would be missed
 
 
 def found(wanted, but=None):
@@ -138,7 +144,7 @@ def make_pythons(names, say=print):
             say(f"{name}: Python {version(name)} is there")
         elif base is None:
             missing = True
-            say(f"{name}: no Python {version(name)} on this computer")
+            say(f"{name}: no Python {version(name)} on this computer. Install it first, from python.org or the system's packages, then this again")
         else:
             subprocess.run([*base, "-m", "venv", "--clear", str(folder)], check=True)
             for text in installs(name):
@@ -197,28 +203,36 @@ def command(text):
     return start
 
 
+def readings(names, say=print):
+    """Whether each Python version that these workflows name reads every program, as results of run()."""
+    results = []
+    for wanted in sorted({v for v in map(version, names) if v}):
+        if wrong := reads_as(wanted):
+            say("\n".join(wrong))
+        results.append(("every workflow", f"each program of this repository is read by Python {wanted}",
+                        f"not run: no python{wanted} here" if wrong is None else "FAILED" if wrong else "passed", 0))
+    return results
+
+
 def run(names, say=print):
     """Run the workflows named. Returns [(workflow, command, "passed" | "FAILED" | why it was not run, seconds)]."""
     known, results = flows(), []
     with tempfile.TemporaryDirectory(prefix="run_checks_", ignore_cleanup_errors=True) as temp:
         os.chmod(temp, 0o777)
-        for wanted in sorted({v for v in map(version, names) if v}):
-            if wrong := reads_as(wanted):
-                say("\n".join(wrong))
-            results.append(("every workflow", f"each program of this repository is read by Python {wanted}",
-                            f"not run: no python{wanted} here" if wrong is None else "FAILED" if wrong else "passed", 0))
+        results += readings(names, say)
         for name in names:
             broken = False
             away = elsewhere(name)
-            python, right = python_for(name)
+            python, with_ = python_for(name)
             shims = {}                                  # `python` and `python3` are this one, whatever the PATH says. The ordinary user may not reach root's folder
             for who, program in (("us", python), ("other", os.path.realpath(python))):
                 shims[who] = Path(temp) / name / who
-                shims[who].mkdir(mode=0o755, parents=True)
+                shims[who].mkdir(parents=True)
+                for folder in (shims[who].parent, shims[who]):
+                    folder.chmod(0o755)                 # whatever this user's umask: the ordinary user reads it too
                 for called in ("python", "python3"):
                     (shims[who] / called).write_text(f'#!/bin/sh\nexec "{program}" "$@"\n', encoding="utf-8", newline="\n")
                     (shims[who] / called).chmod(0o755)
-            with_ = "" if right else f" with Python {HERE}, not {version(name)}"
             for text, env in known[name]:
                 short = text.splitlines()[0][:110]
                 if away:
@@ -249,8 +263,12 @@ def run(names, say=print):
 def main(args):
     known = flows()
     names = [a for a in args if not a.startswith("-")]
-    if set(args) - set(names) - {"--all", "--list", "--pythons"} or set(names) - set(known):
+    if set(args) - set(names) - {"--all", "--list", "--pythons", "--read"} or set(names) - set(known):
         raise SystemExit(f"{__doc__}\nWorkflows: {', '.join(known)}")
+    if "--read" in args:
+        results = readings(names or known)
+        print("; ".join(f"{what}: {verdict}" for _, what, verdict, _ in results))
+        return int(any(verdict == "FAILED" for _, _, verdict, _ in results))
     names = names or [n for n in known if "--all" in args or n not in LONG]
     if "--pythons" in args:
         return make_pythons(names)
@@ -275,8 +293,9 @@ def main(args):
         print(f"\nNot covered: {', '.join(open_)}. Run them too, or say in the pull request that they were not run and why. Not that nothing of theirs changed.")
     if left := sum(verdict.startswith("not run") and "install" not in verdict for _, _, verdict, _ in results):
         print(f"\n{left} command(s) of the workflows asked for did not run.")
-    if any("with Python" in verdict for _, _, verdict, _ in results):
-        print("\nSome ran with another Python than the workflow's, so this is no full pass. `python scripts/run_checks.py --pythons` gets those ready, once on a computer.")
+    if any(" with " in verdict for _, _, verdict, _ in results):
+        asked = " ".join(["--all"] * ("--all" in args) + [a for a in args if not a.startswith("-")])
+        print(f"\n{NO_FULL_PASS} than the workflow installs, so this is no full pass. `python scripts/run_checks.py --pythons{' ' * bool(asked)}{asked}` makes those, once on a computer.")
     return 1 if any(verdict.startswith("FAILED") for _, _, verdict, _ in results) else 0
 
 
