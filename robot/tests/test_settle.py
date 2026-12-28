@@ -961,3 +961,33 @@ def test_readings_are_plain_again_once_the_legs_are_not_held_so(ends):
     else:
         run.c._let_go(modes.Output())
     assert not run.c.lean_off().any() and np.array_equal(run.c.posture(), run.c.hwi.posture16())
+
+
+def seen_by(up, turned=0.0, heavy=0.0, scale=1.0):
+    """What an IMU reads as up, and how much it reads: its board turned by so many deg about the vertical, m/s2 too much on its up axis, and all of it by a scale."""
+    a = math.radians(turned)
+    pull = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]]) @ up * guard.G * scale + (0.0, 0.0, heavy)
+    return pull / np.linalg.norm(pull), np.linalg.norm(pull)
+
+
+@pytest.mark.parametrize("wrong", (dict(turned=7.0), dict(turned=-7.0), dict(heavy=0.9), dict(heavy=-0.9), dict(scale=1.08), dict(scale=0.92)))
+@pytest.mark.parametrize("target", ("27", "20", "66"))
+def test_what_the_imu_could_make_of_a_lean_by_itself_moves_no_leg(wrong, target):
+    """The nominal robot leaned 2.5 deg to a side for a board that sat 5 deg turned, and 4.6 deg back for an accelerometer that read 0.9 m/s2 too much."""
+    legs, upright, end = settle.Legs(ARM), settle.Upright(ARM), STUDY.library[f"hub_to_{target}"].postures[-1][:10]
+    upright.stands(*(lambda seen: (seen[0], STUDY.hub[:10], seen[1]))(seen_by(settle.up_in_trunk(ARM, STUDY.hub[:10]), **wrong)))
+    for _ in range(500):
+        upright.update(legs, end, seen_by(settle.up_in_trunk(ARM, end), **wrong)[0])
+    assert np.degrees(np.abs(upright.lean)).max() < 0.25
+
+
+@pytest.mark.parametrize("wrong", (dict(turned=7.0), dict(heavy=0.9), dict(scale=0.92), {}))
+def test_and_a_robot_that_leans_back_on_a_reach_is_still_held_with_such_an_imu(wrong):
+    legs, upright, end = settle.Legs(ARM), settle.Upright(ARM), STUDY.library["hub_to_20"].postures[-1][:10]
+    first = seen_by(settle.up_in_trunk(ARM, STUDY.hub[:10]), **wrong)
+    upright.stands(first[0], STUDY.hub[:10], first[1])
+    told = settle.up_in_trunk(ARM, end)
+    for _ in range(1000):
+        upright.update(legs, end, seen_by(ahead(settle.up_in_trunk(ARM, end + upright.off), -3.0), **wrong)[0])
+    left = math.degrees(math.acos(min(1.0, ahead(settle.up_in_trunk(ARM, end + upright.off), -3.0) @ told)))
+    assert left < 2.1, (left, np.degrees(upright.lean))

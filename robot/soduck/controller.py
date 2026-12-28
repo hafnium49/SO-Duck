@@ -39,6 +39,7 @@ from . import commands as cmdline
 from . import config
 from . import feetech as ft
 from . import gamepad as gp
+from . import guard
 from . import settle as settling
 from .arm import JAW_SPEED
 from .modes import ASKED, STILL_MOVES, ModeMachine, Status, soles_level
@@ -609,7 +610,7 @@ class Controller:
         if lifted:
             self.upright.forget()
         elif self.at_hub_s >= HUB_S:
-            self.upright.stands(seen, target)
+            self.upright.stands(seen, target, guard.G if self.fall.filtered is None else np.linalg.norm(self.fall.filtered))
         return self.upright.update(self.legs, target, seen if self.open_n == 0 else None)
 
     def _send_arm(self, target, jaw, present, pose=None):

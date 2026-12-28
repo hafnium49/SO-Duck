@@ -106,7 +106,7 @@ def play(job):
                 send(0.0, 0.0, settling.at(float(t)))
         send(0.0, 2.0)
         if leans:
-            upright.stands(tilt.up, stored.hub[:10])
+            upright.stands(tilt.up, stored.hub[:10], np.linalg.norm(tilt.filtered))
         feet = d.xpos[s.feet][:, :2].copy()
         seen["lean_deg"] = 0.0
         for where, times in (("on the way", np.arange(0.0, motion.duration, config.LOOP_S)), ("there", ()),
