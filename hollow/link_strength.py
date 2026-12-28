@@ -1,6 +1,6 @@
 """The forearm link and the shoulder part Rotation_Pitch_SO101 in falls and in walking: the record is LINK_STRENGTH.md, the figures link_strength.txt.
 
-    python spikes/walking/mount_loads.py <Open_Duck_Playground> <policy.onnx> --limits 0.15,0.15,0.8 --out loads.npz
+    python spikes/walking/mount_loads.py <Open_Duck_Playground> <policy.onnx> --limits 0.12,0.15,0.8 --out loads.npz
     python hollow/link_strength.py loads.npz            # about half an hour; without the file the falls alone
     python hollow/link_strength.py --part elbow_to_forearm_roll --element 0.5
 

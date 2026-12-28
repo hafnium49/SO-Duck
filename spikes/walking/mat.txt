@@ -11,3 +11,10 @@ play mat, 4 cm, twice as stiff, friction 0.8: standing 0 of 1; 0 of 4. Walking 1
 play mat, 4 cm, twice as stiff, friction 0.5: standing 0 of 1; 0 of 4. Walking 1 of 12; 5 of 48. The floor reads 0.4 to 1.5 deg off level
 play mat, 4 cm, four times as stiff, friction 0.8: standing 0 of 1; 0 of 4. Walking 0 of 12; 3 of 48. The floor reads 0.4 to 1.3 deg off level. Forward 0.90 m in 8 s
 play mat, 4 cm, four times as stiff, friction 0.5: standing 0 of 1; 0 of 4. Walking 0 of 12; 3 of 48. The floor reads 0.4 to 1.3 deg off level. Forward 0.94 m in 8 s
+
+The whole program's walks for stage 5 on the joint mat, 2 cm, friction 0.8 (program.py --mat, 2026-12-28), twelve each, ahead and back at 0.12 m/s:
+nominal: 11 of 12; forward, the stick 1 over: it fell forward at 19.64 s
+all together 1: 10 of 12; forward, the stick 1 over: it fell forward at 19.14 s; backward, the stick 0.8 over: it did not go where it was told
+all together 2: none begun: it fell backward at 5.32 s, before the first step
+all together 3: 12 of 12
+all together 4: none begun: it fell backward at 7.86 s, before the first step
