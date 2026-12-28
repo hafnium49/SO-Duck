@@ -62,6 +62,7 @@ LOOK_EVERY_S = 300.0            # (call) and between those after it. Under half 
 # shorter than this: there the looks find what the clock does not.
 PARTS = {"mount": ("neck mount", 2.0), "forearm": ("forearm link", 4.0), "shoulder": ("shoulder part", 2.0)}      # none is told to walk longer: a mount that is whole after two hours says little of the next
 CHANGING = "hollow/BUILD.md, from Changing the mount on"
+PLATE_H = 1.25                  # (call) hours of walking before a change from which on the next plate is asked for: it takes a day to print
 LONGEST_CYCLE_S = 0.1           # a cycle longer than this (a pause, a stall) counts as this much
 
 
@@ -271,10 +272,13 @@ class Hours:
         """(names due, message) of the parts' own hours. With a file that cannot be read nothing is known of them, and status() says so."""
         due = [] if self.problem else [part for part in PARTS if not self.part_h(part) < self.part_limit_h(part)]
         if not due:
-            return due, "; ".join(f"{PARTS[part][0]}: {self.part_h(part):.1f} h of its {self.part_limit_h(part):.1f} h" for part in PARTS)
+            left = min(self.part_limit_h(part) - self.part_h(part) for part in PARTS)
+            return due, "; ".join(f"{PARTS[part][0]}: {self.part_h(part):.1f} h of its {self.part_limit_h(part):.1f} h" for part in PARTS) + (
+                f". The next parts are due in {60 * left:.0f} minutes of walking: print the second plate again now, if you have not since the last change (it takes a day)" if left <= PLATE_H else "")
+        names = ["all"] if len(due) == len(PARTS) else due
         what = " and ".join(filter(None, (", ".join(PARTS[part][0] for part in due[:-1]), PARTS[due[-1]][0])))
         return due, (f"NEW PARTS DUE: the {what} {'has' if len(due) == 1 else 'have'} walked {min(map(self.part_h, due)):.1f} h. Change {'it' if len(due) == 1 else 'them'} "
-                     f"even if nothing shows ({CHANGING}{'; if the old mount cracks as you bend it, a 1 goes behind the last word' if 'mount' in due else ''}), then type on the PC: " + ", then ".join(f"bash robot/stage.sh changed {name}" for name in (["all"] if len(due) == len(PARTS) else due)))
+                     f"even if nothing shows ({CHANGING}{f'; if the old mount cracks as you bend it, bash robot/stage.sh changed {names[0]} 1' if 'mount' in due else ''}), then type on the PC: " + ", then ".join(f"bash robot/stage.sh changed {name}" for name in names))
 
     def changed(self, part, limit_h=None):
         """A new part is on, or all of them. Returns {part: the hours that it may walk}. With all of them limit_h is the mount's: only its old one is tried by hand."""

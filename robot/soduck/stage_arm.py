@@ -211,6 +211,29 @@ def save_rows(rig, drive, name):
     return path
 
 
+def keep_loads(rig, name, rows):
+    """What the arm's joints did in the last half second before this, at rest at a target, for a later day: a printed part that gives shows as a change in the same posture
+    and not in one reading, and the recordings are too large to be handed in. {motion: [the last three times, the newest first: {
+    "at": when, joint: [load, its spread, the angle behind its goal in deg]}]}."""
+    last = [r for r in list(rows)[-config.LOOP_HZ // 2:] if r.get("load") and r.get("present") is not None and r.get("arm") is not None]
+    if not last:
+        return
+    path = rig.folder / "loads.json"
+    try:
+        kept = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):                        # none yet, or cut off with the power: it is a help and no more
+        kept = {}
+    row = {"at": time.strftime("%Y-%m-%d %H:%M")}
+    for n, joint in enumerate(config.ARM):
+        loads = [r["load"][config.ARM_IDS[joint]] for r in last if config.ARM_IDS[joint] in r["load"]]
+        behind = np.mean([r["arm"][n] - r["present"][10 + n] for r in last])
+        row[joint] = [round(float(np.mean(loads)), 1), float(np.ptp(loads)), round(math.degrees(float(behind)), 2)] if loads else None
+    kept[name] = [row, *kept.get(name, [])][:3]
+    new = rig.folder / "new_loads.json"
+    new.write_text(json.dumps(kept).replace("}, ", "},\n"), encoding="utf-8")
+    os.replace(new, path)
+
+
 def drop_rows(rig, pattern):
     """An earlier run's recordings: what is judged on all of a kind is judged on this run's alone."""
     for old in rig.folder.glob(pattern):
@@ -368,6 +391,7 @@ def postures(rig, sheet):
     for name in names:
         drive.go(name)
         sheet.reading(f"posture {name}: off its target", drive.error_deg(), "deg", high=ON_TARGET_DEG, do="See that nothing touches the arm")
+        keep_loads(rig, f"posture_{name}", drive.rows)
         drive.back()
         save_rows(rig, drive, f"posture_{name}.jsonl")
     sheet.check("every stored posture of this stage was reached", len(names) > 0, f"{len(names)}")

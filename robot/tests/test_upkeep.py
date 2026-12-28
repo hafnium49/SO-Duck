@@ -86,12 +86,16 @@ def test_the_looks_come_sooner_than_the_holders_shortest_life_in_the_record():
 def test_the_parts_are_changed_after_their_hours(tmp_path, capsys):
     path = tmp_path / "h.json"
     hours = Hours(path)
-    walk(hours, 2 * 3600 - 20)
+    walk(hours, 0.7 * 3600)
+    assert "plate" not in hours.parts_status()[1]
+    walk(hours, 0.1 * 3600)
+    assert hours.parts_status()[1].endswith("The next parts are due in 72 minutes of walking: print the second plate again now, if you have not since the last change (it takes a day)")
+    walk(hours, 1.2 * 3600 - 20)
     assert not hours.parts_status()[0] and "neck mount: 2.0 h of its 2.0 h; forearm link: 2.0 h of its 4.0 h; shoulder part: 2.0 h of its 2.0 h" in hours.parts_status()[1]
     walk(hours, 40)
     due, message = hours.parts_status()
     assert due == ["mount", "shoulder"] and message.startswith("NEW PARTS DUE: the neck mount and shoulder part have walked 2.0 h. Change them")
-    assert "if the old mount cracks as you bend it, a 1 goes behind the last word" in message and message.endswith("bash robot/stage.sh changed mount, then bash robot/stage.sh changed shoulder")
+    assert "if the old mount cracks as you bend it, bash robot/stage.sh changed mount 1)" in message and message.endswith("bash robot/stage.sh changed mount, then bash robot/stage.sh changed shoulder")
     hours.changed("shoulder")
     hours.changed("mount", 1)                                                   # the old one's bar cracked when it was bent hard
     walk(hours, 3600 + 5)

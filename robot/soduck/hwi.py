@@ -134,7 +134,7 @@ class HWI:
         self.missing = []        # ids that did not answer the last read, asked twice
         self.all_asked = -math.inf           # the read in which all were asked once more
         self.quiet, self.reads = {}, 0       # id -> reads in a row without its answer, and the reads so far
-        self.asked_again = 0     # how many had to be asked twice
+        self.asked_again, self.asked_ids = 0, []     # how many had to be asked twice, and which
         self.use_last = False    # give the policy the last reading of a servo that does not answer, at rest (controller.py)
         self.errors = {}         # id -> status error byte of the last read
         self.last_read_s = 0.0
@@ -228,6 +228,7 @@ class HWI:
 
     def _read(self):
         start, before = time.perf_counter(), self.bus.stats["asked_again"]
+        self.bus.twice = []
         # each servo that stays silent costs the read its whole timeout, 13 ms of the loop's 20: it is asked in every fifth cycle only
         self.reads += 1
         ask = [i for i in self.ids if self.quiet.get(i, 0) < QUIET_READS or self.reads % QUIET_READS == 0]
@@ -238,6 +239,7 @@ class HWI:
             self.all_asked = self.reads
             self.bus.wait_out()
             self.bus.stats["asked_again"] += len(ask)
+            self.bus.twice += ask
             state, missing, errors = self.bus.read_state(ask, self.record_electrical)
         back = {i: n for n, i in self._legs() if (self.quiet.get(i, 0) >= 2 or i in self.unasked) and i in state and n in self.goals}
         self.quiet = {i: self.quiet.get(i, 0) + 1 for i in self.ids if i not in state}
@@ -249,7 +251,7 @@ class HWI:
                 if abs(goal - ft.steps_to_rad(state[i]["position"])) < GOAL_NEAR:       # not one that lost its power, and its goal with it
                     self.goals[back[i]] = goal - self.joints_offsets[back[i]]
         missing = list(self.quiet)
-        self.asked_again = self.bus.stats["asked_again"] - before
+        self.asked_again, self.asked_ids = self.bus.stats["asked_again"] - before, sorted(set(self.bus.twice))
         self.last_read_s = time.perf_counter() - start
         self.state.update(state)
         self.missing, self.errors = missing, errors

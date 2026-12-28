@@ -121,7 +121,7 @@ def arm_settings(joint, torque_limit, offset_steps, limits_steps):
     return table
 
 
-# What upstream's configure_motor.py writes to a leg's servo at c1876c5, the places that a servo from elsewhere may have been given, and a voltage
+# What upstream's configure_motor.py writes to a leg's servo at c1876c5, the return delay that stage 3 writes to every leg, the places that a servo from elsewhere may have been given, and a voltage
 # limit above a full battery's 8.4 V: new ones have been seen with 8.0
 NEW_LEG_SERVO = {"Operating_Mode": 0, "Homing_Offset": 0, "Min_Position_Limit": 0, "Max_Position_Limit": 4095, "Maximum_Acceleration": 0, "P_Coefficient": 32, "Max_Voltage_Limit": 90,
                  "I_Coefficient": 0, "D_Coefficient": 0, "Return_Delay_Time": 0}
