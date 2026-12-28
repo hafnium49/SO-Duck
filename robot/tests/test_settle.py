@@ -884,6 +884,38 @@ def test_the_legs_lean_against_it_by_three_degrees_and_no_more():
     assert np.degrees(np.abs(upright.lean)).max() == pytest.approx(3.0) and left == pytest.approx(5.0, abs=0.2)
 
 
+def rocking(seconds=20.0):
+    """The trunk rocks by 2 deg ahead and back, once in 2.2 s and hardly damped, as over the play in the gears: how far it still does at the end (deg)."""
+    legs, upright, hub = settle.Legs(ARM), settle.Upright(ARM), STUDY.hub[:10]
+    told = settle.up_in_trunk(ARM, hub)
+    upright.stands(told, hub)
+    tilt, speed, seen = 2.0, 0.0, []
+    for _ in range(round(seconds / config.LOOP_S)):
+        up = settle.up_in_trunk(ARM, hub + upright.update(legs, hub, ahead(told, tilt)))
+        led = math.degrees(math.atan2(told[0], told[2]) - math.atan2(up[0], up[2]))             # where the legs would have it
+        speed += config.LOOP_S * (-0.3 * speed - (2 * math.pi / 2.2) ** 2 * (tilt - led))
+        tilt += config.LOOP_S * speed
+        seen.append(tilt)
+    return max(abs(v) for v in seen[-round(3.0 / config.LOOP_S):])
+
+
+def test_a_slow_swing_of_the_trunk_is_taken_out_and_not_fed(monkeypatch):
+    assert rocking() < 0.05
+    monkeypatch.setattr(settle, "SWING_GAIN", 0.0)
+    assert rocking() > 2.0
+
+
+def test_a_swing_leaves_nothing_behind_and_lets_go_as_gently():
+    legs, upright, _ = leaning(STUDY, -2.0)
+    assert not np.degrees(np.abs(upright.swing)).max() > 0.01                       # a steady tilt is not its business
+    was = upright.off.copy()
+    upright.update(legs, STUDY.hub[:10], ahead(settle.up_in_trunk(ARM, STUDY.hub[:10]), 1.0))
+    assert np.degrees(np.abs(upright.off - was)).max() > 0.3
+    was = upright.off.copy()
+    upright.forget()
+    assert np.degrees(np.abs(upright.update(legs, STUDY.hub[:10], None) - was)).max() < 0.2
+
+
 def test_with_no_reading_it_stays_and_off_the_floor_it_goes():
     legs, upright, _ = leaning(STUDY, -2.0)
     was = upright.off.copy()

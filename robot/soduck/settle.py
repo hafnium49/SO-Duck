@@ -134,7 +134,10 @@ def up_in_trunk(arm, legs):
     return arm.anchor_left[2, :3] @ sole_frames(arm, legs)[0][:3, :3].T
 
 
-UPRIGHT_GAIN = 0.4                                     # 1/s: the share of the trunk's departure that is taken up. At 0.7 and more a robot with play in its gears began to swing, and two of 120 reaches tipped for it
+UPRIGHT_GAIN = 0.4                                     # 1/s: the share of the trunk's departure that is taken up. Alone it feeds a slow swing: with 1 degree of play in
+#                                                        the gears the trunk rocks over it once in 2 s, and 24 of 1,080 reaches tipped where 11 did without
+SWING_GAIN, SWING_S = 0.8, 0.2                         # so the quick part of the departure is leant against at once, less what has lasted for so long (s): that takes the
+#                                                        swing out, and a steady tilt does not change it. Under 1, so that the servos' lag cannot make it ring
 UPRIGHT_BOUND = math.radians(3.0)                      # rad of the trunk, ahead or to a side
 BOARD_TURN = math.radians(8.0)                         # the IMU's board may sit turned about the vertical by so much (stage_robot.BOARD_DEG)
 HEAVY = 1.0                                            # m/s2: and its accelerometer may read so much too much or too little of gravity
@@ -150,11 +153,12 @@ class Upright:
         self.arm, self.dt = arm, dt
         self.reference, self.lean, self.off = None, np.zeros(2), np.zeros(10)
         self.at, self.moves, self.heavy = None, None, 0.0
+        self.slow, self.swing = None, np.zeros(2)     # the departure without its quick part, and what is leant against that part
 
     def stands(self, seen, target, pull=guard.G):
         """It stands at the hub on both feet: this is upright, once next to nothing is leant against any more. pull: what the accelerometer reads there, m/s2."""
         if seen is not None and np.abs(self.lean).max() < UPRIGHT_REST:
-            self.lean = np.zeros(2)
+            self.lean, self.slow = np.zeros(2), None
             self.reference, self.heavy = (np.array(seen, float), up_in_trunk(self.arm, target)), min(max(float(pull) - guard.G, -HEAVY), HEAVY)
 
     def forget(self):
@@ -195,11 +199,16 @@ class Upright:
         """One cycle. legs: the Legs, for the moves that leave the soles planted. seen: the world's up in the trunk by the IMU, or None: it stays as it is."""
         target = np.asarray(target, float)
         if self.reference is None:
+            self.lean, self.slow, self.swing = self.lean + self.swing, None, np.zeros(2)
             size = np.linalg.norm(self.lean)
             self.lean = self.lean * max(0.0, 1.0 - UPRIGHT_FADE * self.dt / size) if size > 1e-9 else np.zeros(2)
         elif seen is not None:
-            self.lean = np.clip(self.lean - UPRIGHT_GAIN * self.dt * self.away(np.asarray(seen, float), up_in_trunk(self.arm, target)), -UPRIGHT_BOUND, UPRIGHT_BOUND)
-        if not self.lean.any():
+            away = self.away(np.asarray(seen, float), up_in_trunk(self.arm, target))
+            self.slow = away if self.slow is None else self.slow + self.dt / (SWING_S + self.dt) * (away - self.slow)
+            self.lean = np.clip(self.lean - UPRIGHT_GAIN * self.dt * away, -UPRIGHT_BOUND, UPRIGHT_BOUND)
+            self.swing = np.clip(self.lean - SWING_GAIN * (away - self.slow), -UPRIGHT_BOUND, UPRIGHT_BOUND) - self.lean
+        lean = self.lean + self.swing
+        if not lean.any():
             self.off = np.zeros(10)
             return self.off
         free = legs.planted(target)
@@ -207,7 +216,7 @@ class Upright:
             self.at, up = legs.at, up_in_trunk(self.arm, legs.at)
             by = np.array([(up_in_trunk(self.arm, legs.at + SMALL * move) - up)[:2] / SMALL for move in free.T]).T
             self.moves = free @ np.linalg.pinv(by, rcond=0.05)
-        self.off = self.moves @ self.lean
+        self.off = self.moves @ lean
         return self.off
 
 
