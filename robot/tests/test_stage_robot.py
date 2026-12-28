@@ -967,7 +967,7 @@ def test_stage_4_passes(tmp_path):
     pytest.param(lambda r: r.hands.answers.update({"Set the robot down on the floor template": lambda p: None}), ("foot switches are closed",), id="a foot in the air"),
     pytest.param(lambda r: r.hands.answers.update({"Is each sole inside": "n"}), ("inside its outline",), id="a sole outside"),
     pytest.param(lambda r: r.hands.answers.update({"Set the robot down on the floor template": lambda p: (setattr(r.body, "feet", (True, True)), gives_way(leg(r, "left_hip_roll"), 1.5))}),
-                 ("the feet from their stored places",), id="the feet a little apart"),
+                 ("the feet from their stored places", "left_hip_roll stands 1.5 deg off"), id="the feet a little apart"),
     pytest.param(lambda r: r.hands.answers.update(last_try(r, lambda: (setattr(r.body, "feet", (True, True)), gives_way(leg(r, "right_hip_yaw"), 1.3)))),
                  ("and turned by",), id="a foot a little turned"),
     pytest.param(lambda r: r.hands.answers.update({"Push the blocks under its feet": lambda p: ignores_writes(p.servos[43])}),

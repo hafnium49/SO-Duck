@@ -856,6 +856,7 @@ def board_turn(seen, upright):
 
 FOOT = ("left foot's", "right foot's")
 DEAD_S = 3.0                            # (call) a foot in the air for so long would have tipped the robot
+HELD_OFF_DEG = 1.0                      # (call) on the floor the legs hold their stance within 0.6 degrees in simulation
 AGAIN = "The next time, set it down with both soles flat. If they are, start a session on this repository and give it the record"
 SWITCH_OPEN = ("If that sole stands flat, it is its switch: the stop pressed, press the sole by hand, look for dirt under it, and check the switch's plug at the Pi (MAINTENANCE.md, Inside the body). "
                "If it does not stand flat, set the robot down anew")
@@ -1219,6 +1220,8 @@ def standing(rig, sheet, drive, stance):
         again = SWITCH_OPEN
     sheet.check("both foot switches are closed", shut, "yes" if shut else "no reading" if c.last_feet is None else " and ".join(f"the {n} open" for n, f in zip(FOOT, c.last_feet) if not f), again)
     again = AGAIN
+    if present is not None and (off := np.degrees(np.abs(present[:10] - c.hubs[stance][:10]))).max() >= HELD_OFF_DEG:
+        again = f"The leg joint {config.STUDY_LEGS[int(off.argmax())]} stands {off.max():.1f} deg off its place: look whether a cable, a screw or something else holds it, and take that away. If nothing does: {AGAIN[0].lower()}{AGAIN[1:]}"
     sheet.reading("the feet from their stored places", mm, "mm", high=limit_mm, do=again)
     sheet.reading("and turned by", deg, "deg", high=limit_deg, do=again)
     if not walks:
