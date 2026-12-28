@@ -81,8 +81,8 @@ OPEN_BORES = {
     "forearm_roll_to_wrist": tuple((x, y, 0.0, 70.2, 3.1) for x in (-4.95, 4.95) for y in (-4.95, 4.95)),
 }
 # The outer walls carry most of a bend across the layers, and how well a layer holds on to the last one falls with speed. A fast printer's
-# profile has 100 to 200 mm/s there. No weight would show it, so it is set here: 60 at the most, and slow round the screw holes.
-WALL_MM_S, SMALL_MM_S = 45, 25
+# profile has 100 to 200 mm/s there. No weight would show it, so it is set here: 60 at the most, and slow round the screw holes. The inner walls and the solid zones hold the layers together too.
+WALL_MM_S, SMALL_MM_S, INNER_MM_S = 45, 25, 60
 # The masses are of prints with these. A printer's own profile sets several of them otherwise, and
 # without them the forearm link comes out 4 g lighter, so they go with each object as well.
 FIXED = {
@@ -93,16 +93,32 @@ FIXED = {
     "wall_transition_filter_deviation": "25%", "wall_transition_angle": 10, "wall_distribution_count": 1, "min_feature_size": "25%",
     "min_bead_width": "85%", "bridge_flow_ratio": 1, "thick_bridges": 1, "elefant_foot_compensation": 0, "xy_size_compensation": 0,
     "slice_closing_radius": 0.049, "slicing_mode": "regular", "raft_first_layer_expansion": 0.5, "interface_shells": 0, "infill_first": 0, "fuzzy_skin": "none",
-    "external_perimeter_speed": WALL_MM_S, "small_perimeter_speed": SMALL_MM_S,
+    "external_perimeter_speed": WALL_MM_S, "small_perimeter_speed": SMALL_MM_S, "perimeter_speed": INNER_MM_S, "solid_infill_speed": INNER_MM_S,
+}
+# The supports as well: the plate's weight is the check that the solid zones are there, and it holds the supports. With the ones of a
+# printer's own profile the right file weighed 25 to 42 g less, as much as without the zones.
+SUPPORTS = {
+    "support_material_auto": 1, "support_material_contact_distance": 0.2, "support_material_bottom_contact_distance": 0, "support_material_style": "grid",
+    "support_material_threshold": 0, "support_material_spacing": 2.5, "support_material_xy_spacing": "50%", "support_material_pattern": "rectilinear",
+    "support_material_angle": 0, "support_material_with_sheath": 1, "support_material_buildplate_only": 0, "support_material_enforce_layers": 0,
+    "support_material_interface_layers": 3, "support_material_bottom_interface_layers": -1, "support_material_interface_spacing": 0,
+    "support_material_interface_pattern": "rectilinear", "support_material_interface_contact_loops": 0, "support_material_closing_radius": 2,
+    "support_material_synchronize_layers": 0, "support_material_extrusion_width": f"{params.LINE_MM:g}", "dont_support_bridges": 1,
 }
 
 
-# What a common printer profile (0.20 mm Quality for a 180 mm Prusa, PrusaSlicer 2.7.2) sets otherwise.
+# What the slicer shows for each plate, supports and brim included: the figure that the guide has the printed plate held to.
+PLATE_G, PLATE_TOLERANCE_G = {FIRST: 271, SECOND: 286}, 4
+
+# What common printer profiles (0.20 mm Quality for a 180 mm Prusa, and 0.20 mm Speed for its MK4 for the speeds and supports, PrusaSlicer 2.7.2) set otherwise.
 # --slice also slices with these beneath the file, to show that the file's own settings win.
 OTHER_PROFILE = {
     "solid_infill_below_area": 0, "infill_overlap": "10%", "infill_anchor": 2.5, "infill_anchor_max": 12, "thin_walls": 0, "extra_perimeters": 0,
     "elefant_foot_compensation": 0.2, "top_fill_pattern": "monotoniclines", "thick_bridges": 0, "top_solid_min_thickness": 0.7,
     "bottom_solid_min_thickness": 0.5, "first_layer_extrusion_width": 0.42, "external_perimeter_speed": 170, "small_perimeter_speed": 170, "perimeters": 2, "fill_density": "15%", "fill_pattern": "grid",
+    "perimeter_speed": 170, "solid_infill_speed": 200, "support_material_style": "snug", "support_material_threshold": 40, "support_material_spacing": 2,
+    "support_material_xy_spacing": "80%", "support_material_with_sheath": 0, "support_material_interface_layers": 5, "support_material_bottom_interface_layers": 0,
+    "support_material_interface_spacing": 0.2, "support_material_interface_pattern": "auto", "support_material_extrusion_width": 0.36, "dont_support_bridges": 0,
 }
 
 
@@ -122,8 +138,7 @@ def settings(name):
         **{f"{kind}extrusion_width": line for kind in ("", "perimeter_", "external_perimeter_", "infill_", "solid_infill_", "top_infill_")},
         **FIXED,
         "support_material": int(name != PAD),
-        "support_material_auto": 1,
-        "support_material_contact_distance": 0.2,
+        **SUPPORTS,
     }
     if name == "neck_socket_mount":
         out.update(brim_type="outer_only", brim_width=5)
@@ -279,7 +294,7 @@ def paths(lines):
 
 
 def compare(plate=FIRST, slicer="prusa-slicer", profile=None):
-    """Whether the sliced parts have the mass and centre the model gives them, in each part's own frame."""
+    """Whether the sliced parts have the mass and centre the model gives them, in each part's own frame, and the plate the weight that the guide names."""
     import cadquery as cq
 
     found, support = sliced(file(plate), slicer, profile)
@@ -299,7 +314,9 @@ def compare(plate=FIRST, slicer="prusa-slicer", profile=None):
             good &= abs(grams - model) <= TOLERANCE_G and np.abs(own - at).max() <= TOLERANCE_MM
             text += f", the model gives {model:.2f} g at {np.round(at, 2).tolist()} mm"
         print(text)
-    print(f"supports and brim: {support:.1f} g")
+    plate_g = support + sum(grams for grams, _ in found.values())
+    good &= abs(plate_g - PLATE_G[plate]) <= PLATE_TOLERANCE_G
+    print(f"supports and brim: {support:.1f} g, the plate {plate_g:.1f} g, the guide says {PLATE_G[plate]} g")
     return bool(good)
 
 
@@ -322,7 +339,7 @@ def main():
             for title, profile in (("over the slicer's defaults", None), ("over a common printer profile", OTHER_PROFILE)):
                 print(f"{out.name}, sliced {title}:")
                 if not compare(plate, args.slicer, profile):
-                    raise SystemExit("a sliced part does not have the mass and centre that the model gives it")
+                    raise SystemExit("a sliced part does not have the mass and centre that the model gives it, or a plate not the weight in the guide")
 
 
 if __name__ == "__main__":
