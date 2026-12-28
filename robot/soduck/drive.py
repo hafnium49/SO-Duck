@@ -203,12 +203,22 @@ class Drive:
     def go(self, target):
         """To a stored target, from the hub. The arm rests at the hub just as it does at a target, on its goal and with nothing
         waiting, so a reach that the program refused would look like one that arrived: the goal must be the target's own."""
+        self.stands()
         self.type(f"go {target}", self.resting, f"motion to {target}")
         motion, hold = self.machine.library.get(f"hub_to_{target}"), self.machine.hold
         if motion is None or hold is None or not np.allclose(hold[10:], motion.postures[-1][10:], atol=1e-4):
             why = "; ".join(self.answer) or "the arm did not set off"
             raise Stop(f"motion to {target}: {why}", what_to_do(why, BUILDER))
         self.settle(target)
+
+    def stands(self, seconds=6.0):
+        """Until it is known how the trunk stands at the hub, or a reach that the stage judges goes without what the legs lean against
+        afterwards (Controller._take_upright). A trunk that rocks takes five seconds. Off the floor, or without an IMU, it is never known."""
+        c = self.controller
+        for _ in range(round(seconds * config.LOOP_HZ)):
+            if c.upright is None or c.upright.reference is not None or c.open_n or not c.imu_seen or not self.at_hub():
+                return
+            self.cycle()
 
     def back(self):
         """To the hub, along the path that led here."""
