@@ -2392,8 +2392,8 @@
     },
     {
       "path": "scripts/check_merge.py",
-      "bytes": 9865,
-      "sha256": "a61b0f66898b7683672088fee6402d5c2d0c8b2d29f6961ef856edff6b3a4049"
+      "bytes": 10074,
+      "sha256": "eee5c389771501a6e99f9c45ff244e33c01d7e6f61075a61cfde7498266dcedc"
     },
     {
       "path": "scripts/check_owner_tasks.py",
@@ -2442,8 +2442,8 @@
     },
     {
       "path": "scripts/test_git_tools.py",
-      "bytes": 35191,
-      "sha256": "f5586bab8dd055811eacd5bec7a2269c114c1b4fa53fd12bdc55aa2eae9080e2"
+      "bytes": 35538,
+      "sha256": "48c474c8a79f437ea02ec4c9adac3705db7b780e9e587e144aa371b7a95cadde"
     },
     {
       "path": "scripts/test_handoff.py",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124438796
+  "total_bytes": 124439352
 }

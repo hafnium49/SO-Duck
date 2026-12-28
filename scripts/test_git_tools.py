@@ -94,12 +94,12 @@ class Case:
         commit(self.repo, files, "main moves on")
         git(self.repo, "push", "-q", "origin", "main")
 
-    def github(self, name, comments=(), reviews=(), read="head", title="A title", **more):
+    def github(self, name, comments=(), reviews=(), read="head", title="A title", status="completed", **more):
         """GitHub's answers about pull request 7, of this branch: its inline comments, and the commit the last review read."""
         head = git(self.repo, "rev-parse", "origin/" + name)
         read = {"head": head}.get(read, read)
         pr = {"number": 7, "state": "open", "draft": False, "title": title, "head": {"ref": name, "sha": head}, "base": {"ref": "main"}, **more}
-        base, summary = "repos/someone/duck", f'<!-- x {{"code_review":{{"commit_sha":"{read}","has_any_findings":false}}}} -->'
+        base, summary = "repos/someone/duck", f'<!-- x {{"code_review":{{"commit_sha":"{read}","has_any_findings":false,"status":"{status}"}}}} -->'
         (self.dir / "answers.json").write_text(json.dumps({
             f"{base}/pulls?state=open&head=someone:{name}": [pr], f"{base}/pulls/7": pr,
             f"{base}/pulls/7/comments?per_page=100": list(comments), f"{base}/pulls/7/reviews?per_page=100": list(reviews),
@@ -211,12 +211,15 @@ def test_a_review_of_an_older_commit_is_told_with_what_changed_since():
         assert "no review is recorded" in tool("check_merge.py", c.repo, "origin/late")[1]
 
 
-def test_a_draft_and_a_review_comment_without_an_answer_are_not_ready():
+def test_a_draft_a_running_review_and_a_comment_without_an_answer_are_not_ready():
     with Case() as c:
         c.branch("open", {"c.txt": "new\n"})
         c.github("open", draft=True)
         code, out = tool("check_merge.py", c.repo, "origin/open")
         assert code == 1 and "#7 is a draft" in out, out
+        c.github("open", status="running")                                          # it was taken for a review that had read the commit
+        code, out = tool("check_merge.py", c.repo, "origin/open")
+        assert code == 1 and "is still running" in out and "read this commit" not in out, out
         asked = {"id": 1, "path": "c.txt"}
         c.github("open", [asked])
         code, out = tool("check_merge.py", c.repo, "origin/open")
