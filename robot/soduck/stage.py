@@ -860,7 +860,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         say(f"\nPASS: {called}. Every reading was inside its limit.")
         return 0
     if stop.what == BY_HAND and stage > 1 and not held:      # at a prompt before the servos take hold
-        stop.do = "Press the stop and leave it pressed: no servo holds anything"
+        stop.do = "Press the stop and leave it pressed, the other hand on the arm: if it held itself, it drops"
     if held or stage == 1:
         first_that = stage in (2, 3)                     # a weight in the jaw comes off before the arm is lowered; the cube can wait
         say("\n" + " ".join(t for t in (rig.leave if first_that else "", AT_STOP[stage], "" if first_that else rig.leave) if t))
