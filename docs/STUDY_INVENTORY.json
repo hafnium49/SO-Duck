@@ -117,8 +117,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 29541,
-      "sha256": "a063ae76fb9a1c89ff8756f1998ffe2dcf860515e2ee463b6e6623bab96720bd"
+      "bytes": 30765,
+      "sha256": "620e8539223741e29b63fad845aa579c9bded6d0732cdeb751952014dd5e7991"
     },
     {
       "path": "DESIGN.md",
@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 60076,
-      "sha256": "d2e8e4ccb5a199d027f401ac659717fe64a70d86befa6d5b8b4f9961abde054c"
+      "bytes": 60589,
+      "sha256": "a9469e542d9dbbe340e5d080892cbe590d098278e9f2531ae76685edc157c75d"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -3776,5 +3776,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124127277
+  "total_bytes": 124129014
 }
