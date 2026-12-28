@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 63478,
-      "sha256": "651584ada203186fdabb526bc594f9dbf2ad8bbfcac9ff2b14b89275c8cdc95e"
+      "bytes": 63534,
+      "sha256": "b1813ab908684864992b1e6c793ac0685eb7d677a35555c79bba315da73712f3"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -923,7 +923,7 @@
     {
       "path": "hollow/README.md",
       "bytes": 38115,
-      "sha256": "6e247a11de892df6732b0dce9be6654ae81677833cab2148972d3fc9ef9ff599"
+      "sha256": "461f07e0113293479aaacb8b82aa46d40821eafab8db933ffc708662d630a4ab"
     },
     {
       "path": "hollow/SHELF_BANDS.md",
@@ -1777,8 +1777,8 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 62067,
-      "sha256": "46af8edf579c175544e715139fec6606bad08d57de1cbc0036db2a166de87908"
+      "bytes": 62221,
+      "sha256": "4b3bf71a49f4cb517a38c194247ab7d0fe668e13d37018adff68b27dd4b9e333"
     },
     {
       "path": "robot/README.md",
@@ -3278,7 +3278,7 @@
     {
       "path": "spikes/stored_motions/REPORT.md",
       "bytes": 14171,
-      "sha256": "bbc37b3e4827563df2e38ed10f4dd7a96fead2746689009f6bcbd43842e0e0cb"
+      "sha256": "64218b9738b564b5340b6a641b7a94b35c6a42d4c24a90ac7adee0d9b441a8dc"
     },
     {
       "path": "spikes/stored_motions/firmer.py",
@@ -3322,8 +3322,8 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 67055,
-      "sha256": "6a1d87a71c9bc00cf49776f99ac8f81460e917b348f97dd749f82ff0959bb16c"
+      "bytes": 67069,
+      "sha256": "5f6191738279ad6ce9f9219350e04e54108db608306a2c5d8a7cd120c0949900"
     },
     {
       "path": "spikes/walking/alike.py",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124424827
+  "total_bytes": 124425051
 }
