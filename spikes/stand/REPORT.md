@@ -29,7 +29,7 @@ So the stand's only post is the one behind, wider now, and the beam reaches forw
 
 ## To make it
 
-Print [`print_a3.pdf`](print_a3.pdf) at 100 %. Page 2 is the stand's sheet, and page 1 the [floor template](../../hollow/template/floor_template.svg) of stages 4 to 6. The bar on each page must measure 100.0 mm: 99.5 to 100.5 will do. Otherwise it is printed again at 100 %, with no "fit to page". The bar checks one direction only, so on page 2 check the board's front and back edge lines too: 390 mm apart, 389 to 391.
+Print [`print_a3.pdf`](print_a3.pdf) at 100 %. Page 2 is the stand's sheet, and page 1 the [floor template](../../hollow/template/floor_template.svg) of stages 4 to 6. Every bar, two on page 1 and one on page 2, must measure 100.0 mm: 99.5 to 100.5 will do. Otherwise it is printed again at 100 %, with no "fit to page". Page 2's one bar checks one direction only, so there check the board's front and back edge lines too: 390 mm apart, 389 to 391.
 
 | Piece | Cut | From |
 | --- | --- | --- |
