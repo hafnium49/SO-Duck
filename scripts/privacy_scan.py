@@ -51,7 +51,7 @@ def policies(commits):
     data = Path(git("rev-parse", "--show-toplevel").strip()) / "robot/soduck/data"
     known = {sha for path in (data / "walk_gate.json", *data.glob("cleared/*.json")) if path.exists()
              for sha in re.findall(r'"(?:policy|contract)_sha256": *"([0-9a-f]{64})"', path.read_text(encoding="utf-8"))}
-    named = [line.partition(" ")[::2] for line in git("rev-list", "--objects", commits).splitlines()]
+    named = [line.partition(" ")[::2] for line in git("rev-list", "--objects", commits).split("\n")]
     found = []
     with subprocess.Popen(["git", "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as reader:
         for blob, name in named if known else ():
