@@ -659,7 +659,7 @@ def test_a_walk_starts_with_the_word_for_the_next_plate(tmp_path, monkeypatch, w
     """It takes a day to print, and the inspection's sum, which said it alone, comes hours apart."""
     from soduck.upkeep import Hours
     hours = Hours(tmp_path / "hours.json")
-    hours.data["walked_s"] = walked_h * 3600
+    hours.data["walked_s"] = hours.data["cards"][hours.data["card"]] = walked_h * 3600
     assert hours.save()
     walker, said = live_walker(tmp_path, monkeypatch, 5, {2: "start"})
     walker.run()
