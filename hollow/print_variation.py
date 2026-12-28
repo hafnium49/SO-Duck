@@ -101,7 +101,7 @@ def study(work, parts, amounts):
             raise ValueError("unexpected equipment or print combinations")
 
     replays = paths(work, models)
-    for rows, expected in zip(replays, (30472, 91074), strict=True):
+    for rows, expected in zip(replays, (29888, 89252), strict=True):
         if rows.keys() != models.keys() or any(
             sum(r[5] for r in samples if r[3] in ("out", "return")) != expected
             for samples in rows.values()

@@ -104,11 +104,11 @@ def test_the_support_margins_are_the_outputs(root, text):
     least = {grams: min(float(v) for v in re.findall(r"(?:target|stored|grid) mm: ([\d.]+)", body)) for grams, body in cases.items()}
     reserve = {grams: min(float(v) for v in re.findall(r"(?:empty|loaded) reserve mN m: (-?[\d.]+)", body)) for grams, body in cases.items()}
     assert min(least.values()) >= 5
-    assert reserve["0.5"] >= 0 > reserve["1"]  # why each part has to come out within half a gram: the shoulder's torque, not the support
-    assert f"the same parts keep at least {least['0']:.2f} mm at the 85 targets" in text("hollow/PRINT_REPLAY.md")
-    assert f"the least support is {least['0.5']:.2f} mm. At 1 g the support still passes, {least['1']:.2f} mm" in text("hollow/PRINT_REPLAY.md")
-    assert f"[{least['0.5']:.2f} mm](hollow/print_variation_project.txt)" in text("HANDOFF.md")
-    assert f"At ±1 g the support holds at {least['1']:.2f} mm, but target 65 asks {-reserve['1']:.1f} mN·m more" in text("HANDOFF.md")
+    assert reserve["1"] >= 0  # each part may come out a gram off: the shoulder keeps its torque there too
+    assert f"the parts of 2026-12-25 keep at least {least['0']:.2f} mm at the 85 targets" in text("hollow/PRINT_REPLAY.md")
+    assert f"the least support is {least['1']:.2f} mm, and the shoulder keeps {reserve['1']:.1f} mN·m" in text("hollow/PRINT_REPLAY.md")
+    assert f"[{least['1']:.2f} mm](hollow/print_variation_project.txt)" in text("HANDOFF.md")
+    assert f"at ±1 g the shoulder keeps {reserve['1']:.1f} mN·m at target 65" in text("HANDOFF.md")
 
 
 def test_the_forearms_movement_is_the_output(root, text):

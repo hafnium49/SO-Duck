@@ -51,6 +51,12 @@ def test_wrist_servo_is_screwed_to_its_seat(link):
         assert not checks.hole_is_open(link, centre, axis, radius=1.4, depth=5.0), centre  # with a wall under the screw's head
 
 
+def test_every_seat_screw_has_its_pad(link):
+    """The way of the servo's raised cover ran on past one screw, and left a third of the ring under its head as a 0.05 mm leaf."""
+    for centre, axis in parts.seat_screws(parts.wrist_servo_frame()):
+        assert checks.least_pad_mm(link, centre, axis) > 1.5, centre
+
+
 def test_seat_holds_the_wrist_servo_on_all_sides(mesh):
     # pushed 2 mm toward the tail, either flank or either face, the servo meets the seat
     for push in ((-2, 0, 0), (0, 2, 0), (0, -2, 0), (0, 0, 2), (0, 0, -2)):
@@ -118,8 +124,12 @@ def test_roll_turn_keeps_clearance(mesh):
         assert checks.clearance_mm(mesh, servo, skip=seat, move_b=turn) >= params.MOVING_CLEARANCE_MM, angle
 
 
-def test_bridge_flares_only_near_the_servo_seat(link):
-    # Three slopes carry the bridge into the seat. Keep the span below them narrow.
-    for x, y in ((0, -17), (0, 17), (-16, 0)):
-        assert link.isInside((x, y, 33))
-        assert not link.isInside((x, y, 29))
+def test_the_arm_is_shaped_and_hollow(link):
+    """Narrow at the round end, wide and leaning back at the seat, with one rounded hole through it."""
+    assert not link.isInside((0, 14, 13)) and not link.isInside((0, 19, 26))
+    for y in (-19, 19):
+        assert link.isInside((0, y, 34.5))
+    assert link.isInside((-16, 12, 33)) and not link.isInside((-16, 12, 22))
+    half, low, high, _ = parts.WRIST_HOLE_MM
+    assert not link.isInside((-8, 0, (low + high) / 2)) and not link.isInside((8, half - 1, (low + high) / 2))
+    assert link.isInside((0, half + 2.5, (low + high) / 2))

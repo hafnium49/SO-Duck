@@ -24,7 +24,7 @@ ROOT = Path.cwd()
 HERE = Path(__file__).resolve().parent
 KT, R_MOTOR, V, IDLE = 8 * 0.0980665, 2.5, 7.4, 0.006
 # Target 66 with 100 g, N m (arm_current.txt): yaw, pitch, elbow, forearm roll, wrist flex, wrist roll.
-TORQUE = (0.453, 1.147, 0.583, 0.059, 0.229, 0.002)
+TORQUE = (0.452, 1.144, 0.581, 0.059, 0.229, 0.002)
 GRIP_MOTOR_A = 1.25  # Torque_Limit 500 of 1000: half the 2.5 A stall current
 R_WIRE = {"26 AWG": 0.134, "24 AWG": 0.084}  # ohm per metre of one conductor
 R_CONTACT = (0.005, 0.010, 0.020)  # ohm per contact

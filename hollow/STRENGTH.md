@@ -1,30 +1,43 @@
 # Strength of the neck socket mount
 
-Computed on 2026-12-23 for the mount as it is now printed ([settings](BUILD.md#printing)), in simulation. **No mount has been printed**, and nothing here has been tried on a part. [`strength.py`](strength.py) computes every figure. [`strength_075.txt`](strength_075.txt) is its output with 0.75 mm cubes, [`strength.txt`](strength.txt) with 1 mm cubes, and [`strength_layers.txt`](strength_layers.txt) with 0.75 mm cubes and the solid end layers counted apart from the walls, which is the more cautious model of the print.
+Computed on 2026-12-25 for the mount as it is now printed ([settings](BUILD.md#printing)), in simulation. **No mount has been printed**, and nothing here has been tried on a part. [`strength.py`](strength.py) computes every figure. [`strength_075.txt`](strength_075.txt) is its output with 0.75 mm cubes, [`strength.txt`](strength.txt) with 1 mm cubes, and [`strength_layers.txt`](strength_layers.txt) with 0.75 mm cubes and the solid end layers counted apart from the walls, which is the more cautious model of the print.
 
 ## The answer
 
-**In the default falls the 76.3 g mount is at the target with no margin to speak of: its factor across the layers is 1.05, and 1.03 in the more cautious model.** The target was 1, and the factor still falls as the mesh gets finer, so [it is to be read as about 1](#limits). Before, it was 0.72. In a stalled push it is 1.68. These figures hold the plug fast. With the [saddle](SOCKET_LOADS.md) in contact the lower part reads 1.07 on 1 mm cubes and 0.97 on 0.75 mm cubes, at the hook's inner corner, and less right under the hook's two ribs. Those edges can yield a little in a default fall; the hook itself is far from breaking.
+**The figures of the 80.4 g mount take for granted a contact that is not there.** The model loads the plastic within 2 mm of the yaw servo as if the servo lay on it. Round the servo's four screws there is a gap of 0.25 to 0.45 mm and more, so this mount is not to be printed. [B17](../ROADMAP.md#open-items) replaces it and these figures.
 
-**A harder fall can still crack it.** With the stiffer contacts the factor is 0.54, or 0.44 in the cautious model (before: 0.36).
+**In the default falls the 80.4 g mount does not keep the target with certainty: its factor across the layers is 1.16, and 0.94 in the more cautious model.** The target was 1, and the factor still falls as the mesh gets finer, so [it is to be read as about 1](#limits). The mount of 2026-12-23 had 1.05 and 1.03, and the one before it 0.72. In a stalled push it is 1.77. These figures hold the plug fast. With the [saddle](SOCKET_LOADS.md) in contact the lower part reads 1.12 on 1 mm cubes and 0.96 on 0.75 mm cubes, away from the hook's two ribs, and less right under them. Those edges can yield a little in a default fall; the hook itself is far from breaking.
+
+**A harder fall can still crack it.** With the stiffer contacts the factor is 0.60, or 0.49 in the cautious model (0.54 and 0.44 with the mount of 2026-12-23, 0.36 before).
 
 A factor is the strength divided by the stress at the most stressed cube of the mesh. Below 1 the plastic yields there. The lower one, across the layers, decides every case. With 0.75 mm cubes:
 
 | Load | Stress at the worst place (99.9th pct) | Factor along the layers | Factor across the layers | Across, end layers counted apart |
 | --- | --- | ---: | ---: | ---: |
-| Gravity, worst reached posture, 100 g in the gripper | 4.2 MPa (2.8) | 11.03 | 7.65 | 7.34 |
-| The same × 2, for motion | 8.4 MPa (5.6) | 5.51 | 3.82 | 3.67 |
-| Gravity and a stalled push at the tool, at the program's torque limits | 20.6 MPa (13.3) | 2.46 | 1.68 | 1.53 |
-| Falls of [`spikes/falls`](../spikes/falls/REPORT.md) parked or reaching, default contacts | 42.3 MPa (24.3) | 1.20 | 1.05 | 1.03 |
-| Falls from the walking posture, default contacts | 19.9 MPa (12.5) | 2.01 | 1.59 | 1.36 |
-| Falls parked or reaching, stiffer contacts | 64.8 MPa (35.6) | 0.78 | 0.54 | 0.44 |
-| Falls from the walking posture, stiffer contacts | 45.9 MPa (28.6) | 1.00 | 0.84 | 0.71 |
+| Gravity, worst reached posture, 100 g in the gripper | 4.8 MPa (2.6) | 10.29 | 6.96 | 6.07 |
+| The same × 2, for motion | 9.5 MPa (5.2) | 5.15 | 3.48 | 3.04 |
+| Gravity and a stalled push at the tool, at the program's torque limits | 20.7 MPa (12.6) | 2.41 | 1.77 | 1.60 |
+| Falls of [`spikes/falls`](../spikes/falls/REPORT.md) parked or reaching, default contacts | 36.4 MPa (22.6) | 1.40 | 1.16 | 0.94 |
+| Falls from the walking posture, default contacts | 24.7 MPa (13.6) | 1.86 | 1.26 | 1.17 |
+| Falls parked or reaching, stiffer contacts | 60.0 MPa (29.6) | 0.84 | 0.60 | 0.49 |
+| Falls from the walking posture, stiffer contacts | 42.2 MPa (23.7) | 0.89 | 0.80 | 0.68 |
 
-- **Held still**, the mount carries at most 1.3 MPa. That is low enough that slow creep of PLA should not matter at room temperature (see sources).
-- **Walking** shakes the parked arm. A bounce of ±2.6 g at every step would reach the fatigue design limit across the layers for two million cycles.
+- **Held still**, the mount carries at most 1.4 MPa. That is low enough that slow creep of PLA should not matter at room temperature (see sources).
+- **Walking** shakes the parked arm. A bounce of ±2.4 g at every step would reach the fatigue design limit across the layers for two million cycles.
 - **The neck screws** are judged with the [saddle](SOCKET_LOADS.md). The screw table in the output files leaves it out and puts the whole load on the screws alone.
-- **The two shelf screws**, which hold the yaw servo from below, would see 109 N in use, 284 N in a stalled push and 574 N in a default fall if they alone held it, against a computed strength of 540 N, of which the allowance is half. In the part the holder's walls take much of that load, which the bound leaves out. A fall can still pull these screws, so they are looked at after one.
-- **After a hard fall** the first places a crack would show are the front of the upright just below the shelf (x −26 mm, z 119 mm in the trunk frame) and the holder's upper edge at the collar (x −37 mm, z 167 mm). The same falls put several times the stall torque through the arm servos' gears, so a fall is a risk to the whole arm.
+- **The yaw servo's four screws,** two from above and two from below. The table in the output files lets each pair hold the servo alone. The lower pair would then see 109 N in use, 284 N in a stalled push and 460 N in a default fall, against a computed strength of 586 N, of which the allowance is half. The upper pair would see 116, 262 and 525 N, against 497 N, so alone it would not hold a default fall, and a stalled push would already pass its allowance of 249 N. From the walking posture the figures are 404 and 364 N, above the allowances too. In the part the two pairs share the load, and the holder's walls take much of it, which the bound leaves out. Until 2026-12-25 the lower pair was alone, at 574 N against 540 N. A fall can still pull these screws, so they are looked at after one.
+- **After a hard fall** the first places a crack would show are the front of the upright just below the shelf (x −26 mm, z 119 mm in the trunk frame), the sides of the upright's foot (x −11 mm, z 83 mm), the front edge where it leaves the socket (x 13 mm, z 76 mm) and the back edge of the holder (x −44 mm, z 175 mm). The same falls put several times the stall torque through the arm servos' gears, so a fall is a risk to the whole arm.
+
+## What was changed on 2026-12-25
+
+The mount took over [the structure of the SO-101's own base](README.md#the-originals-structure-carried-over): all four of the yaw servo's screws, the whole holder with its rear wall, and an upright shaped like the originals' bodies. For the falls:
+
+- **The holder is closed.** Its rear wall joins the two side walls behind the servo, and a bridge joins them above it. The place that decided the default falls before, the holder's upper edge at the collar, no longer does.
+- **The upright is one hollow body** with rounded edges, wider than the socket from just above it, in place of the leaning block with its steps.
+- **A fifth pair of solid zones** lies under the lower corners of the opening through which the servo slides in. The four pairs before it stay as they were.
+- **The print settings stay:** three walls, four end layers, 12 % infill. The mount is 4.1 g heavier.
+
+The uniform model gains 11 % in the default falls and the cautious one loses 8 %. Both now read lowest at the front edge where the upright leaves the socket, which the zones do not reach. Both are within what a finer mesh changes, so in an ordinary fall while parked or reaching this mount is as strong as the last one, and in a harder one about a tenth stronger. **From the walking posture it is weaker,** though still above the target in an ordinary fall: 1.26 against 1.59 (cautious 1.17 against 1.36), and 0.80 against 0.84 with the stiffer contacts. In use it keeps 3.0 to 3.5 times what gravity asks with the motion factor, against 3.7 to 3.8.
 
 ## What was changed on 2026-12-23
 
@@ -33,18 +46,18 @@ The mount before had a factor of 0.72 across the layers in a default fall and 0.
 - **A saddle** behind the socket lies on the solid block of the trunk and hooks down behind it. It takes the load off the neck screws ([SOCKET_LOADS.md](SOCKET_LOADS.md)).
 - **The upright widens slowly.** The step above the socket walls became a flare from 31.8 mm to 48 mm over the whole height. The layers lie square to that step, and a fall pulled them apart there.
 - **The fillets behind the servo** run down to the block behind its tail.
-- **Four pairs of solid zones** sit where the layers were still pulled hardest: beside the servo's tail, at the back of the socket's upper edge, at the front ends of the holder's walls and at the holder's upper edge. They are modifier volumes in the [print project](BUILD.md#printing), so nobody has to set them.
+- **Four pairs of solid zones** sat where the layers were still pulled hardest: beside the servo's tail, at the back of the socket's upper edge, at the front ends of the holder's walls and at the holder's upper edge. They are modifier volumes in the [print project](BUILD.md#printing), so nobody has to set them.
 - **Four solid layers at each end** and 12 % infill, with the three walls as before. A lighter infill of 8 % was tried and dropped: in a quick trial the default fall factor fell to about 0.76.
 
 ## How it was computed
 
 - **Mesh.** As [`stiffness.py`](stiffness.py): cubes of 1 mm or 0.75 mm, each averaged from 27 cells, a 1.35 mm wall of solid PLA (3000 MPa; three walls of 0.45 mm, `params.part_wall_mm`), 12 % infill inside and the solid zones of `params.MOUNT_ZONES_MM`, clamped below z 70 mm where the plug sits in the socket. The saddle's contact is left out here, so the plug takes the whole load; [`saddle_loads.py`](saddle_loads.py) judges the lower part with the saddle in contact. It is loaded through the plastic within 2 mm of the yaw servo's box. Stress is read in the wall cubes above the plug, at each cube's centre, as solid PLA strained as the cube is.
-- **The cautious model.** `--layers` counts the 1.35 mm perimeters and the 0.8 mm of solid end layers apart, as [the stiffness study](LINK_STIFFNESS.md) does. The thicknesses are then not whole cells, and some cubes at the inner edge of a wall hold a sliver of it. Such a cube strains as the infill in it does, so cubes with less than a tenth of wall are not read. **The factor depends on that choice, which was made after a first run had read them all.** Reading every cube (`--sliver 0`) the default falls give [0.77](strength_layers_all.txt), at a cube with 4 % of wall between the driver's bore and the front of the upright. Leaving out those with less than a third of wall (`--sliver 0.3333`) they give [1.07](strength_layers_third.txt), but that also drops cubes at the outer surface that are solid and lie only partly inside the part. The worst cubes behind 1.03 and 0.44 are such cubes, so 1.07 is no better estimate. In the stiffer falls the three choices give 0.44, 0.44 and 0.52.
+- **The cautious model.** `--layers` counts the 1.35 mm perimeters and the 0.8 mm of solid end layers apart, as [the stiffness study](LINK_STIFFNESS.md) does. The thicknesses are then not whole cells, and some cubes at the inner edge of a wall hold a sliver of it. Such a cube strains as the infill in it does, so cubes with less than a tenth of wall are not read. **The factor depends on that choice, which was made after a first run had read them all.** Reading every cube (`--sliver 0`) the default falls give [0.72](strength_layers_all.txt). Leaving out those with less than a third of wall (`--sliver 0.3333`) they give [1.19](strength_layers_third.txt), but that also drops cubes at the outer surface that are solid and lie only partly inside the part, so it is no better estimate. In the stiffer falls the three choices give 0.43, 0.49 and 0.54.
 - **Layers.** The mount prints on its side ([BUILD.md](BUILD.md#printing)), so its layers are planes of constant y. Across them, the normal stress σyy and the shear on those planes are combined against 27.0 MPa and 27.0/√3 MPa; along them, von Mises against 50.8 MPa.
-- **Gravity.** Everything the mount carries in [`robot.xml`](robot.xml) (567 g), the yaw servo, and 100 g at the gripper, in every reached posture of `targets.csv`, `pickup.csv`, the fold path, park and overhead, with the trunk tilted as each posture has it (up to 58.5°).
+- **Gravity.** Everything the mount carries in [`robot.xml`](robot.xml) (566 g), the yaw servo, and 100 g at the gripper, in every reached posture of `targets.csv`, `pickup.csv`, the fold path, park and overhead, with the trunk tilted as each posture has it (up to 58.5°).
 - **Stalled push.** At each target, 3000 directions of push at the tool, each as strong as the joint torque limits in `robot/soduck/data/torque_limits.json` allow (1.91 N m at 100 %) and at most the robot's weight; the 30 with the largest moment at the seat.
 - **Falls.** [`spikes/falls/falls.py`](../spikes/falls/falls.py) rerun as it stands with the robot as now modelled (48 falls, 16 of them from the walking posture), recording the force and moment the trunk puts into the mount at every step. The [full history check](FALL_HISTORY.md) takes the convex hull of the six load components to find peak stresses. Screw loads use every sample.
-- **Screws.** Each screw bound puts the whole load on the screws, as a bolt group, and none on the plug bearing in the socket. The capacities are half of: an M2 thread formed 4.9 mm deep sheared across the layers; the 1.05 mm of plastic behind the rear neck holes torn out along the layers; an M2 head punching through the 2.9 mm shelf across the layers.
+- **Screws.** Each screw bound puts the whole load on the screws, as a bolt group, and none on the plug bearing in the socket. The capacities are half of: an M2 thread formed 4.9 mm deep sheared across the layers; the 1.05 mm of plastic behind the rear neck holes torn out along the layers; an M2 head punching across the layers through the plastic under it, which the servo's way in leaves 2.7 mm thick at the yaw servo's upper screws and 3.1 mm at its lower ones, each the mean round the head's edge.
 - **Weight.** The mount's mass and centre are those of the sliced print project, and the support margin of every stored motion and target is replayed with them ([replay](PRINT_REPLAY.md#the-chosen-profile)).
 
 ```sh
@@ -60,13 +73,13 @@ python hollow/saddle_loads.py
 
 - Strength of printed PLA: Prusa Research, Prusament PLA technical data sheet: tensile yield 50.8 MPa along the layers (XY), 27.0 MPa across them (Z).
 - Fatigue: Ezeh and Susmel, "Fatigue strength of additively manufactured polylactide (PLA): effect of raster angle and non-zero mean stresses", International Journal of Fatigue 126 (2019) 319–326. Their design curve: an amplitude of 0.1 of the tensile strength (42.6 MPa) at two million cycles. Across the layers it is scaled here by the ratio of the yield strengths, an assumption.
-- Creep: Waseem et al., Polymers 12 (2020) 2962, printed PLA held at 15 MPa ruptured within 1.2 to 2.3 hours at room temperature; Doğan, Strojniški vestnik 68 (2022) 451–460, ruptures at 60 °C even at 10 MPa. The mount's 1.3 MPa held load is a tenth of the first. The mount sits beside the yaw servo; PLA softens from about 55 °C.
+- Creep: Waseem et al., Polymers 12 (2020) 2962, printed PLA held at 15 MPa ruptured within 1.2 to 2.3 hours at room temperature; Doğan, Strojniški vestnik 68 (2022) 451–460, ruptures at 60 °C even at 10 MPa. The mount's 1.4 MPa held load is a tenth of the first. The mount sits beside the yaw servo; PLA softens from about 55 °C.
 
 ## Limits
 
-- **The factor still falls as the mesh gets finer.** For the default falls it is 1.32 on 1 mm cubes and 1.05 on 0.75 mm cubes, where the target is set. A finer mesh may show less, so the margin of 3 % to 5 % is thin: read the result as about 1, not as a proof that the mount survives a default fall.
+- **The factor still falls as the mesh gets finer.** For the default falls it is 1.39 on 1 mm cubes and 1.16 on 0.75 mm cubes, where the target is set. A finer mesh may show less, and the cautious model is already just below 1: read the result as about 1, not as a proof that the mount survives a default fall.
 - The mesh treats the printed wall as solid PLA and the infill as a uniform softer core. Layer bonding and voids are not modelled, and the corner radii are those of the model; a printed fillet on its side is stepped by the layers. A slicer lays three perimeters as three lines; the model takes them as one 1.35 mm wall on every surface.
-- The accuracy budget of [`spikes/accuracy`](../spikes/accuracy/REPORT.md) was run again on 2026-12-23 with this mount (see that report).
+- The accuracy budget of [`spikes/accuracy`](../spikes/accuracy/REPORT.md) was run again on 2026-12-25 with this mount (see that report).
 - Strength figures are the data sheet's, for one filament and its test prints; others differ.
 - The motion factor of 2 is assumed, not measured.
 - The falls are the spike's: four directions, two stances, two contact stiffnesses; how hard a real fall is depends on the floor.

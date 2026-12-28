@@ -2,7 +2,9 @@
 
 The best change in this comparison is a **taper into the wrist servo seat**. It reduces predicted rotation by 33% with 0.26 g more plastic. **Keep the neck upright and collar**. Two attempts to move plastic out of the neck core and into its walls at similar weight barely changed rotation.
 
-The [print files](parts/) now use the combined taper. The straight wrist [STEP](review-meshes/straight-wrist-a0ac58c.step) and [STL](review-meshes/straight-wrist-a0ac58c.stl) are historical references from `a0ac58c`. The neck comparison keeps the original wrist mass and center fixed so all neck variants carry the same load. All masses below come from slicing unless marked as CAD estimates. No parts were printed or load tested.
+**This is the record of a study before 2026-12-23.** The parts and settings in use since then are in [BUILD.md](BUILD.md#printing), and their strength in [STRENGTH.md](STRENGTH.md). The wrist link has been a shaped arm since 2026-12-25.
+
+The print files used the combined taper then. The straight wrist [STEP](review-meshes/straight-wrist-a0ac58c.step) and [STL](review-meshes/straight-wrist-a0ac58c.stl) are historical references from `a0ac58c`. The neck comparison keeps the original wrist mass and center fixed so all neck variants carry the same load. All masses below come from slicing unless marked as CAD estimates. No parts were printed or load tested.
 
 ## Wrist link
 
@@ -22,7 +24,7 @@ In this study figure, “Current” means the original straight wrist and “Tri
 | Both sides and rear taper | 30.28 g | 0.223 | 0.288 |
 | Straight wrist at 30% infill | 34.28 g | 0.287 | 0.370 |
 
-The combined taper brings the energy share of the seat band down from 52% to 34% under a moment. The two 45° side gussets spread the bridge out from y = ±14 to ±20.9 mm. The third spreads it toward x = −20.8 mm. They run into the bottom of the servo pocket and leave the mating surfaces and four driver paths alone. [The trial function](seat_review.py) applies the same prisms as the CAD generator to the archived straight STEP solid.
+The combined taper brings the energy share of the seat band down from 52% to 34% under a moment. The two 45° side gussets spread the bridge out from y = ±14 to ±20.9 mm. The third spreads it toward x = −20.8 mm. They run into the bottom of the servo pocket and leave the mating surfaces and four driver paths alone. [The trial function](seat_review.py) applies the prisms that the CAD generator had then to the archived straight STEP solid.
 
 For rotational stiffness per gram, divide one by the product of worst rotation per unit moment and part mass. With unrounded numbers the combined taper gains **47%**. A second calculation at 0.75 mm element spacing gives 0.391 and 0.250°/N·m, a 36.2% reduction in rotation. Both comparisons load exactly the same points on the old and new seat at each spacing. The extra 8 and 25 nodes inside the padded load box are excluded.
 
