@@ -5,9 +5,9 @@ walking, floor 0.5: 0 of 59 tip over; the others lean at most 0.9 deg, trim 4.6 
 walking, arm 10 % heavier: 0 of 59 tip over; the others lean at most 1.0 deg, trim 5.0 deg, slide 2.3 mm
 walking, battery low: 0 of 59 tip over; the others lean at most 1.0 deg, trim 5.1 deg, slide 1.9 mm
 walking, mount gives way: 0 of 59 tip over; the others lean at most 1.0 deg, trim 4.6 deg, slide 3.5 mm
-walking, all together 1: 0 of 59 tip over; the others lean at most 2.1 deg, trim 5.2 deg, slide 2.6 mm
-walking, all together 2: 0 of 59 tip over; the others lean at most 2.0 deg, trim 4.9 deg, slide 1.4 mm
-walking, all together 3, half the twist: 0 of 59 tip over; the others lean at most 4.6 deg, trim 5.4 deg, slide 3.8 mm
+walking, all together 1: 0 of 59 tip over; the others lean at most 2.2 deg, trim 5.2 deg, slide 2.7 mm
+walking, all together 2: 0 of 59 tip over; the others lean at most 1.9 deg, trim 4.9 deg, slide 1.4 mm
+walking, all together 3, half the twist: 0 of 59 tip over; the others lean at most 4.6 deg, trim 5.4 deg, slide 3.7 mm
 walking, all together 4, half the twist: 0 of 59 tip over; the others lean at most 2.1 deg, trim 5.2 deg, slide 2.0 mm
 study, nominal: 0 of 61 tip over; the others lean at most 1.6 deg, trim 5.6 deg, slide 1.0 mm
 study, floor 0.5: 0 of 61 tip over; the others lean at most 1.7 deg, trim 5.6 deg, slide 0.9 mm
@@ -15,6 +15,6 @@ study, arm 10 % heavier: 0 of 61 tip over; the others lean at most 2.4 deg, trim
 study, battery low: 0 of 61 tip over; the others lean at most 1.9 deg, trim 6.2 deg, slide 1.1 mm
 study, mount gives way: 0 of 61 tip over; the others lean at most 1.5 deg, trim 5.6 deg, slide 1.1 mm
 study, all together 1: 0 of 61 tip over; the others lean at most 2.5 deg, trim 6.3 deg, slide 1.4 mm
-study, all together 2: 0 of 61 tip over; the others lean at most 1.8 deg, trim 5.9 deg, slide 2.0 mm
+study, all together 2: 0 of 61 tip over; the others lean at most 1.9 deg, trim 5.9 deg, slide 2.0 mm
 study, all together 3, half the twist: 0 of 61 tip over; the others lean at most 2.6 deg, trim 5.9 deg, slide 1.1 mm
-study, all together 4, half the twist: 0 of 61 tip over; the others lean at most 2.6 deg, trim 6.2 deg, slide 2.3 mm
+study, all together 4, half the twist: 0 of 61 tip over; the others lean at most 2.4 deg, trim 6.2 deg, slide 2.3 mm
