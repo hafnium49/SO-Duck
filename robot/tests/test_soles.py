@@ -362,7 +362,7 @@ def test_a_servo_that_missed_one_answer_does_not_keep_the_robot_stepping(tmp_pat
     since = []
     rig.on_say["Take hold of the robot by its body"] = lambda r: since.append(r.now)
     assert take(rig, 5) == 1
-    assert since and rig.now - since[0] < 3.5 + 1.0, rig.now - since[0]      # it steps on for three seconds more where a servo is dead, and stops only then. The one second: whether it lies
+    assert since and rig.now - since[0] < 4.5, rig.now - since[0]            # with the second for which the program looks on after a stop. Where a servo is dead it steps on for three seconds more
 
 
 # ------------------------------------------------------------------ what a second attack found, on the first shape of the above

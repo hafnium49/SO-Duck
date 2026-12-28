@@ -1782,8 +1782,8 @@
     },
     {
       "path": "robot/README.md",
-      "bytes": 41120,
-      "sha256": "94dc74c382f407232c0893b3eaa1165036326bd3f6a635b18796b86c687e29fd"
+      "bytes": 41597,
+      "sha256": "cd9762332bedc9c24c130f1b2e4707f21734f9a8d95736bc5b964aba110ae59d"
     },
     {
       "path": "robot/duck_ssh.sh",
@@ -2247,8 +2247,8 @@
     },
     {
       "path": "robot/tests/test_soles.py",
-      "bytes": 38777,
-      "sha256": "f53fd8de11a0a70540ef7affc4c439bb7f6286387087065d78dc78538b18e0c8"
+      "bytes": 38784,
+      "sha256": "e29e0bb7947f63e5f020d7a419975a78484d684b2381e12770a70a83b3b44ca0"
     },
     {
       "path": "robot/tests/test_speed.py",
@@ -3363,7 +3363,7 @@
     {
       "path": "spikes/walking/free.txt",
       "bytes": 740,
-      "sha256": "0d067e5fce6c3ba56d80fb96b57ac922a73a5dfcb80079e527c27d53eb5b7b15"
+      "sha256": "501f8216cd0f1439b7531ae9fbe0123b8e58d27904f9a0bb4a9e0bfb4d5f08da"
     },
     {
       "path": "spikes/walking/friction.py",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124424343
+  "total_bytes": 124424827
 }
