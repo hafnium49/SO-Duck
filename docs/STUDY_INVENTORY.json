@@ -1952,8 +1952,8 @@
     },
     {
       "path": "robot/soduck/hwi.py",
-      "bytes": 20292,
-      "sha256": "0623d9590f1da5d0fdf3db802002d4ed9abb0c0d5fd3bf11cc665a05e92d7716"
+      "bytes": 20421,
+      "sha256": "c50491c14643f951be87c6282aa8061d8a947e8fc2127a4f10031352231bae6e"
     },
     {
       "path": "robot/soduck/library.py",
@@ -2057,8 +2057,8 @@
     },
     {
       "path": "robot/tests/random_faults.py",
-      "bytes": 37498,
-      "sha256": "3f9b79279f894fa54ec6d4f61d390ee7db950883f56dce8755f84cdbbab26bac"
+      "bytes": 37583,
+      "sha256": "c55295db49c58407fd64bbe650fc1da1da3fb007715fac9da14b1d750f5dc7ea"
     },
     {
       "path": "robot/tests/random_prepare.py",
@@ -2242,8 +2242,8 @@
     },
     {
       "path": "robot/tests/test_rules_with_exceptions.py",
-      "bytes": 11996,
-      "sha256": "53f4396ac1a1697eee17d1b7be045baefaeb0bba9fb1ac05a1efeceb27ef2bf5"
+      "bytes": 12219,
+      "sha256": "23b53ca17225ddf71b548bb2bfc35fadd6ab98076d79cc816d4ab105cb5e6d6c"
     },
     {
       "path": "robot/tests/test_same_command_again.py",
@@ -3801,5 +3801,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124529397
+  "total_bytes": 124529834
 }

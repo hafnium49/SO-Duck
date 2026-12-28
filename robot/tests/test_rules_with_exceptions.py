@@ -296,17 +296,20 @@ def test_a_leg_whose_plug_was_out_for_a_moment_stays_limp_and_is_told_at_once(mo
     assert not walks or not any(s.run.step.commands[:3])
 
 
-def test_a_leg_that_missed_a_few_answers_goes_on_with_its_gains():
+@pytest.mark.parametrize("damped", [True, False])
+def test_a_leg_that_missed_a_few_answers_goes_on_with_its_gains(damped):
     s = Story(1)
     s.watch.look = lambda: None
     s.go(2.0)
     servo = s.run.port.servos[LEFT[3]]
+    if damped:                                           # as the walking script does
+        s.run.c.hwi.set_kds([0] * len(config.POLICY_JOINTS))
     servo.mute = True
     s.go(0.2)
     servo.mute = False
     servo.set("D_Coefficient", 32)
     s.go(0.3)
-    assert not s.run.c.let_go and not s.run.c.hwi.no_goals and servo.get("D_Coefficient") == 0
+    assert not s.run.c.let_go and not s.run.c.hwi.no_goals and servo.get("D_Coefficient") == (0 if damped else 32)
 
 
 @pytest.mark.parametrize("walks", [False, True])

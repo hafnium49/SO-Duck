@@ -114,7 +114,7 @@ class HWI:
                               "left_ankle": -0.784, "right_hip_yaw": -0.003, "right_hip_roll": -0.065,
                               "right_hip_pitch": 0.635, "right_knee": 1.379, "right_ankle": -0.796})   # upstream's values
         self.kps = np.ones(len(self.joints)) * 32
-        self.kds = np.zeros(len(self.joints))
+        self.kds, self.damped = np.zeros(len(self.joints)), False        # damped: they were set. Else each servo keeps its own
         self.low_torque_kps = np.ones(len(self.joints)) * 2
         if bus is None:
             from .bus import open_serial
@@ -181,12 +181,12 @@ class HWI:
         self._write_gain("P_Coefficient", self._leg_values(self.kps))
 
     def set_kds(self, kds):
-        self.kds = np.asarray(kds)
+        self.kds, self.damped = np.asarray(kds), True
         self._write_gain("D_Coefficient", self._leg_values(self.kds))
 
     def gains(self, ids):
         """Once more for these legs' servos: one that lost its power for a moment starts with those that it has stored."""
-        for register, values in (("P_Coefficient", self.kps), ("D_Coefficient", self.kds)):
+        for register, values in [("P_Coefficient", self.kps)] + ([("D_Coefficient", self.kds)] if self.damped else []):
             self.bus.sync_write(register, {i: int(v) for (_, i), v in zip(self._legs(), self._leg_values(values)) if i in ids})
 
     def set_kp(self, id, kp):
