@@ -39,6 +39,7 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"V at the servos", "See that it is the 7.5 V supply of WIRING.md, and check its plugs"),
     (r"supply below", "Check the 7.5 V supply's plugs"),
     (r"^fallen", FELL),
+    (r"^the robot lies on its side", "Press the stop and set the robot on its stand, which has to stand firm. If it went over, look it over first, as after any fall (MAINTENANCE.md)"),
     (r"close the jaw by hand", "If the robot stands, hold it by its body with one hand and press the stop with the other: the arm drops. Then take out what is between the jaws and press its tips together. If they touch already, the jaw's zero is off: take stage 2 again"),
     (r"on its pad by hand", "If the robot stands, hold it by its body with one hand and press the stop with the other: the arm drops. Then lay the arm on its pad, the joint that it names turned back by so much. If the joint stands right to the eye and reads more than some 5 degrees off, its zero has moved: take stage 2 again"),
     (r"torque limit|behind its target|held back", "See that nothing touches the arm"),
