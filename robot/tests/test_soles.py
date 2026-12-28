@@ -269,21 +269,25 @@ def test_stage_3_keeps_what_the_soles_are_twisted_by(tmp_path, off, kept):
     assert data["soles_untwist_deg"] == pytest.approx(kept, abs=0.12) and data["joints_offsets"] == before
 
 
-@pytest.mark.parametrize("off", [{}, {"left_ankle": 3.0, "right_ankle": 3.0}, {"left_knee": -2.5, "right_knee": -2.5}, {"left_hip_pitch": 3.0, "right_hip_pitch": -3.0}])
+@pytest.mark.parametrize("off", [{}, {"left_ankle": 3.0, "right_ankle": 3.0}, {"left_knee": -2.5, "right_knee": -2.5}, {"left_hip_pitch": 3.0, "right_hip_pitch": -3.0},
+                                 {"left_hip_roll": 2.0, "right_hip_roll": 2.0}])
 def test_stage_3_takes_out_what_both_soles_read_alike(tmp_path, off):
     """No comparison of the two legs shows it, and the policy falls over it. Afterwards the legs of the running program read flat soles, whichever joint it was."""
     rig, _ = duck(tmp_path, 3, legs_off=off)
     rig.body.horns = np.radians([off.get(n, 0.0) for n in config.STUDY_LEGS])              # the trunk lies on the stand as before
-    armprep.merge_config(rig.config, soles_alike_deg=1.0)                                  # of an earlier run
+    armprep.merge_config(rig.config, soles_alike_deg=1.0, hips_alike_deg=-1.0)                                  # of an earlier run
     before = json.loads(rig.config.read_text())["joints_offsets"]
     assert take(rig, 3, "zeros", "soles") == 0, tail(rig)
-    data, by = json.loads(rig.config.read_text()), sum(d * (-1 if n == "right_hip_pitch" else 1) for n, d in off.items()) / 2
-    assert data["soles_alike_deg"] == pytest.approx(by, abs=0.15) and data["joints_offsets"] == before
+    data = json.loads(rig.config.read_text())
+    by, side = sum(d * (-1 if n == "right_hip_pitch" else 1) for n, d in off.items() if "roll" not in n) / 2, off.get("left_hip_roll", 0.0)
+    assert data["soles_alike_deg"] == pytest.approx(by, abs=0.15) and data["hips_alike_deg"] == pytest.approx(side, abs=0.15) and data["joints_offsets"] == before
     hub = stage_robot.hub_legs()
-    for hwi in (rig.controller.hwi, HWI(duck_config=SimpleNamespace(json_config=data), bus=SimpleNamespace())):       # now, and at the next start
+    # now, still with the twist that two hips off alike made of toes that turn in, and at the next start, without it
+    for hwi, near in ((rig.controller.hwi, 0.4), (HWI(duck_config=SimpleNamespace(json_config=data), bus=SimpleNamespace()), 0.2)):
         moved = np.array([hwi.joints_offsets[n] - before.get(n, 0.0) for n in config.STUDY_LEGS])
         soles = armlib.soles_off(armlib.load_arm(), hub + np.radians([off.get(n, 0.0) for n in config.STUDY_LEGS]) - moved, (0.0, 0.0, 1.0))
-        assert soles == pytest.approx((0.0, 0.0), abs=0.2), (hwi, soles)
+        assert soles == pytest.approx((0.0, 0.0), abs=near), (hwi, soles)
+        assert moved[config.STUDY_LEGS.index("left_hip_roll")] == pytest.approx(math.radians(side), abs=0.003) and moved[1] == moved[6]
 
 
 def test_both_heels_up_alike_are_read_once_more_and_not_stored(tmp_path):
@@ -305,13 +309,13 @@ def test_what_the_trunk_and_the_imu_say_of_soles_off_alike_counts_half_each(tmp_
     assert json.loads(rig.config.read_text())["soles_alike_deg"] in (pytest.approx(1.0, abs=0.15), pytest.approx(3.0, abs=0.15))
 
 
-@pytest.mark.parametrize("far", [5.0, math.nan])
+@pytest.mark.parametrize("far", [(5.0, 0.0), (0.0, -5.0), (math.nan, 0.0), (0.0, math.nan)])
 def test_soles_too_far_off_alike_stop_stage_3_and_leave_nothing(tmp_path, monkeypatch, far):
     rig, _ = duck(tmp_path, 3)
     monkeypatch.setattr(stage_robot, "alike_of", lambda off, v: far)
     assert take(rig, 3, "zeros", "soles") == 1
-    assert any("nose up or down alike" in t for t in rig.said), tail(rig)
-    assert "soles_alike_deg" not in json.loads(rig.config.read_text())
+    assert "alike by" in rig.said[-1], tail(rig)
+    assert not {"soles_alike_deg", "hips_alike_deg"} & json.loads(rig.config.read_text()).keys()
 
 
 def test_stage_3_does_not_share_out_a_twist_that_is_a_bad_zero(tmp_path):
@@ -339,7 +343,16 @@ def test_a_correction_that_is_none_is_refused_at_the_start(value):
         validate_calibration(good | {"soles_untwist_deg": value})
     validate_calibration(good | {"soles_alike_deg": -4.0})
     with pytest.raises(ValueError, match="soles_alike_deg"):
-        validate_calibration(good | {"soles_alike_deg": value if value != 2.1 else 4.1} | ({"soles_alike_deg": -4.5} if value == -3 else {}))
+        validate_calibration(good | {"hips_alike_deg": 0.5, "soles_alike_deg": value if value != 2.1 else 4.1} | ({"soles_alike_deg": -4.5} if value == -3 else {}))
+
+
+def test_a_hips_correction_that_is_none_is_refused_at_the_start():
+    good = {"arm_signs": dict.fromkeys(config.ARM_IDS, 1), "arm_offsets": dict.fromkeys(config.ARM_IDS, 0.0), "joints_offsets": dict.fromkeys(config.STUDY_LEGS, 0.0),
+            "saturation": {"max_time_s": 1.0, "max_error_deg": dict.fromkeys(config.ARM, 5.0)}}
+    validate_calibration(good | {"hips_alike_deg": 4.0})
+    for value in (4.1, math.nan, "1", None):
+        with pytest.raises(ValueError, match="hips_alike_deg"):
+            validate_calibration(good | {"hips_alike_deg": value})
 
 
 def test_a_servo_that_missed_one_answer_does_not_keep_the_robot_stepping(tmp_path):
