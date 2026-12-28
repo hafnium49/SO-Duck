@@ -933,6 +933,8 @@ class ModeMachine:
         if self.mode == "arm" and self.pending is None:
             self._follow_stance(status)
             if _near(status.at, self.hub):  # at a hub: nothing is left part way
+                if self.stopped is not None or self.half_way:
+                    self.rest_jaw = self.current.hub_jaw         # and the jaw has the hub's range again, not that of the motion it was stopped in
                 self.stopped, self.half_way, self._free_backs, self._held_from = None, False, [], []
                 if self.free_ready and hasattr(self.free, "leave_trail"):    # a jog that passes it: its way back leads to here, not to where it began
                     self.free.leave_trail(lambda posture: _near(posture, self.hub))
@@ -1162,6 +1164,7 @@ class ModeMachine:
             else:
                 self.mode, self.hold = "arm", status.at.copy()
                 out.pose = self.hold.copy()
+                return out                       # why is said
             self._say(out, "Arm mode: legs held")
         return out
 
@@ -1339,8 +1342,7 @@ class ModeMachine:
                 out.pose = self.hold
                 return out
             self._start(motion, status, out, after)
-            if self.mode == "moving":
-                out.pose = self.player.step()
+            out.pose = self.player.step() if self.mode == "moving" else self.hold
             return out
         if self._only_hot and not status.fixture and not self._hot_told:
             self._hot_told = self._again_said = True
@@ -1580,7 +1582,8 @@ class ModeMachine:
             if self._last_refusal != "battery":
                 self._say(out, "battery low: no new reach", True)
             moving = False
-        if moving and status.leg_off:            # free control's guard knows the stance by the goals, not by a leg that has slipped
+        slipped = moving and status.leg_off
+        if slipped:                              # free control's guard knows the stance by the goals, not by a leg that has slipped
             if self._last_refusal != "leg":
                 self._say(out, LEG_OFF, True)
             moving = False
@@ -1598,6 +1601,8 @@ class ModeMachine:
             self._last_refusal = refused
             if refused and not moving:
                 self.jaw = jaw                   # a jaw move the guard refuses is given up
+        if slipped:
+            self._last_refusal = "leg"           # said once a push, and not in every cycle that it brakes
         if low:
             self._last_refusal = "battery"       # said once a push
         elif self._last_refusal == "battery":
@@ -1828,7 +1833,9 @@ class ModeMachine:
             self.parking = False
             out.pose = self.hold
             return out
-        if self.mode == "moving" and status.critical and self.outward:
+        if self.mode == "moving" and status.critical and self.player.paused:          # a lost link has paused it, and a hand may be there: nothing but a press moves it
+            self._say(out, "battery critical, hands away from the arm: press A, and it goes to its pad", True)
+        elif self.mode == "moving" and status.critical and self.outward:
             return self._turn_back(out)
         if self.mode == "moving":
             out.jaw = self.jaw = clamp_jaw(self.jaw, self._jaw_range())

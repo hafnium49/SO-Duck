@@ -1962,8 +1962,8 @@
     },
     {
       "path": "robot/soduck/modes.py",
-      "bytes": 122046,
-      "sha256": "c5b50917f298506224749509be8d42357527594905ae9a1f3838d20f25080070"
+      "bytes": 122769,
+      "sha256": "7005c7e2fec0849aa8cc542ba2cf70fc9aa11c80ed5ce1f7922bf3e222cfbc6b"
     },
     {
       "path": "robot/soduck/motions.py",
@@ -2007,8 +2007,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 155304,
-      "sha256": "d455aaab224147855439515e57de1808a8004b0a5133f0b685f6c018ae082932"
+      "bytes": 155452,
+      "sha256": "409a468765d2e8d9ffc35e10154fcbdfe22ff3f03534666855e7c69c44a6920d"
     },
     {
       "path": "robot/soduck/support.py",
@@ -2017,8 +2017,8 @@
     },
     {
       "path": "robot/soduck/upkeep.py",
-      "bytes": 26416,
-      "sha256": "5c07a1dcbcefd1c22f9f03db79de128bdf96ed528b54e909fb15a26391ce26aa"
+      "bytes": 26545,
+      "sha256": "9fd0bd5684ca54be2ee429be5627b7db54f1484d86aa7bbd8d211ed53cc1c0b8"
     },
     {
       "path": "robot/soduck/walk.py",
@@ -2082,8 +2082,8 @@
     },
     {
       "path": "robot/tests/test_arm.py",
-      "bytes": 68668,
-      "sha256": "7957316f00ae893cada04edfcf257d8cb2fdb2fc17939a3189511bb18b50cbb2"
+      "bytes": 68696,
+      "sha256": "211b7abf57dfbd43213951628fda775627e92449476a9ae4aa2a40aa862aae48"
     },
     {
       "path": "robot/tests/test_arm_faults.py",
@@ -2149,6 +2149,11 @@
       "path": "robot/tests/test_left_out.py",
       "bytes": 9657,
       "sha256": "4c51f07173cc051b322d524de3872c7fdd149917fde15886d3021ad21aca267d"
+    },
+    {
+      "path": "robot/tests/test_lines_never_run.py",
+      "bytes": 21629,
+      "sha256": "dac4b59e3d9d8f8ffdc7ee92cdeda86e488669f78e96c770f82e595bea0114e3"
     },
     {
       "path": "robot/tests/test_motions_file.py",
@@ -3786,5 +3791,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124462062
+  "total_bytes": 124484719
 }
