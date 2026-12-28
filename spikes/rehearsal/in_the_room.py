@@ -279,7 +279,7 @@ def the_robot(patch, given, number):
     person.answers |= {
         "Release the stop": lambda p: powered(p, True), "Press the stop.": lambda p: powered(p, False), "Release it again": lambda p: powered(p, True),
         "Pull both blocks": feet(False), "Set the blocks back": feet(True), "back onto its stand": feet(False),
-        "Push the blocks under its feet": feet(True), "set it on its stand, the belly": feet(False), "set it down on the floor template": feet(True), "on Enter the legs change their stance": feet(False), "Set it down on the floor": feet(True), "set it down on the place that you measured, clear of the mat": feet(True),
+        "Push the blocks under its feet": feet(True), "set it on its stand, the belly": feet(False), "Set the robot down on the floor template": feet(True), "on Enter the legs change their stance": feet(False), "Set it down on the floor": feet(True), "set it down on the place that you measured, clear of the mat": feet(True),
         "Let the weight hang": lambda p: setattr(p.world, "payload", 0.1), "Take the weight and its thread off": lambda p: setattr(p.world, "payload", 0.0),
         "20 mm cube into its square": cube, "The jaw opens on Enter": lambda p: rig.free_jaw() if hasattr(rig, "free_jaw") else None,
         "press A on the gamepad and let it go": walks}

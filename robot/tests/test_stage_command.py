@@ -802,7 +802,7 @@ def test_the_pi_is_switched_off_by_a_command_and_offered_after_the_others(brough
 
 def test_the_look_before_a_walk_comes_with_the_stop_still_pressed(brought_up):
     code, out = brought_up("walk", "\n\n\n")
-    assert code == 0 and out.index("walked 0.0 h") < out.index("look at the neck mount") < out.index("release the stop"), out
+    assert code == 0 and out.index("walked 0.0 h") < out.index("Look at the neck mount now") < out.index("release the stop"), out
 
 
 def test_the_parts_hours_outlive_the_ducks_card(brought_up):
