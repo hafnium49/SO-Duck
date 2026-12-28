@@ -61,7 +61,7 @@ LOOKED_NOW = ("The look after it is recorded. Now stage 2, stage 3 and the stage
               "if the Pi, its board, the IMU or a foot switch's plug was touched or the mount was out")
 WALK = "walk"                               # where it fell: a stage's number, or the walking program
 # Asked at the next command, of a stop with the robot off its stand: a stop pressed in the fall, a dead IMU and a lost supply leave no fall in the readings
-UPRIGHT = ("{} stopped with the robot on the floor, or on its way there. Set it back on its stand first. Are you sure that the robot itself stayed without a fall or a drop, "
+UPRIGHT = ("{} stopped with the robot on the floor or on its way there, or with an IMU that could not tell how it stood. If it stands or lies elsewhere, set it back on its stand first. Are you sure that the robot itself stayed without a fall or a drop, "
            "then and since? The arm that goes limp at the stop does not count. y: sure, it did not fall. n: it fell or was dropped, or nobody knows.")
 # What a repair may have changed: the question that the next command asks, and the stage that measures it, with all after it
 SAME = " y: nothing was changed. n: something was, or nobody knows: the stages that measure it come again."
@@ -72,7 +72,7 @@ TOUCHED = {
     "cells": (3, "Since stage 3 measured it, is the battery as it was: the same cells, the same holder and protection board?" + SAME),
     "body": (1, "Since stage 1 measured it, is the inside of the body as it was: the IMU not moved, no plug of a foot switch pulled, nothing there replaced? The Pi's board or a USB plug pressed home does not count. An IMU's board that was loose, or a foot switch's plug that was out or half out, does: n." + SAME),
     "mount": (1, "Has stage 1 been taken since the new neck mount went on? n: it comes now, and those after it."),
-    "fell": (0, "A stage stopped with the robot on the floor, and stage 2 has been taken since. Are you sure that the robot itself stayed without a fall or a drop, then and since? "
+    "fell": (0, "A stage stopped with the robot on the floor, or with an IMU that could not tell how it stood, and stage 2 has been taken since. Are you sure that the robot itself stayed without a fall or a drop, then and since? "
              "y: sure, it did not fall. n: it fell or was dropped, or nobody knows: every part is looked at before stage 4."),       # 0: no stage measures a crack
     "forearm": (2, "Has stage 2 been taken since the arm went back on with the new forearm link? n: it comes now, and those after it."),
     "shoulder": (2, "Has stage 2 been taken since the arm went back on with the new shoulder part? n: it comes now, and those after it."),
@@ -208,7 +208,7 @@ def not_brought_up(record):
     if kept.fell() is not None:
         return f"{kept.where_it_fell()}, and stage 2 has not been passed since. {FELL if kept.data.get('look') else LOOKED_NOW}"
     if kept.floor() is not None:
-        return f"{place(kept.floor()).lower()} stopped with the robot on the floor. bash robot/stage.sh walk asks whether it fell, and says what comes next. {AGAIN}"
+        return f"{place(kept.floor()).lower()} stopped with the robot on the floor, or with an IMU that could not tell how it stood. bash robot/stage.sh walk asks whether it fell, and says what comes next. {AGAIN}"
     if kept.data.get("unmended"):
         return f"{UNMENDED[0]}. {UNMENDED[1]}"
     if kept.data.get("look"):
@@ -656,7 +656,7 @@ def spread(asked, ids, least=30):
 
 def by_evidence(stop, drive, servos, progress):
     """What to do, where the readings before the stop speak against what its words alone suggest. None: they do not, or they do not settle it."""
-    rows = (getattr(drive, "before_look", None) or list(drive.rows)) if drive is not None and drive.controller is not None else []
+    rows = list(drive.rows) if drive is not None and drive.controller is not None else []
     named = [int(i) for i in re.findall(r"servo (\d+)|\[([\d, ]+)\]", stop.what) for i in re.findall(r"\d+", " ".join(i))]
     if not servos or len(set(named)) != 1 or named[0] not in servos:
         return None
@@ -850,7 +850,9 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         if rig.held is not None:
             rig.held.stand_still()          # a walk is not cut off in mid-stride
             if stop is not None and stage > 2:           # the stop is pressed as it tips over, or its arm is held back as it lands: it lies a moment later, and a y would clear it of that
-                rig.held.look_on(load_up(rig.config), 3.0 if stop.what == "no servo answers" else 1.0)
+                tells = rig.held.look_on(load_up(rig.config), 3.0 if stop.what == "no servo answers" else 1.0)
+                if stage == 3 and (not tells or "IMU" in stop.what) and not stop.what.startswith("a start check"):      # there no servo holds yet. The later stages have written that down before
+                    progress.set_floor(stage)
     except (Exception, KeyboardInterrupt) as exc:
         say(f"the walk was not brought to a stand ({type(exc).__name__}: {exc})")
     try:

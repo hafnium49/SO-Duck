@@ -171,6 +171,27 @@ def test_a_board_that_goes_away_with_its_supply_and_a_cable_that_was_out(what, d
     assert len(asked) == {"goes with its supply": 4, "slow": 4, "the cable is broken": 4, "not in line, the cable out": 5, "pressed too late": 5, "left pressed": 5, "left pressed for good": 4, "left pressed for good, the cable late": 4}.get(what, 2), asked
 
 
+def test_a_board_that_is_gone_at_the_chain_since_the_stop_is_still_pressed_gets_its_question(tmp_path, monkeypatch):
+    """The command ended there with advice for the USB cable, which was home."""
+    from soduck.bus import PortError
+    chain, seventh, port, up = [SimServo(i) for i in range(1, 7)], SimServo(1), Recorder([]), [True]
+    port.close = lambda: None
+    act = plugs(port, chain, seventh)
+
+    def opened(*_):
+        if not up[0]:
+            raise PortError("the servo board's USB port fails: no such device")
+        return Bus(port)
+    monkeypatch.setattr(cli, "_bus", opened)
+
+    def hands(text):
+        act(text)
+        up[0] = "in one chain" not in text
+    said, person = [], Person(port, hands)
+    code = cli.cmd_prepare(args("prepare", "--port", "x", "--dir", str(tmp_path)), None, said.append, person, waiter(port))
+    assert code == 0 and any("No servo answers" in t for t in person.asked), said[-3:]
+
+
 def test_a_servo_that_something_holds_is_not_called_one_that_forgets_its_settings(tmp_path):
     """It was to have its plugs pushed home, and then to be thrown away."""
     chain, seventh, port = [SimServo(i) for i in range(1, 7)], SimServo(1, position=600), Recorder([])
@@ -205,11 +226,18 @@ def test_a_servo_goes_to_its_middle_slowly_and_one_that_something_holds_lets_go(
         armprep.turn_to(Bus(port), 43, ft.CENTRE, waiter(port))
     assert not port.servos[43].get("Torque_Enable")
     fastest[:], port = [], Watched([SimServo(43, position=0)])                                              # at the turn's end, read once from its other side
-    bus, seen = Bus(port), []
+    bus, seen, turns, was = Bus(port), [], [0.0], port.step
+
+    def step(dt):
+        before = port.servos[43].true_position
+        was(dt)
+        turns[0] += abs(port.servos[43].true_position - before) * 360 / ft.STEPS_PER_TURN
+    port.step = step
     read = bus.read_register
     bus.read_register = lambda i, name: 4095 if name == "Present_Position" and not seen and not seen.append(1) else read(i, name)
-    with pytest.raises(armprep.Refused, match="degrees behind as it turns"):
-        armprep.turn_to(bus, 43, ft.CENTRE, waiter(port))
+    armprep.turn_to(bus, 43, ft.CENTRE, waiter(port))                                                       # it was called broken, of a healthy servo, after a swing the long way round
+    way = 360 / ft.STEPS_PER_TURN * ft.CENTRE
+    assert abs(port.servos[43].true_position - ft.CENTRE) < 60 and turns[0] < way + 20, (port.servos[43].true_position, turns)
 
 
 def test_prepare_takes_the_seventh_alone_and_then_the_followers_six_in_one_chain(tmp_path):

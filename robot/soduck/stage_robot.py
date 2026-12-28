@@ -35,7 +35,7 @@ from . import library as stored_motions
 from . import modes as modes_at
 from . import policy, watches
 from . import settle as settling
-from .drive import LIES_DEG, Drive, Unheard, what_to_do
+from .drive import LIES_DEG, Drive, Unheard, pad_gone, what_to_do
 from .files import stored
 from .stage import ALL_SILENT, BUILDER, FELL, LEG_HELD, NOISE, OTHER_PAD, PLUGS, SILENCE, Sheet, Step, Stop, learned_pad, spread
 from .stage_arm import ON_TARGET_DEG, drop_rows, held_deg, jog_all_ways, keep_loads, save_rows
@@ -1779,6 +1779,8 @@ def walk_it(rig, drive, command, k, sign):
             break
         if drive.controller.raw is not None and not (modes_at.soles_level(drive.controller.raw) and modes_at.floor_level(drive.controller.floor)):
             return None
+    if not walked and pad_gone(drive.controller):
+        raise Stop("no gamepad is heard: its link is lost, or it was never switched on", "Switch the gamepad on, or put fresh batteries in it")
     return walked
 
 
