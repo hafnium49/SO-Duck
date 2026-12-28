@@ -487,8 +487,8 @@ def test_the_inspection_and_the_help(desk):
     code, out = desk("inspected 2.5")
     assert code == 0 and "inspected --interval 2.5" in out
     assert desk("inspected")[0] == 0 and desk("inspected 5;reboot")[0] == 1
-    code, out = desk("changed mount 4")
-    assert code == 0 and "changed mount --limit 4" in out
+    code, out = desk("changed mount 1")
+    assert code == 0 and "changed mount --limit 1" in out
     assert desk("changed mount")[0] == 0 and desk("changed mount x")[0] == 1
     code, out = desk("changed 4")
     assert code == 1 and "which part is new" in out and "changed mount" in out

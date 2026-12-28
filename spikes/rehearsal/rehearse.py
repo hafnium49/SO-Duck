@@ -146,7 +146,7 @@ def plain(rows):
 
 def upkeep(room):
     """The commands that stand between two walks (MAINTENANCE.md), one after the other. 0 if each says what it should."""
-    for what, wanted, words in (("inspection", 0, "warmest servo"), ("inspected", 0, "inspection recorded"), ("changed mount 4", 0, "Now stage 1"), ("walk", 1, "STOP: not walking: ")):
+    for what, wanted, words in (("inspection", 0, "warmest servo"), ("inspected", 0, "inspection recorded"), ("changed mount 1", 0, "Now stage 1"), ("walk", 1, "STOP: not walking: ")):
         log = room.folder / f"{what.replace(' ', '_')}.log"
         before = len(log.read_text()) if log.exists() else 0
         code, said = room.run(what, "\n\n")

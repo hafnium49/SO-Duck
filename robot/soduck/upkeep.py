@@ -60,8 +60,7 @@ LOOK_EVERY_S = 300.0            # (call) and between those after it. Under half 
 # The printed parts that walking tires, by the name that is typed: what it is, and (call) the hours of walking until it is changed even if nothing shows. They are
 # those of its design life as designed, or fewer (hollow/STRENGTH.md, hollow/LINK_STRENGTH.md). On the worst robot tried the mount's and the shoulder part's design lives are
 # shorter than this: there the looks find what the clock does not.
-PARTS = {"mount": ("neck mount", 2.0), "forearm": ("forearm link", 4.0), "shoulder": ("shoulder part", 4.0)}
-MOST_H = 4.0                    # no part is told to walk longer than this (MAINTENANCE.md): 40 for 4 would be a slip of the hand
+PARTS = {"mount": ("neck mount", 2.0), "forearm": ("forearm link", 4.0), "shoulder": ("shoulder part", 2.0)}      # none is told to walk longer: a mount that is whole after two hours says little of the next
 CHANGING = "hollow/BUILD.md, from Changing the mount on"
 LONGEST_CYCLE_S = 0.1           # a cycle longer than this (a pause, a stall) counts as this much
 
@@ -275,7 +274,7 @@ class Hours:
             return due, "; ".join(f"{PARTS[part][0]}: {self.part_h(part):.1f} h of its {self.part_limit_h(part):.1f} h" for part in PARTS)
         what = " and ".join(filter(None, (", ".join(PARTS[part][0] for part in due[:-1]), PARTS[due[-1]][0])))
         return due, (f"NEW PARTS DUE: the {what} {'has' if len(due) == 1 else 'have'} walked {min(map(self.part_h, due)):.1f} h. Change {'it' if len(due) == 1 else 'them'} "
-                     f"even if nothing shows ({CHANGING}{'; behind the mount goes 4 or 1, as the bent old one says' if 'mount' in due else ''}), then type on the PC: " + ", then ".join(f"bash robot/stage.sh changed {name}" for name in (["all"] if len(due) == len(PARTS) else due)))
+                     f"even if nothing shows ({CHANGING}{'; if the old mount cracks as you bend it, a 1 goes behind the last word' if 'mount' in due else ''}), then type on the PC: " + ", then ".join(f"bash robot/stage.sh changed {name}" for name in (["all"] if len(due) == len(PARTS) else due)))
 
     def changed(self, part, limit_h=None):
         """A new part is on, or all of them. Returns {part: the hours that it may walk}. With all of them limit_h is the mount's: only its old one is tried by hand."""
@@ -287,8 +286,8 @@ class Hours:
             h = _finite(limit_h)
             if h is None or not (h > 0):
                 raise ValueError(f"limit: a positive number of hours, not {limit_h!r}")
-            if h > MOST_H:
-                raise ValueError(f"limit: {MOST_H:g} hours at the most, not {h:g}: no printed part here walks longer (MAINTENANCE.md)")
+            if h > hours[which[0]]:
+                raise ValueError(f"limit: {hours[which[0]]:g} hours at the most for the {PARTS[which[0]][0]}, not {h:g} (MAINTENANCE.md)")
             hours[which[0]] = h                  # the mount is the first of them all
         on = self.data.setdefault("parts", {})
         on.update({p: {**self.stamp(), "limit_h": h, "typed": on.get(p, {}).get("typed", 0) + 1} for p, h in hours.items()})
