@@ -33,7 +33,7 @@ import mujoco  # noqa: E402
 import play as gears  # noqa: E402
 import sim  # noqa: E402
 from soduck import arm as armlib  # noqa: E402
-from soduck import cli, config, library, modes, settle  # noqa: E402
+from soduck import cli, config, library, modes, settle, watches  # noqa: E402
 from soduck.motions import Motion  # noqa: E402
 from trials import MOUNT, SOFT_ARM, WORST  # noqa: E402
 
@@ -53,7 +53,7 @@ class Tipped(Exception):
 
 
 def play(job):
-    playground, motions, stance, name, robot, trimmed, set_down, loose = job
+    playground, motions, stance, name, robot, trimmed, set_down, loose, leans = job
     stored = library.load(motions)[0][stance]
     motion = stored.library[name]
     s = gears.make_sim(playground, gears.loosened((ROBOTS | OFF)[robot], loose), stored.hub[10:], 0.0)
@@ -69,16 +69,17 @@ def play(job):
                      if m.geom_bodyid[g] in s.feet and m.geom_contype[g] | m.geom_conaffinity[g])
     mujoco.mj_forward(m, d)
     s.settle_readings()
-    keeper, legs = settle.Settle.predicted(guard, cli.saturation_data()), settle.Legs(guard)
+    keeper, legs, upright, tilt = settle.Settle.predicted(guard, cli.saturation_data()), settle.Legs(guard), settle.Upright(guard), watches.FallWatch()
     seen = dict(lean_deg=0.0, trim_deg=0.0)
 
     def send(t, seconds=0.0, pose=None, held=False, judged=True):
         q, jaw = motion.at(t) if pose is None else pose, 0.0 if motion.jaw_path is None else motion.jaw_at(t)
         up = settle.up_in_trunk(guard, q[:10])
         for _ in range(max(1, round(seconds / config.LOOP_S))):
-            _, now, _, arm, _ = s.read()
+            imu, now, _, arm, _ = s.read()
+            tilt.update(config.LOOP_S, imu[3:], False, gyro=imu[:3])
             keeper.stand(q[:10])
-            s.write_legs(legs.goals(q[:10], now) if trimmed and not held else q[:10])
+            s.write_legs(legs.goals(q[:10] + upright.update(legs, q[:10], tilt.up), now) if trimmed and not held else q[:10])
             s.write_arm(keeper.goals(q[10:], arm[:6], jaw, 7.4), jaw)
             s.advance()
             lean = math.degrees(math.acos(float(np.clip(d.xmat[s.base].reshape(3, 3)[2] @ up, -1, 1))))
@@ -104,6 +105,8 @@ def play(job):
             for t in np.arange(0.0, settling.duration, config.LOOP_S):
                 send(0.0, 0.0, settling.at(float(t)))
         send(0.0, 2.0)
+        if leans:
+            upright.stands(tilt.up, stored.hub[:10])
         feet = d.xpos[s.feet][:, :2].copy()
         seen["lean_deg"] = 0.0
         for where, times in (("on the way", np.arange(0.0, motion.duration, config.LOOP_S)), ("there", ()),
@@ -141,6 +144,7 @@ def main():
     p.add_argument("--only")
     p.add_argument("--robots", default=";".join(ROBOTS), help="separated by semicolons; also: " + "; ".join(OFF))
     p.add_argument("--untrimmed", action="store_true")
+    p.add_argument("--unleant", action="store_true", help="without settle.Upright, as the program was until 2026-12-28")
     p.add_argument("--set-down", action="store_true", help="the feet as a person sets them down at the hub (stage 4), not as the policy stops")
     p.add_argument("--play", type=float, default=0.0, help="degrees of play in every servo's gears (play.py)")
     p.add_argument("--ducks", type=int, default=0, help="in place of the robots: so many made-up Ducks with the leg zeros that stage 3 leaves them (levelled.py), sound otherwise")
@@ -155,7 +159,7 @@ def main():
     sets, robots, out, todo = library.load(args.motions)[0], args.robots.split(";"), {}, []
     for stance in args.stance.split(","):
         names = [n for n in sets[stance].library if args.only is None or n.removeprefix("hub_to_") in args.only.split(",")]
-        todo += [(str(args.playground.resolve()), args.motions, stance, n, r, not args.untrimmed, args.set_down, args.play) for r in robots for n in names]
+        todo += [(str(args.playground.resolve()), args.motions, stance, n, r, not args.untrimmed, args.set_down, args.play, not args.unleant) for r in robots for n in names]
     with Pool(args.jobs) as pool:
         for (_, _, stance, name, robot, *_), result in zip(todo, pool.imap(play, todo)):
             out.setdefault(stance, {}).setdefault(robot, {})[name.removeprefix("hub_to_")] = result

@@ -25,6 +25,11 @@ quite flat. There the trim is held back, or it lifts a sole's edge until the rob
 the ankles' zeros a degree off in opposite directions). There is no feed-forward: how the feet share the load is not known. The
 policy walks without all this.
 
+Zeros that are a little off stand the trunk a little otherwise than the readings say, and no trim on readings sees it. On such robots a far
+reach tipped over backward, slowly: seconds before, the trunk leaned one degree and then two further than the posture has it. The IMU sees
+that. So the legs lean against it (Upright): by no more than three degrees, with both soles planted, and against how it stood at the hub, for the
+IMU's own error is the same there.
+
 The pickup needs more: a trunk that still sits lower or tilted carries the gripper with it. At each rest
 of the pickup from the hover over the cube on, once the arm and the legs are still, the arm is solved again so that the
 gripper stands where it was stored, seen from the soles as the legs now read. The whole rest of the path, moved by that
@@ -39,6 +44,7 @@ import numpy as np
 
 from . import config, guard
 from .motions import MAX_SPEED
+from .watches import turned
 
 KT, R_OHM = 1.2753202369175398, 2.753421214375944      # Rhoban BAM m6, the 7.4 V STS3215 (tools/saturation.py)
 DUTY_PER_RAD_P = 0.166 * 1.1616979929275297            # duty per radian of error per unit of the servo's P
@@ -79,6 +85,7 @@ LEG_GAIN_UP = 0.01                                     # the same while it strai
 LEG_RATE = math.radians(20.0)                          # rad/s
 STIFFER = 4.0                                          # against each other the legs become 1 + this times as stiff, not rigid
 PLANTED_RAD = math.radians(2.0)
+SMALL = 1e-4                                           # rad: a leg joint's step to see what it does to the trunk
 LEG_BOUND = math.radians(8.0)                          # rad (call): the trim reaches 6.6 degrees in simulation
 
 
@@ -125,6 +132,52 @@ def up_in_trunk(arm, legs):
     """The world's up in the trunk's frame with the left sole flat on the floor, for the ten leg angles."""
     from .arm import sole_frames
     return arm.anchor_left[2, :3] @ sole_frames(arm, legs)[0][:3, :3].T
+
+
+UPRIGHT_GAIN = 0.4                                     # 1/s: the share of the trunk's departure that is taken up. At 0.7 and more a robot with play in its gears began to swing, and two of 120 reaches tipped for it
+UPRIGHT_BOUND = math.radians(3.0)                      # rad of the trunk, ahead or to a side
+UPRIGHT_REST = math.radians(0.1)                       # rad: back at the hub, with no more than this left, it stands as it stands
+UPRIGHT_FADE = math.radians(3.0)                       # rad/s: how fast it is given back once the robot is off its feet or nothing is known
+
+
+class Upright:
+    """What the ten held legs' goals are moved by, so that the trunk leans as the posture has it. `reference` is how it stood at the hub: what
+    the IMU read as up, and what the legs' targets have as up."""
+
+    def __init__(self, arm, dt=config.LOOP_S):
+        self.arm, self.dt = arm, dt
+        self.reference, self.lean, self.off = None, np.zeros(2), np.zeros(10)
+        self.at, self.moves = None, None
+
+    def stands(self, seen, target):
+        """It stands at the hub on both feet: this is upright, once next to nothing is leant against any more."""
+        if seen is not None and np.abs(self.lean).max() < UPRIGHT_REST:
+            self.lean = np.zeros(2)
+            self.reference = np.array(seen, float), up_in_trunk(self.arm, target)
+
+    def forget(self):
+        """The policy walks, or the feet are off the floor: what was seen before holds no more, and the legs come back."""
+        self.reference = None
+
+    def update(self, legs, target, seen):
+        """One cycle. legs: the Legs, for the moves that leave the soles planted. seen: the world's up in the trunk by the IMU, or None: it stays as it is."""
+        target = np.asarray(target, float)
+        if self.reference is None:
+            size = np.linalg.norm(self.lean)
+            self.lean = self.lean * max(0.0, 1.0 - UPRIGHT_FADE * self.dt / size) if size > 1e-9 else np.zeros(2)
+        elif seen is not None:
+            away = np.asarray(seen, float) - turned(self.reference[0], self.reference[1], up_in_trunk(self.arm, target))
+            self.lean = np.clip(self.lean - UPRIGHT_GAIN * self.dt * away[:2], -UPRIGHT_BOUND, UPRIGHT_BOUND)
+        if not self.lean.any():
+            self.off = np.zeros(10)
+            return self.off
+        free = legs.planted(target)
+        if self.at is not legs.at:                       # the matrix was renewed
+            self.at, up = legs.at, up_in_trunk(self.arm, legs.at)
+            by = np.array([(up_in_trunk(self.arm, legs.at + SMALL * move) - up)[:2] / SMALL for move in free.T]).T
+            self.moves = free @ np.linalg.pinv(by, rcond=0.05)
+        self.off = self.moves @ self.lean
+        return self.off
 
 
 class Settle:
