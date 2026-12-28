@@ -148,7 +148,7 @@
     {
       "path": "OWNER_TASKS.md",
       "bytes": 29501,
-      "sha256": "0865413d51eeb46e0d25f346bf4bbc75b44df7da71ecfc466ae4c3ee044bdafb"
+      "sha256": "eec82450971b7d25f1ddc57098edfcca7498c0e9d0558527c5b5379c01f08603"
     },
     {
       "path": "README.md",
@@ -158,7 +158,7 @@
     {
       "path": "ROADMAP.md",
       "bytes": 14576,
-      "sha256": "e381027c57689964007ae686a9c3e0dfffd32d4827f846d0116322367bc4d774"
+      "sha256": "b543385100fd833bf69e37cdbefbbcbcc32b0d56d35dc215c19cd18f553af2b0"
     },
     {
       "path": "SO_Duck_pose_explorer.html",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 64333,
-      "sha256": "ad580f05877504ad2f95f27a6fdb8e3e59287a53fcaafaf8e2b7b3fb02ee98e8"
+      "bytes": 64319,
+      "sha256": "32cdf92dfbff8949e662d9d508d6cc32a0f7fc65c04e24cc1324717301f5ddc2"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -792,8 +792,8 @@
     },
     {
       "path": "docs/PULL_REQUESTS.md",
-      "bytes": 16532,
-      "sha256": "d339db0d6e7d11dbc460725471c9b092d717f0eb140b4cf45daa709bc8592d0e"
+      "bytes": 16746,
+      "sha256": "6d0ab14298503649387f04164bcbedef1d3287de539c7769ac90f476a6dd5fcc"
     },
     {
       "path": "docs/REPRODUCIBILITY.md",
@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 61423,
-      "sha256": "3e0855b5663f65979b9079b85384a39e9caaf3fd9509ee4a50576a2fa2f7f0fc"
+      "bytes": 61718,
+      "sha256": "fdbcca97b82bee6f5b46dc8e77fd6942aa642bbb704198c1dd925ce1ec626ba2"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -1237,13 +1237,13 @@
     },
     {
       "path": "hollow/parts/print_project.3mf",
-      "bytes": 1622294,
-      "sha256": "5426c4b2ae4e387f7c30858b17408ed9c44441a992b0bf20873cead9cd5ded66"
+      "bytes": 1622312,
+      "sha256": "07be1dd42d5b0fa969293b59eaba83d3598f61891bd25b1bdd9b4b719db0555e"
     },
     {
       "path": "hollow/parts/print_second.3mf",
-      "bytes": 1518461,
-      "sha256": "4af255cc2e4eb2d3cc180e7a258a2e99d3d17fd5579510fcd1392a26c82e449a"
+      "bytes": 1518478,
+      "sha256": "0ce233120642843ef0e1df6ae4f07a9e1abaff78f4fa96034b7a941cf0575f30"
     },
     {
       "path": "hollow/parts/trunk_bracket_left.step",
@@ -1302,8 +1302,8 @@
     },
     {
       "path": "hollow/print_project.py",
-      "bytes": 21015,
-      "sha256": "0a7dce8a665bb08965502fd359a17b66a80052410b25bec2c76e1c04865134ce"
+      "bytes": 21959,
+      "sha256": "7303746ebc0ba3bb83a479a3625671ab5d16b047619a1af79ec33acc86b6b6ed"
     },
     {
       "path": "hollow/print_replay.py",
@@ -1562,8 +1562,8 @@
     },
     {
       "path": "hollow/tests/test_print_project.py",
-      "bytes": 11581,
-      "sha256": "c99f0848e72799893a06ea503ee9dcd9b26f04b05d7311bdc8ccedc94364c736"
+      "bytes": 12008,
+      "sha256": "c56efc449d032a4af16809c419e349c1872a54d9af2aa98cd3711b6575322e69"
     },
     {
       "path": "hollow/tests/test_print_replay.py",
@@ -3781,5 +3781,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124152071
+  "total_bytes": 124153972
 }
