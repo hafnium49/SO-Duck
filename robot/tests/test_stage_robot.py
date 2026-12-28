@@ -959,12 +959,12 @@ def test_the_words_after_a_second_fall_at_the_same_reading_are_the_falls_alone(t
 
 @pytest.mark.parametrize("ohm, sound, falls", [(0.12, True, 0.0), (0.2, True, 0.0), (0.2, True, 0.0005), (0.45, False, 0.0), (0.6, False, 0.0)])
 def test_the_battery_that_a_walk_needs_is_told_from_its_resistance(tmp_path, ohm, sound, falls):
-    """In steps of 0.1 V, and with the arm drawing a share of its current at the hub already: at 0.45 ohm a walk's peaks take 8.6 V, more than two full cells give."""
+    """In steps of 0.1 V, and with the arm drawing a share of its current at the hub already: at 0.45 ohm a walk's peaks take 9.1 V, more than two full cells give."""
     rig, _ = duck(tmp_path, 3)
     battery_of(rig, ohm, falls=falls)
     assert take(rig, 3, "voltage") == (0 if sound else 1), tail(rig)
     need = json.loads((rig.folder / "battery.json").read_text())["walks_from_v"]
-    assert need == pytest.approx(max(7.0, 6.2 + 5.4 * ohm), abs=0.4)
+    assert need == pytest.approx(max(7.0, 6.2 + stage_robot.PEAK_A * ohm), abs=0.4)
     if not sound:
         stopped(rig, 3, "so a walk needs a battery of", "too weak for a walk")
 

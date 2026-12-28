@@ -1,4 +1,4 @@
-The bring-up rehearsed on the simulated bus, program 77574a0. Nothing here is hardware.
+The bring-up rehearsed on the simulated bus, program ab07a12. Nothing here is hardware.
 
 prepare: PASS: the seven servos are prepared. Next: CONVERSION.md.
 stage 1: PASS: stage 1. Every reading was inside its limit, after an end by hand at "Back to level".
@@ -12,7 +12,7 @@ stage 2: PASS: stage 2. Every reading was inside its limit, after an end by hand
     nearest to its limit: forearm_pitch: rests off its goal by 2.29 of 4.34 deg
     nearest to its limit: the warmest servo after a minute's hold 30.00 of 60 C
 stage 3: PASS: stage 3. Every reading was inside its limit, after an end by hand at "Let the weight hang".
-    277 readings held against a limit; 15 prompts end with Enter, 5 without; 35 minutes on the robot's clock; torque left on: none
+    278 readings held against a limit; 15 prompts end with Enter, 5 without; 35 minutes on the robot's clock; torque left on: none
     nearest to its limit: so a walk needs a battery of 7.00 of 8.1 V
     nearest to its limit: walking posture: the arm off its target 0.39 of 1 deg
     nearest to its limit: Arm after Walk: the arm off its hub 0.11 of 1 deg
