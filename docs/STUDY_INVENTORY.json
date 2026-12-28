@@ -2247,8 +2247,8 @@
     },
     {
       "path": "robot/tests/test_soles.py",
-      "bytes": 38744,
-      "sha256": "1455375d64a63bff4d84d7c5f7063e18c0f9593caa076d345b99f8923bfd53fc"
+      "bytes": 38784,
+      "sha256": "e29e0bb7947f63e5f020d7a419975a78484d684b2381e12770a70a83b3b44ca0"
     },
     {
       "path": "robot/tests/test_speed.py",
@@ -3363,7 +3363,7 @@
     {
       "path": "spikes/walking/free.txt",
       "bytes": 740,
-      "sha256": "0d067e5fce6c3ba56d80fb96b57ac922a73a5dfcb80079e527c27d53eb5b7b15"
+      "sha256": "501f8216cd0f1439b7531ae9fbe0123b8e58d27904f9a0bb4a9e0bfb4d5f08da"
     },
     {
       "path": "spikes/walking/friction.py",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124403208
+  "total_bytes": 124403248
 }
