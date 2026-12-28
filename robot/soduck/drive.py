@@ -10,7 +10,7 @@ import re
 import numpy as np
 
 from . import config
-from .controller import to_a_stand
+from .controller import seen_lying, to_a_stand
 from .stage import ALL_SILENT, BUILDER, FELL, LEG_HELD, OTHER_PAD, PLUGS, USB_CABLE, Stop
 
 TURNS_RAD_S = 0.2                    # 11 degrees a second
@@ -133,15 +133,12 @@ class Drive:
         to_a_stand(self.controller, self.cycle, self.rig.say, seconds)
 
     def look_on(self, upright, seconds=3.0):
-        """After the stop: whether the robot lies. The fall watch's own 35 degrees may be a robot that is carried nose down to its stand."""
-        self.before_look = list(self.rows)              # what led to the stop, for the advice
-        fall = self.controller.fall
-        before, self.watching = fall.fallen, False
-        read = [row["imu"][3:6] for row in self.run(seconds) if row is not None and row.get("imu") is not None]
-        fall.fallen, u = before, np.asarray(upright, float)
-        for i in range(0, max(1, len(read) - 24) if read else 0, 5):             # any half second: whoever sees it lie picks it up
-            v = np.mean(read[i:i + 25], axis=0)
-            fall.fallen = fall.fallen or float(v @ u) < np.cos(np.radians(LIES_DEG)) * float(np.linalg.norm(v) * np.linalg.norm(u))
+        """After the stop: whether the robot lies, in any half second, for whoever sees it lie picks it up. The fall watch's own 35 degrees may be a robot that is carried nose down
+        to its stand. False: the IMU could not tell."""
+        fall, u = self.controller.fall, np.asarray(upright, float)
+        seen = seen_lying(self.controller, seconds, self.rig.wait)
+        fall.fallen = fall.fallen or any(float(v @ u) < np.cos(np.radians(LIES_DEG)) * float(np.linalg.norm(v) * np.linalg.norm(u)) for v in seen)
+        return bool(seen)
 
     def linked(self):
         """A gamepad that went to sleep between two steps is woken before anything is asked of the arm."""

@@ -3,11 +3,14 @@
 import gzip
 import json
 import math
+import os
 import random
+import signal
 import sys
 import types
 import xml.etree.ElementTree as ET
 from collections import deque
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -1057,6 +1060,87 @@ def test_a_robot_that_goes_over_and_whose_arm_is_held_as_it_lands_has_fallen(tmp
     assert stage.Progress(rig.record, stage.program_digest()).fell() == 3
     record = rig.verdict(3)[1]
     assert "held back" in record["what"] and record["what"].endswith("; and the robot fell") and record["do"].startswith(stage.FELL), record
+
+
+def test_after_the_stop_the_look_at_the_trunk_moves_nothing_and_starts_nothing(tmp_path):
+    """For a second it ran the loop on: legs on their way to the other stance turned 5 degrees further under a caught hand, and an A set the policy walking again."""
+    rig, port = duck(tmp_path, 3, targets=("20",))
+    armprep.merge_config(rig.config, stage_3_up=[0.0, 0.0, 9.81])
+    stood, real = [], port.step
+
+    def legs():
+        return np.array([port.servos[i].true_position for i in config.LEG_IDS.values()]) * 360 / 4096
+
+    def step(dt):
+        real(dt)
+        if rig.held is not None and rig.held.machine.leg_goal is not None and not stood:
+            stood.append(legs())
+            raise KeyboardInterrupt
+    port.step = step
+    assert take(rig, 3, "soles", "study") == 1 and stood
+    assert np.abs(legs() - stood[0]).max() < 0.5
+    (tmp_path / "walk").mkdir()
+    rig, port = duck(tmp_path / "walk", 5)
+    cleared(rig)
+    walking(rig, {"left_y": -0.8}, 60.0)
+    fast, held, plain = [], [], port.step
+
+    def stride(dt):
+        plain(dt)
+        rows = rig.held.rows if rig.held is not None else ()
+        fast.extend([1] * bool(rows and rows[-1].get("policy") and (rows[-1].get("command") or [0])[0] > 0.05))
+        if len(fast) == 30 and not held:
+            held.append(rig.held)
+            raise KeyboardInterrupt
+    port.step = stride
+    look = rig_look(rig, lambda: rig.body.presses.__setitem__(slice(None), [("A", {}, 0.1), (None, {"left_y": -0.8}, 60.0)]))
+    with look:
+        assert take(rig, 5) == 1
+    assert held[0].machine.paused and held[0].machine.held and not held[0].rows[-1]["policy"]
+
+
+@contextmanager
+def rig_look(rig, act):
+    """act() as the look at the trunk after a stop begins."""
+    from soduck import drive
+    real = drive.seen_lying
+    drive.seen_lying = lambda *a: (act(), real(*a))[1]
+    try:
+        yield
+    finally:
+        drive.seen_lying = real
+
+
+def test_a_second_ctrl_c_does_not_lose_the_fall(tmp_path):
+    """The look says nothing for a second, so it is pressed again. The same command then went on to its PASS."""
+    rig, _ = duck(tmp_path, 3, targets=("20",))
+    tipping(rig)
+    armprep.merge_config(rig.config, stage_3_up=[0.0, 0.0, 9.81])
+
+    def go(port):
+        port.tips = 85.0
+        raise KeyboardInterrupt
+    on_the_way_to(rig, "20", go)
+    wait, n = rig.wait, []
+
+    def pressed(seconds):
+        n.append(1)
+        if len(n) == 25:
+            os.kill(os.getpid(), signal.SIGINT)
+        return wait(seconds)
+    with rig_look(rig, lambda: setattr(rig, "wait", pressed)):
+        assert take(rig, 3, "soles", "study") == 1
+    assert stage.Progress(rig.record, stage.program_digest()).fell() == 3
+
+
+def test_stage_3_asks_whether_it_fell_where_the_imu_could_not_tell(tmp_path):
+    """It goes over with its stand and the IMU's plug comes loose: nothing in the readings said so, and nobody was asked."""
+    rig, _ = duck(tmp_path, 3, targets=("20",))
+    on_the_way_to(rig, "20", lambda port: setattr(port.body, "imu", lambda: [0.0] * 6))
+    assert take(rig, 3, "soles", "study") == 1
+    assert "IMU" in rig.verdict(3)[1]["what"] and stage.Progress(rig.record, stage.program_digest()).floor() == 3
+    again, _ = duck(tmp_path, 3, targets=("20",))
+    assert take(again, 3, "soles", "study") == 0 and sum("stayed without a fall or a drop" in t for t in again.hands.asked) == 1
 
 
 def tipping(rig, picked_up=None):

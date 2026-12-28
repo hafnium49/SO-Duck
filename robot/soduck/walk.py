@@ -62,7 +62,8 @@ from . import config
 from . import policy
 from . import upkeep
 from . import watches
-from .controller import SILENT_S, Controller, deaf, heard, steady, to_a_stand
+from .watches import FALL_DEG
+from .controller import SILENT_S, Controller, deaf, heard, seen_lying, steady, to_a_stand
 from .policy import FAST_GAIT
 from .stage import RECORD, WALK, Progress, learned_pad, not_brought_up, program_digest
 
@@ -507,7 +508,7 @@ def subclass(upstream):
                 self.file_faults()
                 m = self.controller.machine if self.controller is not None else None
                 stands = m is None or m.mode != "walk" or m.held       # else it ended in the middle of a step, and nobody sees how that goes on
-                if self.on_floor and stands and self.brought_up is not None and not self.faults.get("floor"):
+                if self.on_floor and stands and self.brought_up is not None and not self.faults.get("floor") and self.upright():
                     try:
                         self.brought_up.off_floor()
                     except OSError as exc:
@@ -552,6 +553,14 @@ def subclass(upstream):
                     self.finish()
                 raise
             self.finish()
+
+        def upright(self):
+            """Held legs do not keep it from going over: it is seen for a second more. Where that does not show it standing, the next command asks whether it fell."""
+            c = self.controller
+            if c is None or c.machine.mode != "walk" or not c.powered:
+                return True
+            up, seen = np.asarray(c.fall.reference if c.fall.reference is not None else (0.0, 0.0, 1.0), float), seen_lying(c, 1.0, time.sleep)
+            return bool(seen) and all(float(v @ up) > np.cos(np.radians(FALL_DEG)) * float(np.linalg.norm(v) * np.linalg.norm(up)) for v in seen)
 
         def tell_the_end(self):
             c, hold = self.controller, False
