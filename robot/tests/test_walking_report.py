@@ -64,3 +64,22 @@ def test_the_record_is_of_the_parts_that_the_policy_is_cleared_for():
     gate = json.loads((DATA / "walk_gate.json").read_text(encoding="utf-8"))
     for key in ("policy_sha256", "contract_sha256", "model_sha256"):
         assert OWNERS[key] == cleared[key] == gate[key], key
+
+
+def test_the_legs_current_is_the_one_that_the_budget_and_stage_3_use():
+    """Until 2026-12-26 both went by another policy's walk, which takes a third less from the battery."""
+    from soduck import stage_robot
+    root = WALKING.parents[1]
+    rows = [[c.strip() for c in line.strip("|").split("|")] for line in (WALKING / "leg_load.txt").read_text(encoding="utf-8").splitlines()]
+    rows = [r for r in rows if len(r) == 9 and r[0].startswith("SO-Duck")]
+    assert len(rows) == 35 and not any("FELL" in r[0] for r in rows)
+    supply, motor = ([[float(x) for x in r[k].split(" / ")] for r in rows] for k in (4, 5))
+    assert stage_robot.PEAK_A == max(s[1] for s in supply)
+    mean, peak, most = (max(m[k] for m in motor) for k in range(3))
+    wiring = (root / "WIRING.md").read_text(encoding="utf-8")
+    assert f"I_walk: {mean:.1f} A, estimated in simulation** (99th percentile {peak:.1f} A, largest {most:.1f} A)" in wiring
+    assert f"**{mean * 1.05 + 5.9:.1f} A** with the simulated {mean:.1f} A" in wiring and f"which is {1.25 * (mean * 1.05 + 5.9):.1f} A with the simulated I_walk" in wiring
+    assert f"walking takes {max(s[0] for s in supply):.1f} A on average and {stage_robot.PEAK_A} A at its peaks" in wiring
+    bringup = (root / "BRINGUP.md").read_text(encoding="utf-8")
+    assert f"at walking's peaks, {stage_robot.PEAK_A} A, and stage 5 walks only on a battery that stays above {stage_robot.REGULATOR_V} V then" in bringup
+    assert "0.5 A of it more than at the hub" in bringup and f" With that, 0.1 V of sag means a walk from {stage_robot.REGULATOR_V + 0.1 * stage_robot.PEAK_A / 0.5:.1f} V on" in bringup

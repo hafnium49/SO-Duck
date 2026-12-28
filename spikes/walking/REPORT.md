@@ -228,6 +228,22 @@ What no earlier trial had, at the held ranges. Five robots of each: the nominal 
 - **A hard floor may be uneven by a few millimetres.** A door sill or the edge of a mat is more than that. Carpet gives way, and was not tried. Foam mats [were](#on-foam-mats).
 - **Pushes:** the SO-Duck takes them better than the stock Duck, in a walk and, from 15 N on, standing.
 
+### What it asks of the leg servos
+
+[`leg_load.py`](leg_load.py) keeps the current of each leg servo, 500 times a second, for 20 s of each command ([output](leg_load.txt)). Both Ducks get the same commands, at the held ranges.
+
+| | Stock Duck | SO-Duck |
+| --- | ---: | ---: |
+| Supply current of the ten leg servos in the worst walk, mean; 99th percentile | 1.6; 5.6 A | 2.8; 6.5 A |
+| Heat in the warmest servo, a knee, mean of four walks | 3.1 W | 4.3 W |
+| Heat in the ankles' servos, the warmer of the two | 1.0 W | 2.5 W |
+| The longest that a servo is at its torque limit | 2.7 % of the time | 16.6 % |
+
+- **Its legs run warmer than the stock Duck's:** the knees by 1.4 times, the ankles by 2.4. A servo's rise over the room goes with its heat, so a knee that gets 20 °C warmer on the stock Duck would get some 28 °C warmer here. How fast either warms is not known. Stage 5's walks last seconds, and the program stops a walk 10 °C below a servo's own limit.
+- **It is the policy's way of walking more than the weight.** On upstream's policy a robot of nearly this weight took 2.0 A ([`walk_current.txt`](../electrical/walk_current.txt)). This one lifts its feet more and moves to every side, which the stock Duck hardly does.
+- **The battery's budget goes by these figures now** ([WIRING.md](../../WIRING.md#current-at-the-battery)): I_walk is 10.0 A in place of 8.6 by the specification's Kt. Stage 3 works out from 6.5 A in place of 5.4 how far a battery would sag in a walk, so stage 5 asks for a fuller one.
+- The four robots with every fault at once take no more, 2.5 A and 5.7 A at the most, for their lower battery gives less.
+
 ## Another policy file
 
 Everything that depends on the file is in two small files beside it, `<policy>.contract.json` and `<policy>.cleared.json`, and in the walking stance. For a new file:
