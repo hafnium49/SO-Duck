@@ -101,6 +101,51 @@ class RunChecksTests(unittest.TestCase):
         one.write_text(one.read_text(encoding="utf-8").replace("ubuntu-latest", "windows-latest"), encoding="utf-8")
         self.assertEqual({r[2] for r in run_checks.run(["one"], lambda _: None)}, {"passed", "not run: an install"} if os.name == "nt" else {"not run: needs Windows"})
 
+    def as_asked(self, wanted):
+        one = run_checks.FLOWS / "one.yml"
+        one.write_text(one.read_text(encoding="utf-8").replace("      - run: python -m pip", f"        with:\n          python-version: '{wanted}'\n      - run: python -m pip"), encoding="utf-8")
+
+    def test_a_workflow_runs_with_the_python_it_asks_for_or_says_so(self):
+        """Lines that only 3.12 can read landed while everything ran here with 3.13."""
+        self.assertEqual({run_checks.version(n) for n in ("checks", "robot", "smoke", "study-integrity")}, {"3.11"})
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(setattr, run_checks, "KEPT", run_checks.KEPT)
+        run_checks.KEPT = Path(folder.name)
+        self.flow("true")
+        self.as_asked("3.99")
+        self.assertEqual(run_checks.version("one"), "3.99")
+        said = [r[2] for r in run_checks.run(["one"], lambda _: None)]
+        self.assertEqual(said[0], "not run: no python3.99 here")
+        self.assertTrue(all(s == f"passed with Python {run_checks.HERE}, not 3.99" for s in said[2:]), said)
+        self.flow("false")
+        self.as_asked("3.99")
+        self.assertEqual(run_checks.main(["one"]), 1)
+        if os.name == "nt":
+            return
+        own = run_checks.kept("3.99")                   # a stand-in that says it is 3.99 and marks what it runs
+        own.parent.mkdir(parents=True)
+        own.write_text(f'#!/bin/sh\n[ "$1" = -m ] && exit 7\ncase "$2" in *version_info*) echo 3.99;; *) exec "{run_checks.sys.executable}" "$@";; esac\n', encoding="utf-8")
+        own.chmod(0o755)
+        self.assertEqual(run_checks.python_for("3.99"), (str(own), True))
+        self.flow("! python -m something")
+        self.as_asked("3.99")
+        self.assertEqual([r[2] for r in run_checks.run(["one"], lambda _: None)], ["passed", "not run: an install", "passed", "passed", "passed"])
+
+    def test_a_program_that_the_workflows_python_cannot_read_fails(self):
+        self.assertEqual(run_checks.reads_as(run_checks.HERE), [])
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(setattr, run_checks, "ROOT", run_checks.ROOT)
+        run_checks.ROOT = Path(folder.name)
+        (run_checks.ROOT / "good.py").write_text("x = 1\n", encoding="utf-8")
+        (run_checks.ROOT / "bad.py").write_text("x = 1\nx = = 2\n", encoding="utf-8")
+        self.assertEqual([line.split(": ")[0] for line in run_checks.reads_as(run_checks.HERE)], ["bad.py:2"])
+        self.flow("true")
+        self.as_asked(run_checks.HERE)
+        self.assertEqual([r[2] for r in run_checks.run(["one"], lambda _: None)][0], "FAILED")
+        self.assertEqual(run_checks.main(["one"]), 1)
+
     def test_an_unknown_name_is_refused(self):
         with self.assertRaises(SystemExit):
             run_checks.main(["no-such-flow"])
