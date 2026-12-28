@@ -130,7 +130,7 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
         echo "== looking for the walking policy on this PC; with many files that takes some minutes"
         while IFS= read -r -d '' f; do
             [[ $(sum256 < "$f") == "$want "* ]] || continue
-            cp "$f" "$own/policy.onnx.part" && echo "$want" > "$own/policy.found" && mv "$own/policy.onnx.part" "$own/policy.onnx" && rm -f "$own/policy.before"
+            cp "$f" "$own/policy.onnx.part" && echo "$want" > "$own/policy.found" && mv "$own/policy.onnx.part" "$own/policy.onnx"
             echo "== the walking policy: $f"
             break
         done < <(find "$HOME" -name '*.onnx' -type f -size -50M -print0 2>/dev/null)
@@ -153,7 +153,8 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
     elif [[ ! -f $own/policy.onnx ]]; then
         kind=policy
     fi
-    [[ $kind != none && $what == [3-6] ]] || return 0   # the others run no policy on the legs
+    [[ $kind != none ]] || rm -f "$own/policy.before"
+    [[ $kind != none && ( $what == [3-6] || $what == 1 && -s $own/policy.before ) ]] || return 0       # the others run no policy on the legs
     missing="the walking policy's $([[ $kind == policy ]] && echo "file is" || echo "contract file is") not on this PC"
     save_it="Save the policy file (SHA-256 ${want:0:12}...) and its contract file anywhere in your home folder ($HOME), then run it again (OWNER_TASKS.md, section 5)."
     [[ -s $own/policy.before ]] || stop "$missing" "$save_it"
@@ -206,7 +207,12 @@ send_program() {
         printf '\n>>> The program or the stored motions on this PC are not those that the Duck was brought up with (its stages %s).\n    With the new ones those stages come again. Take the new ones if a session mended something for you, or if you want what is new and have the evenings. After a repair n is the shorter way: with the new ones no step counts that passed before it.\n' "$lost"
         yes_or_no "Take the new ones? n goes on with those on the Duck." || { remote <<<'for f in policy.onnx policy.contract.json policy.cleared.json; do [[ -s ~/so_duck/$f || ! -s ~/so_duck.new/$f ]] || cp ~/so_duck.new/$f ~/so_duck/; done; rm -rf ~/so_duck.new'; echo "It goes on with those on the Duck."; return 0; }
     fi
-    [[ -z $missing ]] || stop "$missing" "$save_it Or answer n, if it asks whether to take the new ones."
+    if [[ -n $missing ]]; then
+        [[ $what == 1 || -z $lost ]] && remote <<<'[[ -s ~/so_duck/policy.onnx && -f ~/so_duck/robot/soduck/stage.py ]] && rm -rf ~/so_duck.new' ||
+            stop "$missing" "$save_it Or answer n, if it asks whether to take the new ones."
+        echo "It goes on with the program and the policy that are on the Duck."
+        return 0
+    fi
     remote <<EOF
 $COMMON
 set -e
