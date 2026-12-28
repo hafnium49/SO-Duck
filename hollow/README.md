@@ -172,7 +172,7 @@ OPENBLAS_NUM_THREADS=1 python hollow/postures.py
 python hollow/stiffness.py --check
 ```
 
-These need PrusaSlicer or more time and are run by hand after a change to a part or its settings: `print_project.py --slice`, `print_replay.py --settings print --verify`, `strength.py`, `fine_strength.py`, `saddle_loads.py` and `path_stiffness.py`.
+These need PrusaSlicer or more time and are run by hand after a change to a part or its settings: `print_project.py --slice`, `print_replay.py --settings print --verify`, `strength.py`, `fine_strength.py`, `walk_strength.py`, `saddle_loads.py` and `path_stiffness.py`.
 
 [`tests/`](tests/) checks the parts in CAD.
 

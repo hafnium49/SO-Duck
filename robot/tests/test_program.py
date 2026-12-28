@@ -701,6 +701,20 @@ def test_a_pickup_stopped_after_the_jaw_closes_and_before_the_lift_keeps_the_cub
     assert widest == pytest.approx(0.06)                # the jaw never opened: the cube is kept
 
 
+def test_walk_never_starts_with_the_arm_on_its_pad():
+    m = ModeMachine({"hub_to_park": Motion([HUB, PARK])}, HUB, PARK)
+    st = Status(present=PARK.copy(), jaw=0.0, stance="walking", jaw_open=True)
+    for press in (gp.Intent("start"), gp.Intent("mode", "walk"), gp.Intent("pause"), gp.Intent("walk", (0.1, 0.0, 0.0))):
+        for cycles in (1, 50):
+            out = run(m, st, [press], cycles=cycles)
+            assert m.mode == "park" and out.walk is None, press
+    assert np.allclose(st.present, PARK)
+    m.mode, m.hold = "arm", HUB.copy()                   # and by the arm's own reading, wherever the program believes it to be
+    st.present = PARK.copy()
+    out = Output()
+    assert not m._carries(st, out) and "off the carry posture: not walking" in out.messages[-1]
+
+
 def test_walk_is_refused_half_way_and_never_starts_at_the_study_stance():
     sets, restance, study_hub = half_way_setup()
     m = ModeMachine(sets=sets, restance=restance)

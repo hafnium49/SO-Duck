@@ -5,6 +5,7 @@
 #   bash robot/stage.sh 1            stage 1; then 2, 3, 4, 5 and 6. Stage 2 runs on this PC, the others on the Duck
 #   bash robot/stage.sh inspection   what the robot's runs since the last inspection showed (MAINTENANCE.md)
 #   bash robot/stage.sh inspected    the inspection is done; with a number, the hours of walking to the next one
+#   bash robot/stage.sh mount-changed    a new neck mount is on; with a number, the hours that it may walk
 #
 # It says what to do by hand and waits for Enter, takes the readings, holds them against the checklist and ends in PASS or
 # STOP. A STOP says in one line what to do; the same command then goes on from there. Results: ~/so-duck-record.
@@ -17,8 +18,8 @@
 set -euo pipefail
 what=${1:-}
 case $what in
-    prepare | inspection | inspected | [1-6]) ;;
-    *) sed -n '2,15p' "$0"; exit 2 ;;
+    prepare | inspection | inspected | mount-changed | [1-6]) ;;
+    *) sed -n '2,16p' "$0"; exit 2 ;;
 esac
 here=$(cd "$(dirname "$0")" && pwd)
 unset SODUCK_DRY                # sitting.sh's: here every command is a real one
@@ -348,12 +349,13 @@ case $what in  # what is done by hand before the power comes on; no plug is touc
     [4-6]) before="The stop pressed, $ON_STAND, its hold-down cord taken off. Lay the arm on its pad, the jaw closed. Switch the Duck on with its battery charged, the stop still pressed." ;;
 esac
 [[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
-[[ $what == inspect* || $what == 2 ]] || pause "$before"
-if [[ $what == inspect* ]]; then
+[[ $what == inspect* || $what == mount-changed || $what == 2 ]] || pause "$before"
+if [[ $what == inspect* || $what == mount-changed ]]; then
     asked="soduck hours"
-    if [[ $what == inspected ]]; then
-        [[ -z ${2:-} || $2 =~ ^[0-9]+(\.[0-9]+)?$ ]] || stop "\"$2\" is not a number of hours" "Type the hours alone, as in: bash robot/stage.sh inspected 10"
+    if [[ $what != inspection ]]; then
+        [[ -z ${2:-} || $2 =~ ^[0-9]+(\.[0-9]+)?$ ]] || stop "\"$2\" is not a number of hours" "Type the hours alone, as in: bash robot/stage.sh $what 4"
         asked="soduck inspected ${2:+--interval $2}"
+        [[ $what == inspected ]] || asked="soduck mount-changed ${2:+--limit $2}"
     fi
     reach
     code=0
