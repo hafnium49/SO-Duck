@@ -165,9 +165,9 @@ def test_ctrl_c_reaches_the_program_on_the_duck_and_its_results_come_back(window
     terminal.until(f"still {count + 12}\\b")
     terminal.type("\x03")
     terminal.until("STOP: .*ended by hand")
-    terminal.until("switch the Duck off now.*Type y or n")
+    terminal.until("switch the Duck.s computer off now.*Type y or n")
     terminal.type("\n")                                                  # an Enter alone is no answer
-    terminal.until("switch the Duck off now.*Type y or n")
+    terminal.until("switch the Duck.s computer off now.*Type y or n")
     terminal.type("n\n")
     assert terminal.ended() == 1
     assert list((desk.pc / "so-duck-record/stages/stage4").glob("stage4_*.json"))
@@ -175,7 +175,7 @@ def test_ctrl_c_reaches_the_program_on_the_duck_and_its_results_come_back(window
     again = Terminal(terminal.command, terminal.env)
     again.until("Then press Enter")
     again.type("\n")
-    again.until("switch the Duck off now")
+    again.until("switch the Duck.s computer off now")
     again.type("y\n")
     again.until("Switch the power off now")
     assert again.ended() == 0 and (desk.pi / "down").exists()

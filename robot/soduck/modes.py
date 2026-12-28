@@ -111,7 +111,7 @@ STARTED, START_FIRST = "it is started already", "start first: hold A, or type st
 HANDS_AWAY = "the jaw is free: hands away, the arm sets off in three seconds"
 KEPT_AGAIN = "something keeps the jaw from its range again: the arm waits. Empty the gripper"
 OR_B, OR_HOLD_B = ", or B", ", or hold B to stay on the pad"
-STILL_WAITS = "it waits for the jaw still: empty the gripper, or B"
+STILL_WAITS = "it waits for the jaw still: B first, then empty the gripper"
 NOT_IN_PARK = "that does nothing in Park: Y held (unpark) takes the arm off its pad, B held (shutdown) switches off"
 NOT_IN_WALK = "that does nothing in Walk: Y (arm) first"
 NOT_IN_ARM = "that does nothing in Arm: it is for Park"
@@ -535,7 +535,7 @@ class ModeMachine:
             self.jaw = clamp_jaw(clamp_jaw(self.jaw, motion.start_jaw), motion.jaw)
             out.jaw = self.jaw
             if not self._hand_s and (self.pending is None or (self.pending[0] is not motion and self.pending[0].name != motion.name) or status.critical):    # then again and again
-                self._say(out, f"waiting for the jaw before {motion.name or 'the motion'} (empty the gripper, or {'hold B to stay on the pad' if self.mode == 'park' else 'B'})")
+                self._say(out, f"waiting for the jaw before {motion.name or 'the motion'} ({'hold' if self.mode == 'park' else 'press'} B first, then empty the gripper)")
             self.pending = (motion, after)
             out.pose = self.hold
             return False
@@ -1848,7 +1848,7 @@ class ModeMachine:
                 if not shut or rising:
                     out.pose = self.hold
                     if not shut and not self._hand_s:
-                        self._say(out, "parking: waiting for the jaw to close (empty the gripper)")
+                        self._say(out, "parking: waiting for the jaw to close (press B first, then empty the gripper)")
                     elif shut and not self._rise_told and self._rise > 25:
                         self._rise_told = True
                         self._say(out, "parking: the arm comes up first, up to three seconds")

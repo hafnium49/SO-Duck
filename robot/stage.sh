@@ -527,7 +527,7 @@ yes_or_no() {  # what is asked. 0: yes. An Enter alone is asked again: after a p
 
 offer_off() {  # after a command that leaves the Duck on. One that is switching itself off already is not asked about
     remote <<<'[[ $(systemctl is-system-running 2>/dev/null) != stopping ]]' 2>/dev/null || return 0
-    if yes_or_no "The robot on its stand or held, the stop pressed: switch the Duck off now?"; then switch_off; else echo "It stays on. Before its power goes off: bash robot/stage.sh off"; fi
+    if yes_or_no "Do not touch the power switch yet. Is the robot on its stand or held, and the stop pressed? Then shall this command switch the Duck's computer off now?"; then switch_off; else echo "It stays on. Before its power goes off: bash robot/stage.sh off"; fi
 }
 
 walk_record() {  # the last walk's recording, from the Duck; one that went off with its walk is fetched before the next
@@ -695,9 +695,9 @@ options="--record ~/so_duck_record"
 code=0
 on_pi robot -m soduck stage "$what" "$options" || code=$?
 if ((code == 255)); then
-    printf '\nSTOP: the connection to the Duck was lost.\nWhat to do: Hold the arm, or the robot if it hangs or stands, then press the stop. Then run the same command again: it goes on from there.\n' >&2
+    printf '\nSTOP: the connection to the Duck was lost.\nWhat to do: Let go of the gamepad'\''s sticks. If the robot stands on the floor or hangs, hold it by its body, not by its arm. If it is on its stand with the cord on, put an open hand under the arm. Then press the stop. Then run the same command again: it goes on from there.\n' >&2
 elif ((code > 1)); then
-    printf '\nSTOP: the program on the Duck ended by itself (%s).\nWhat to do: Hold the arm, or the robot if it hangs or stands, then press the stop. Then run the same command again: it goes on from there.\n' "$code" >&2
+    printf '\nSTOP: the program on the Duck ended by itself (%s).\nWhat to do: Let go of the gamepad'\''s sticks. If the robot stands on the floor or hangs, hold it by its body, not by its arm. If it is on its stand with the cord on, put an open hand under the arm. Then press the stop. Then run the same command again: it goes on from there.\n' "$code" >&2
 fi
 ((code == 255)) || [[ $what == 1 ]] || hours_kept
 if fetch "$what"; then echo "Results: $rec/stage$what"; for_a_session "$rec/stage$what"; else echo "The results are still on the Duck; they are fetched before they are needed."; fi
@@ -713,5 +713,5 @@ if ((code == 0)); then
 else
     ((code != 255)) || exit 1
 fi
-if yes_or_no "The robot on its stand or held, the stop pressed: switch the Duck off now? Left on, it empties the battery in a few hours. Its power switch is touched only after this."; then switch_off; else echo "It stays on. Before its power goes off: bash robot/stage.sh off"; fi
+if yes_or_no "Do not touch the power switch yet. Is the robot on its stand or held, and the stop pressed? Then shall this command switch the Duck's computer off now? It says when the power switch may follow. Left on, it empties the battery in a few hours."; then switch_off; else echo "It stays on. Before its power goes off: bash robot/stage.sh off"; fi
 exit $((code > 0))

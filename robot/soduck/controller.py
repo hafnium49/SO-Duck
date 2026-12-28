@@ -902,12 +902,7 @@ class Controller:
         if self.leg_off_s >= LEG_OFF_S and not self.leg_told:
             self.leg_told = True
             name = config.STUDY_LEGS[int(off.argmax())]
-            try:
-                gone = not self.hwi.bus.read_register(config.LEG_IDS[name], "Torque_Enable")
-            except Exception:
-                gone = False
-            if gone:                             # its servo has let go: nothing holds that leg, and its horn is tight
-                self.let_go, self.next_let_go = self.let_go | {config.LEG_IDS[name]}, 0.0        # the watch says so, in this cycle
+            if self._limp(name):
                 return
             heading = self.machine.heading           # on its way home the arm goes on: there the robot stands best
             if heading is None:
@@ -915,6 +910,16 @@ class Controller:
             self._tell(f"servo {config.LEG_IDS[name]}: {name} stands {off.max():.0f} deg off its goal. Take hold of the robot by its body" +
                        {"pad": ", and keep it until the arm is on its pad", "hub": ". The arm goes back to its hub: there support it too and press the stop",
                         None: ". If something of yours is caught there, or nothing holds that leg, support the arm too and press the stop"}[heading], True)
+
+    def _limp(self, name):
+        """Whether that leg servo has let go: then nothing holds that leg, and its horn is tight. The watch says so, in this cycle."""
+        try:
+            gone = not self.hwi.bus.read_register(config.LEG_IDS[name], "Torque_Enable")
+        except Exception:
+            gone = False
+        if gone:
+            self.let_go, self.next_let_go = self.let_go | {config.LEG_IDS[name]}, 0.0
+        return gone
 
     def _caught(self, out):
         """A finger in a joint of the legs while they move on the stand. Their stop as at B keeps the path's pose, and the trim goes on
@@ -930,10 +935,12 @@ class Controller:
         if self.caught_s < (CAUGHT_S if m.legs_move else LEFT_S):
             return False
         self.legs_went, self.caught_s = False, 0.0
+        name = config.STUDY_LEGS[int(off.argmax())]
+        if self._limp(name):
+            return True
         if self.legs is not None:
             self.legs.trim = np.where(off > LEFT_DEG, 0.0, self.legs.trim)       # the others go on carrying what they carry
         self.inject.append(gp.Intent("stop", why="caught"))
-        name = config.STUDY_LEGS[int(off.argmax())]
         self._tell(f"something holds servo {config.LEG_IDS[name]}: {name}, so the legs stay where they are and push no longer. If something of yours is caught there, "
                    "press the stop. If not, free that joint, hands clear, and " + ("hold Y again" if m.mode == "park" else "give the stance again"), True)
         return True

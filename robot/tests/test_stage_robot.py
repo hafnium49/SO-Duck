@@ -569,7 +569,9 @@ def walks_at_once(rig):
 
 STAGE_3 = [
     ("a leg gives way as the servos take hold", ("hold",), lambda r: when(r, "started in Park", lambda q: gives_way(leg(q, "left_knee"), 7.0)), ("the legs hold their posture within",)),
-    ("a leg gives way as the feet hang", ("hold",), lambda r: when(r, "both feet hang free: yes", lambda q: gives_way(leg(q, "left_knee"), 7.0)), ("hanging, the legs hold their stance within",)),
+    ("a finger in a leg joint as the legs go to their stance", ("hold",), lambda r: when(r, "both feet hang free: yes", lambda q: gives_way(leg(q, "left_knee"), 7.0)),
+     ("something holds servo 23", "If something of yours is caught there, press the stop",)),
+    ("a leg gives way as the feet hang", ("hold",), lambda r: when(r, "the legs stand at their stance", lambda q: gives_way(leg(q, "left_knee"), 7.0)), ("hanging, the legs hold their stance within",)),
     ("a foot touches during a reach", ("study",), lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "feet", (True, False))), ("study 20: the feet touched nothing",)),
     ("the arm held short of a posture", ("study",), lambda r: when(r, "The stored postures, the study", lambda q: short_of(q, "20")), ("study 20: the arm off its target",)),
     ("a leg gives way during a reach", ("study",), lambda r: on_the_way_to(r, "20", lambda q: gives_way(leg(q, "left_knee"), -5.6)), ("left_knee stands", "horn slips")),
@@ -2293,7 +2295,15 @@ def test_a_leg_joint_that_something_holds_as_the_legs_change_is_named(tmp_path):
         ankle.step = lambda dt: ankle.set("Present_Position", int(at))
     when(rig, "to their other stance", held)
     assert take(rig, 3, "walking") == 1
-    record = stopped(rig, 3, "the legs off theirs")
+    record = stopped(rig, 3, "something holds servo 24", "left_ankle")
+    assert "a cable" in record["do"]
+
+
+def test_a_leg_joint_that_gives_way_as_the_legs_have_changed_is_named(tmp_path):
+    rig, port = duck(tmp_path, 3)
+    when(rig, "at the other stance's hub", lambda r: gives_way(port.servos[config.LEG_IDS["left_ankle"]], 7.0))
+    assert take(rig, 3, "walking") == 1
+    record = stopped(rig, 3, "stance, the legs off theirs")
     assert "left_ankle" in record["do"] and "a cable" in record["do"]
 
 
