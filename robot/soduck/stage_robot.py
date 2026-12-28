@@ -934,7 +934,7 @@ def voltage(rig, sheet):
     which it was lowered into, the gears' friction holds up to half of the load, and the motors may draw next to nothing."""
     drive = hub_at(rig, sheet, "study")
     jaw_closed(drive)                                    # closed it still stands 16 mm open: a thread is not held between the tips
-    rig.leave = "Take the weight and its thread off the jaw."      # whatever stops from here on says so
+    rig.leave = "One hand under the arm, take the weight and its thread off the jaw with the other."      # whatever stops from here on says so
     rig.ask("Tie the thread with the 100 g weight round the fixed jaw, just behind its tip, so that the weight hangs 15 to 20 cm below it, and wind up what is over: longer, it lies on the table at the end or catches on the robot on the way. A turn of tape over the knot. The arm stands still meanwhile.")
     rig.ask("Let the weight hang. Hands clear: on Enter the arm goes to its heaviest posture, by itself.")
     try:
@@ -1127,7 +1127,7 @@ TEMPLATE = "Open the mat on a level floor with a metre free all round it, lay th
 FIRST_STAND = ("The first stand under the policy is on the board on the play mat, as in stage 4: a fall there lands on foam. Open the mat on a level floor with a metre free all round it, and lay the thin board on its middle. Press on each corner of the board: if it rocks on a seam of the mat, move it. ")
 BARE_FLOOR = ("The robot stays on its stand for this. The walks are on a hard, level, bare floor with two metres clear, for on the mat the robot falls as it walks. Choose the place and measure it: lay the thin board on that floor and the angle gauge on the board. "
               "Set the gauge to zero, then turn it end for end: it shows twice the slope now, and that may be 2 degrees at most, along the walk and across it. Mark the place with tape, clear of the play mat and 1.5 m from its middle at most: the stop's lead is 2 m long. A fall there most likely cracks the neck mount, so have the second printed one at hand. ")
-BEHIND = {("x", 1): "Walk along behind it.", ("x", -1): "It comes towards you: first move the PC and the leads aside, two metres behind you are clear too. Stand well back at the start, and step back before it.",
+BEHIND = {("x", 1): "Walk along behind it.", ("x", -1): "It comes towards you: see that the PC and the leads lie aside, and two metres behind you are clear too. Stand well back at the start, and step back before it.",
           ("y", 1): "Go along to that side with it, so that you stay behind it.", ("y", -1): "Go along to that side with it, so that you stay behind it.",
           ("yaw", 1): "Go round with it, so that you stay behind it and the cord does not wind round the arm.",
           ("yaw", -1): "Go round with it, so that you stay behind it and the cord does not wind round the arm."}
@@ -1713,8 +1713,8 @@ def steps_of(rows):
 def walk_it(rig, drive, command, k, sign):
     """One command from the gamepad: the cycles walked on it, or None if the soles read too far off for any walk."""
     where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, " + (
-        "the stop goes to the place that has it first, and the PC near it, then the robot, lifted as before, soles flat. " if getattr(rig, "walk_told", False) else
-        "first lay the stop beside a place that has it, and bring the PC near it. Then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it down there, soles flat. ") + BEHIND[command['axis'], sign] + " "
+        "the stop goes to the place that has it first, and the PC to its right, out of the walk's way, then the robot, lifted as before, soles flat. " if getattr(rig, "walk_told", False) else
+        "first lay the stop beside a place that has it, and the PC to its right, out of the walk's way. Then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it down there, soles flat. ") + BEHIND[command['axis'], sign] + " "
     walk = f"walk it {command['say']} for {command['seconds']:g} seconds, then let the stick go."
     if getattr(rig, "walk_told", False):                 # the whole of it was said before the first walk
         rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, let the stick go and take it by its body, then press the stop.")
@@ -1787,7 +1787,7 @@ def on_both_soles(rows, seconds=2.0):
 
 
 def stood_still(sheet, data, say, stopped, trembles=False):
-    sheet.reading(f"{say}: stands still after", stopped, "s", high=data["stop_s_max"], do="Hold the robot by its body, then press the stop. " + (TREMBLES if trembles else "If it stepped on with the sticks let go, a stick rests off its middle: "
+    sheet.reading(f"{say}: stands still after", stopped, "s", high=data["stop_s_max"], do=(TREMBLES if trembles else "If it stepped on with the sticks let go, a stick rests off its middle: "
                   "move it to its end and let it spring back a few times, and if it repeats, take another gamepad, whose controls bash robot/stage.sh gamepad learns"))
 
 

@@ -256,7 +256,7 @@ def test_a_stop_with_the_weight_on_the_arm_says_to_take_it_off(tmp_path):
     rig, _ = duck(tmp_path, 3)
     rig.hands.answers["Does the weight hang free"] = "n"
     assert take(rig, 3, "voltage") == 1
-    assert any("Take the weight and its thread off the jaw." in t for t in rig.said[-3:]), tail(rig)
+    assert any("One hand under the arm, take the weight and its thread off the jaw with the other. " in t for t in rig.said[-3:]), tail(rig)
     (tmp_path / "again").mkdir()
     rig, _ = duck(tmp_path / "again", 3)
     rig.on_say["Walk is refused in the study"] = lambda r: (_ for _ in ()).throw(KeyboardInterrupt())
@@ -984,7 +984,7 @@ def test_stage_4_stops(tmp_path, change, words):
     change(rig)
     assert take(rig, 4) == 1
     stopped(rig, 4, *words)
-    assert any("first lift it onto its stand with both hands" in t for t in rig.said) or "100.5 mm" in words[0]    # there nothing had torque yet
+    assert any("Then lift the robot by its sides" in t for t in rig.said) or "100.5 mm" in words[0]    # there nothing had torque yet
 
 
 def test_a_robot_that_rolls_onto_one_foot_as_it_reaches_is_no_turned_board(tmp_path):
@@ -2500,3 +2500,15 @@ def test_the_person_is_told_where_to_be_for_each_way_the_robot_goes(tmp_path):
         assert stage_robot.walk_it(rig, drive, {"say": "that way", "axis": axis, "seconds": 5}, stage_robot.AXES[axis], sign) is None
         assert where in said[-1] and "press A on the gamepad and let it go" in said[-1] and "press the stop" in said[-1]
     assert "never by its arm" in said[0] and all(len(t) < 0.7 * len(said[0]) for t in said[1:]), [len(t) for t in said]       # the whole of it once
+
+
+def test_a_stage_left_at_a_prompt_before_the_servos_take_hold_says_what_to_press(tmp_path):
+    """It said: what the line above says. The line above said: release the stop."""
+    rig, _ = duck(tmp_path, 4)
+
+    def leaves(prompt):
+        raise KeyboardInterrupt
+    rig.hands.answers["Hold a ruler to both of the template's bars"] = leaves
+    assert take(rig, 4) == 1
+    stopped(rig, 4, "ended by hand", "Press the stop and leave it pressed")
+    assert not any("Then lift the robot" in t for t in rig.said)
