@@ -49,7 +49,7 @@ ZERO = (
     ("shoulder_yaw", "the forearm, now lying forward", "to the robot's left",
      "straight ahead: the thread over its middle hangs on the sheet's centre line at the board's front edge"),
     ("forearm_roll", "the gripper", "to the robot's right",
-     "straight back: the thread over the jaws' tips hangs on the centre line of the stand's rear shelf"),
+     "straight back: the thread over the jaws' tips hangs on the centre line of the stand's tail shelf"),
     ("wrist_flex", "the gripper", "so that its tip rises", "the flat top of the wrist level (gauge: 0)"),
     ("wrist_roll", "the gripper", "clockwise, seen from its tip",
      "its flat top 2.8 degrees higher on the robot's right side (gauge: 2.8)"),
