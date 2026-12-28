@@ -24,7 +24,7 @@ HURT = ("a plug comes loose", "a plug has no contact for a moment", "the stop is
         "Ctrl-C", "Enter without having done it", "one servo is left out of the chain", "two are plugged in at once", "nothing")
 MOMENTS = 2200                           # exchanges on the bus that a whole run takes, about
 # What the last line has to have in it, so that a person knows what to do.
-SAYS = {"a plug comes loose": "every servo's plug", "a plug has no contact for a moment": "every servo's plug", "Ctrl-C": "same command again", "the stop is pressed": "supply is on", "the USB plug is pulled": "USB", "the supply is 12 V": "7.4|7.5",
+SAYS = {"a plug comes loose": "servo's plug", "a plug has no contact for a moment": "servo's plug", "Ctrl-C": "same command again", "the stop is pressed": "supply is on", "the USB plug is pulled": "USB", "the supply is 12 V": "7.4|7.5",
         "the supply is a 5 V one": "7.4|7.5|supply", "two are plugged in at once": "only one"}
 
 
