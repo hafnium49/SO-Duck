@@ -117,8 +117,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 34290,
-      "sha256": "cd20f148e006309993d8f219184da38d6bcbabcc47cec31f693bcaab38b8969e"
+      "bytes": 34301,
+      "sha256": "51bccfbc564f7ca78f9648201a4645a0c6f184cb96031e93a0d3d0a5cacb65a0"
     },
     {
       "path": "DESIGN.md",
@@ -147,8 +147,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 31342,
-      "sha256": "7312ac9dc15c66b4f4177707430806be02bb5afe83b772c8906e8619faba97e3"
+      "bytes": 31593,
+      "sha256": "fb8e8c7a69cd449a79058134c283daecea1c8338092e3704c7bf09b839cd311f"
     },
     {
       "path": "README.md",
@@ -2027,8 +2027,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 58585,
-      "sha256": "6f240196826dd02b33cc29b6521614844cfa0c42117ce03dd682fe9fa4a33c73"
+      "bytes": 58668,
+      "sha256": "aeb4ca34fe67b865c0bbccaf2f8fc01a3de8a885a8551af3d4e9e1f1c5e29db5"
     },
     {
       "path": "robot/tests/by_the_clock.py",
@@ -2257,8 +2257,8 @@
     },
     {
       "path": "robot/tests/test_stage_command.py",
-      "bytes": 82861,
-      "sha256": "8ea8cafa89d202654bbe562714738e250bf4df977d5c741e4b3c84de9c3ed596"
+      "bytes": 82878,
+      "sha256": "6d7bacae67ac4ec6fda49d94b5c8f96168ea97fb8d313e4d0b5c8a168f31d32f"
     },
     {
       "path": "robot/tests/test_stage_lines.py",
@@ -3197,8 +3197,8 @@
     },
     {
       "path": "spikes/rehearsal/rehearse.py",
-      "bytes": 15845,
-      "sha256": "5538d7964c18cd2e1b7d4abb0b81d7bafaf57caa588e93a42af986d7bc0a2a3b"
+      "bytes": 15962,
+      "sha256": "a30c9830f4ede9772e23eafd74a2e86dcc04709c8406841e90c6c643d31851e5"
     },
     {
       "path": "spikes/rehearsal/slips.py",
@@ -3781,5 +3781,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124235589
+  "total_bytes": 124236068
 }
