@@ -160,7 +160,7 @@ EOF
     if ((status == 42)); then
         echo "STOP: walk record incomplete. The backup finished. See step3.log." >&2
     fi
-    if ! shut_down; then
+    if ! shut_down fetched; then
         echo "STOP: the Pi's shutdown is not confirmed. The backup finished." >&2
         return 1
     fi

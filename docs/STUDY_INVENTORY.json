@@ -92,8 +92,8 @@
     },
     {
       "path": ".gitignore",
-      "bytes": 946,
-      "sha256": "34703dfb803354dcc84082e2e6877ca95629ec84c24212306123acf6756ae9c5"
+      "bytes": 977,
+      "sha256": "dafed84b2a58f01622515ecfe0c7177b1b2e357eea5508a8f3bcd60978538d4b"
     },
     {
       "path": "AGENTS.md",
@@ -1772,8 +1772,8 @@
     },
     {
       "path": "robot/INSTALL.md",
-      "bytes": 20125,
-      "sha256": "c1011c3c57f3331b35452bde0b0a7a2e0c7b5b06c99d76eddbce22a9a60f82a7"
+      "bytes": 20395,
+      "sha256": "16e586f44af0f2064d88c7e46e63f1b6657c3d47dbbe2ef627f90418af94b11d"
     },
     {
       "path": "robot/OPERATOR.md",
@@ -1787,8 +1787,8 @@
     },
     {
       "path": "robot/duck_ssh.sh",
-      "bytes": 10356,
-      "sha256": "87af12fe6b58957a3f997cd2d8071182d12be86ed9c41513a2c094681dc77000"
+      "bytes": 10657,
+      "sha256": "01ea1054b1458b8f6e3ced390361b0a8737bbfd71cfe3f86b16a30385d288a4b"
     },
     {
       "path": "robot/first_look.py",
@@ -2032,8 +2032,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 59999,
-      "sha256": "78144000265c0ea5348ec15991d3a913ca78a945bea70a89d1ff190cca793021"
+      "bytes": 62002,
+      "sha256": "05ae9146a8487235a11626acab2332b7ac094adc6ea3c43f97356f18c6438d1f"
     },
     {
       "path": "robot/tests/by_the_clock.py",
@@ -2262,8 +2262,8 @@
     },
     {
       "path": "robot/tests/test_stage_command.py",
-      "bytes": 84830,
-      "sha256": "06b105c8bfdbf44ed931c2543afc2edaa310de7c1e780cd1d71346df6f9dfbcd"
+      "bytes": 89664,
+      "sha256": "28041ae674ba54a09ccddbcae370f85c1e7f4472f071c96fd26723e9ec53137f"
     },
     {
       "path": "robot/tests/test_stage_lines.py",
@@ -2412,8 +2412,8 @@
     },
     {
       "path": "scripts/privacy_scan.py",
-      "bytes": 5722,
-      "sha256": "454a9455fd0d5f8b5c24d45ab7efb86fcedf0a6ac1bb3b2906a124e102ea9725"
+      "bytes": 7421,
+      "sha256": "cbc409fe302b6fc7a871f6b4a31379bb43b8e81225743b2e50939847ad77a72c"
     },
     {
       "path": "scripts/push_branch.py",
@@ -2442,8 +2442,8 @@
     },
     {
       "path": "scripts/test_git_tools.py",
-      "bytes": 35538,
-      "sha256": "48c474c8a79f437ea02ec4c9adac3705db7b780e9e587e144aa371b7a95cadde"
+      "bytes": 36777,
+      "sha256": "b0249f1acd2d49389009dd8de57a74fa267a8de879a0e59d5f8c7f3147afe373"
     },
     {
       "path": "scripts/test_handoff.py",
@@ -3152,8 +3152,8 @@
     },
     {
       "path": "spikes/ready-to-build/sitting.sh",
-      "bytes": 9032,
-      "sha256": "a7367896d1bb0f722e7e9e34c1b934a8fcda82432fd9ec17539a16c5ab67f980"
+      "bytes": 9040,
+      "sha256": "92aa24ba79218070c50132ae506c204905cf5084003a93908936b2df4b632563"
     },
     {
       "path": "spikes/ready-to-build/stance.txt",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124441783
+  "total_bytes": 124452168
 }

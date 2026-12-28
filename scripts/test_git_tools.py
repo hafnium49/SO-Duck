@@ -465,6 +465,24 @@ def test_a_private_detail_in_a_file_name_or_a_message_is_not_pushed():
             assert code == 1 and "e-mail" in out and "@" not in out and not pushed(c, "work"), out
 
 
+def test_the_owners_walking_policy_is_not_pushed_under_any_name():
+    """A browser's "(1)" was in no list of what git leaves out, and a renamed policy was only "not read". A reader found it."""
+    import hashlib
+    policy, contract = b"\0the policy\n", b'{"joints": []}\n'
+    named = json.dumps({"policy_sha256": hashlib.sha256(policy).hexdigest(), "contract_sha256": hashlib.sha256(contract).hexdigest()})
+    for name, data in (("walk.contract (1).json", b"{}"), ("a/policy.contract.json.part", b"{}"), ("policy.cleared.json", b"{}"), ("w.ONNX", b"x"), ("w.onnx (2)", b"x"),
+                       ("walk.bin", policy), ("notes.json", contract)):
+        with Case() as c:
+            new_work(c)
+            commit(c.repo, {"robot/soduck/data/cleared/x.json": named}, "what the program knows of it")
+            (c.repo / name).parent.mkdir(exist_ok=True)
+            (c.repo / name).write_bytes(data)
+            git(c.repo, "add", name)
+            git(c.repo, "-c", "user.name=x", "-c", "user.email=x@users.noreply.github.com", "commit", "-q", "-m", "a slip")
+            code, out = tool("push_branch.py", c.repo)
+            assert code == 1 and "walking policy or its contract" in out and not pushed(c, "work"), (name, out)
+
+
 def test_a_file_that_cannot_be_read_is_named():
     with Case() as c:
         new_work(c)
