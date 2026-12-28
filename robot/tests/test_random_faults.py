@@ -60,6 +60,14 @@ def test_a_loose_plug_without_a_word_is_found(monkeypatch):
     assert end is None and "no word of servo 13" in lines[0], lines[0]
 
 
+@pytest.mark.parametrize("asked", [True, False])
+def test_an_arm_that_snaps_back_after_a_loose_plug_is_found(monkeypatch, asked):
+    if not asked:
+        monkeypatch.setattr(controller.Controller, "_ask_who_is_back", lambda c: None)
+    end, lines = try_seed(5021, kind=random_faults.StoryPlugs)
+    assert end is not None if asked else end is None and "jumped" in lines[0], "\n".join(lines)
+
+
 def broken(act, seconds=2.0):
     story = Story(0)
     story.go(1.0)
@@ -93,12 +101,13 @@ def test_a_flat_battery_that_nobody_hears_of_is_found():
     def act(s):
         s.run.c.battery.update = lambda t, volts: "critical"
         s.run.c.battery.level = "critical"
+        s.run.c.next_flat = float("inf")
         s.run.c.machine.cycle = lambda intents, status, m=s.run.c.machine, cycle=s.run.c.machine.cycle: quiet(cycle(intents, status), m)
 
     def quiet(out, m):
         out.messages, m.mode, m.parking = [], "arm", False
         return out
-    assert "nothing said" in broken(act, 40.0)
+    assert "no word of it" in broken(act, 40.0)
 
 
 def test_a_story_of_the_walk_ends_with_a_park():

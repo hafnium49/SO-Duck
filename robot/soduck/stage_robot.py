@@ -859,6 +859,8 @@ FOOT = ("left foot's", "right foot's")
 DEAD_S = 3.0                            # (call) a foot in the air for so long would have tipped the robot
 HELD_OFF_DEG = 1.0                      # (call) on the floor the legs hold their stance within 0.6 degrees in simulation
 AGAIN = "The next time, set it down with both soles flat. If they are, start a session on this repository and give it the record"
+SWITCH_SHUT = ("If nothing touches that sole, its switch sticks: the stop pressed, press and let go that sole by hand, look for dirt at it, and check the switch's plug at the Pi "
+               "(MAINTENANCE.md, Inside the body). What it was measured with is measured again, for with it a foot that leaves the floor is not seen")
 SWITCH_OPEN = ("If that sole stands flat, it is its switch: the stop pressed, press the sole by hand, look for dirt under it, and check the switch's plug at the Pi (MAINTENANCE.md, Inside the body). "
                "If it does not stand flat, set the robot down anew")
 ON_THE_BLOCKS = (". If both soles stayed flat, run the same command again: on the blocks it tells whether a leg's horn has slipped, and on the floor whether the IMU's board has come loose")
@@ -1357,6 +1359,7 @@ def on_its_stand(rig, drive, how):
     """Asked until both feet hang free now, with the hands off, and the gyro has seen the robot carried: then it is on its stand. That
     the feet were in the air once says little: it can have been set down on the floor again. Nor do two open switches say it by
     themselves, nor a knock: they share a wire, and on the floor the robot falls when its legs let go. So a person says it too."""
+    shut = []                                            # which soles read a touch, each time that the robot was carried and a person said that nothing is under them
     again, drive.turned = "", 0.0                        # over the tries together: one who has lifted it only takes away what is left under a foot
     for _ in range(3):
         lies = rig.hold_ask(f"\n>>> {again}{how}\n    Does its belly lie on the plate and its tail on the shelf, with nothing under its feet? Type y or n, then press Enter.").lower()
@@ -1373,9 +1376,20 @@ def on_its_stand(rig, drive, how):
         if carried and lies in ("y", "yes") and all(row.get("feet") == [False, False] for row in last):
             rig.on_floor = None
             rig.progress.off_floor()
+            if shut and any(shut[-1]) and not rig.hold_ask("\n>>> A foot switch read closed a moment ago, with the robot carried. Was something under that sole, which you took away? Type y or n, then press Enter.").lower().startswith("y"):
+                stuck_shut(rig, shut[-1])
             return True
+        if carried and lies in ("y", "yes"):
+            shut.append([all((row.get("feet") or [False, False])[side] for row in last) for side in (0, 1)])
         again = "Both feet did not hang free. " if carried else "The robot was not seen to move. "
+    if len(shut) > 1 and any(stuck := [all(s) for s in zip(*shut)]):
+        stuck_shut(rig, stuck)
     return False
+
+
+def stuck_shut(rig, feet):
+    """What was measured on the floor since the switches were last seen to open is measured again: in a walk each foot is counted as it lifts."""
+    raise Stop(f"the {' and the '.join(f for f, s in zip(FOOT, feet) if s)} switch reads closed with that foot in the air", SWITCH_SHUT, redo={5: "after", 6: "pickups"}.get(rig.stage, "study"))
 
 
 # ------------------------------------------------------------------ stage 5
@@ -1806,7 +1820,7 @@ def one_walk(rig, sheet, drive, command, k, sign):
     sheet.reading(f"{command['say']}: the legs stood still on it for", stood_s(told), "s", high=STOOD_S, do=further)
     did = steps_of(told)
     sheet.reading(f"{command['say']}: each foot left the floor", did["lifts"], f"times by the {did['foot']} one", low=LIFTS_S * command["seconds"], digits=0,
-                  do=(f"The other foot stepped as it should. If the {did['foot']} one dragged over the floor, " + BUILDER.replace("Keep the record. Start", "keep the record, start", 1) + ". If it stepped too, its switch stays closed: t" if did["other"] >= LIFTS_S * command["seconds"] else further + ". If it did walk, a foot switch stays closed: t")
+                  do=(f"The other foot stepped as it should. If the {did['foot']} one dragged over the floor, " + BUILDER.replace("Keep the record. Start", "keep the record, start", 1) + ". If it stepped too, its switch sticks: t" if did["other"] >= LIFTS_S * command["seconds"] else further + ". If it did walk, a foot switch stays closed: t")
                   + "he stop pressed, press and let go that sole by hand, and check its plug at the Pi (MAINTENANCE.md, Inside the body)")
     sheet.reading(f"{command['say']}: about its quietest axis the trunk turned to and fro by", did["gyro_rad_s"], "rad/s", low=GYRO_RAD_S,
                   do="One axis of the IMU's gyro reads nothing: the program would not see a fall about it. Run stage 1 again. " + BUILDER)
