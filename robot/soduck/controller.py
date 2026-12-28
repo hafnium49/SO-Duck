@@ -95,7 +95,7 @@ AIR_TRIM = math.radians(1.0)          # (call) that is 0.4 N m at the legs' stif
 HUB_S = 1.0                          # s at the hub with both feet down, before how it stands counts as upright (settle.Upright)
 LEG_OFF_DEG, LEG_OFF_S = 10.0, 0.5   # (call) a held leg joint further off its target for so long has slipped or gives way: LEG_SAG_DEG is allowed for sag
 TOLD_AGAIN_S = 5.0                   # s: a state that lasts is told at once, and then this often
-LIMP_LEG = ". Take hold of the robot by its body, support the arm too and press the stop"
+LIMP_LEG = ". Take hold of the robot by its body with one hand and press the stop with the other: the arm drops"
 SETTLED_S = 0.3                      # the arm on its targets for this long: settled, for the pickup's correction
 
 
@@ -935,8 +935,8 @@ class Controller:
             if heading is None:
                 self.inject.append(gp.Intent("stop", why="a leg"))
             self._tell(f"servo {config.LEG_IDS[name]}: {name} stands {off.max():.0f} deg off its goal. Take hold of the robot by its body" +
-                       {"pad": ", and keep it until the arm is on its pad", "hub": ". The arm goes back to its hub: there support it too and press the stop",
-                        None: ". If something of yours is caught there, or nothing holds that leg, support the arm too and press the stop"}[heading], True)
+                       {"pad": ", and keep it until the arm is on its pad", "hub": ". The arm goes back to its hub: there press the stop with the other hand, and the arm drops",
+                        None: ". If something of yours is caught there, or nothing holds that leg, press the stop with the other hand: the arm drops"}[heading], True)
 
     def _limp(self, name):
         """Whether that leg servo has let go: then nothing holds that leg, and its horn is tight. The watch says so, in this cycle."""

@@ -87,7 +87,7 @@ first_contact() {  # on a PC that does not know the Duck: asks for its address o
     known=(-o BatchMode=no -o PreferredAuthentications=publickey "${opts[@]}")
     echo "   If ssh asks whether to go on connecting, type yes."
     name=$(ssh "${known[@]}" "$at" hostname < /dev/null) ||
-        stop "this PC did not get into the Duck" "If the line above says \"Permission denied\", this PC has no key for the Duck: type ssh-keygen -t ed25519 (only if this PC has no key yet; press Enter at each of its questions, for no passphrase), and then ssh-copy-id $at. Otherwise see that the Duck is on and that the address is right"
+        stop "this PC did not get into the Duck" "If the Duck was only just switched on, wait two minutes and run the same command again. If the line above says \"Permission denied\", the user name is another one, or this PC has no key for the Duck: type ssh-keygen -t ed25519 (only if this PC has no key yet; press Enter at each of its questions, for no passphrase), and then ssh-copy-id $at. That asks for the password of the Duck's own user, which came with the Duck, and shows nothing while you type. If it refuses it, look at the user name too. Then run the same command again. Otherwise see that the Duck and this PC are on the same network and that the address is right"
     said=$(LC_ALL=C ssh "${opts[@]}" "$at" true < /dev/null 2>&1) || true
     [[ $said != *"Permission denied"* ]] ||                        # the first command could ask for the key's passphrase, and no later one does
         stop "this PC's key for the Duck has a passphrase, and the stages cannot type it" "Type: $PASSPHRASE${SODUCK_KEY:+ \"${SODUCK_KEY/#\~/$HOME}\"}   It holds as long as this window is open. Then run the same command again here."
@@ -121,8 +121,9 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
     want=$(sed -n 's/.*"policy_sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "$gate" | head -n 1)
     [[ -n $want ]] || return 0
     # policy.found: whose copy it is. One put there by hand has none and is left alone; one from before the last git pull makes room
+    # and stays aside until the new one is found: the Duck can go on with its own (send_program)
     if [[ -s $own/policy.found && $(cat "$own/policy.found") != "$want" ]]; then
-        [[ ! -f $own/policy.onnx || $(sum256 < "$own/policy.onnx") != "$(cat "$own/policy.found") "* ]] || rm -f "$own/policy.onnx"
+        [[ ! -f $own/policy.onnx || $(sum256 < "$own/policy.onnx") != "$(cat "$own/policy.found") "* ]] || mv "$own/policy.onnx" "$own/policy.before"
         rm -f "$own/policy.found"
     fi
     if [[ ! -f $own/policy.onnx ]]; then
@@ -152,10 +153,14 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
     elif [[ ! -f $own/policy.onnx ]]; then
         kind=policy
     fi
-    [[ $kind == none || $what != [3-6] ]] ||   # the others run no policy on the legs
-        stop "the walking policy's $([[ $kind == policy ]] && echo "file is" || echo "contract file is") not on this PC" \
-            "Save the policy file (SHA-256 ${want:0:12}...) and its contract file anywhere in your home folder ($HOME), then run it again (OWNER_TASKS.md, section 5)."
+    [[ $kind != none ]] || rm -f "$own/policy.before"
+    [[ $kind != none && ( $what == [3-6] || $what == 1 && -s $own/policy.before ) ]] || return 0       # the others run no policy on the legs
+    missing="the walking policy's $([[ $kind == policy ]] && echo "file is" || echo "contract file is") not on this PC"
+    save_it="Save the policy file (SHA-256 ${want:0:12}...) and its contract file anywhere in your home folder ($HOME), then run it again (OWNER_TASKS.md, section 5)."
+    [[ -s $own/policy.before ]] || stop "$missing" "$save_it"
+    echo "   note: $missing. It is a newer one than the Duck was brought up with, and the Duck can go on with its own"
 }
+missing='' save_it=''
 
 end_what_runs() {
     remote <<'EOF'
@@ -167,7 +172,7 @@ stages() {
     done
 }
 end=$((SECONDS + 20))
-for p in $(stages); do echo "   ending what still ran on the Duck, up to 20 s. If the robot stands or holds its arm up, hold it by its body, support the arm, and press the stop once it stands still"; kill -INT "$p" 2>/dev/null || true; done
+for p in $(stages); do echo "   ending what still ran on the Duck, up to 20 s. If the robot stands or holds its arm up, hold it by its body with one hand, and press the stop with the other once it stands still: the arm drops"; kill -INT "$p" 2>/dev/null || true; done
 while [[ -n $(stages) ]]; do
     ((SECONDS < end)) || { echo "STOP: an earlier stage or walk is still running on the Duck. Switch the Duck off and on again."; exit 1; }
     sleep 1
@@ -177,6 +182,7 @@ EOF
 
 send_program() {
     local make=$own/upstream part f
+    missing='' save_it=''                                # looked for again: the files can have been saved since the first look
     policy_files
     end_what_runs
     if [[ ! -d $make ]]; then
@@ -199,8 +205,20 @@ send_program() {
     ((code != 255)) || stop "the connection to the Duck was lost"
     ((code == 0)) || stop "the program of this PC does not start on the Duck, so the one that is on it stays" "Start a session on this repository and show it these lines."
     if [[ -n $lost && $what == [3-6] ]]; then
-        printf '\n>>> The program or the stored motions on this PC are not those that the Duck was brought up with (its stages %s).\n    With the new ones those stages come again. Take the new ones if a session mended something for you, or if you want what is new and have the evenings.\n' "$lost"
+        printf '\n>>> The program or the stored motions on this PC are not those that the Duck was brought up with (its stages %s).\n    With the new ones those stages come again. Take the new ones if a session mended something for you, or if you want what is new and have the evenings. After a repair n is the shorter way: with the new ones no step counts that passed before it.\n' "$lost"
         yes_or_no "Take the new ones? n goes on with those on the Duck." || { remote <<<'for f in policy.onnx policy.contract.json policy.cleared.json; do [[ -s ~/so_duck/$f || ! -s ~/so_duck.new/$f ]] || cp ~/so_duck.new/$f ~/so_duck/; done; rm -rf ~/so_duck.new'; echo "It goes on with those on the Duck."; return 0; }
+    fi
+    if [[ -n $missing && $what == 1 ]]; then             # a new card holds no policy to go on with, and stage 1 needs none
+        code=0
+        remote <<<'[[ -s ~/so_duck/policy.onnx ]] || exit 9' || code=$?
+        ((code != 255)) || stop "the connection to the Duck was lost"
+        ((code != 9)) || missing=''
+    fi
+    if [[ -n $missing ]]; then
+        [[ $what == 1 || -z $lost ]] && remote <<<'[[ -s ~/so_duck/policy.onnx && -f ~/so_duck/robot/soduck/stage.py ]] && rm -rf ~/so_duck.new' ||
+            stop "$missing" "$save_it Or answer n, if it asks whether to take the new ones."
+        echo "It goes on with the program and the policy that are on the Duck."
+        return 0
     fi
     remote <<EOF
 $COMMON
@@ -370,7 +388,7 @@ try:
     json.load(open(own))["steps"]
 except (OSError, ValueError, KeyError, TypeError):              # none, or damaged
     was = json.load(open(kept))
-    json.dump({"steps": {}, "passed": {}, "saved": was.get("saved", 0), **({"unmended": True} if was.get("unmended") else {})}, open(own, "w"))
+    json.dump({"steps": {}, "passed": {}, "saved": was.get("saved", 0), **{k: True for k in ("unmended", "look") if was.get(k)}, **{"floor": was["floor"] for _ in [1] if was.get("floor") is not None}}, open(own, "w"))
 PY
 EOF
 }
@@ -494,13 +512,13 @@ first_look() {  # before the program of this repository is on the Duck: whether 
     said=$(ssh "${opts[@]}" "$target" '[[ ! -e ~/so_duck/robot ]] || exit 5; timeout -k 5 40 python3 -' < "$here/first_look.py" 2> /dev/null) || code=$?
     case $code in
         0) printf "The Duck's computer, as the plan expects it:\n%s\n" "$said" ;;
-        3) printf "The Duck's computer differs from what the plan expects:\n%s\n   It goes off all the same. Before the Duck is taken apart, start a session on this repository and show it these lines.\n" "$said" ;;
+        3) printf "The Duck's computer differs from what the plan expects:\n%s\n   It goes off all the same. Before anything is printed or ordered, and before the Duck is taken apart, start a session on this repository and show it these lines.\n" "$said" ;;
         5) ;;                                            # it was looked at before, and has this program since
-        *) echo "The Duck's computer could not be looked at ($code). It goes off all the same. Before the Duck is taken apart, switch it on and run this once more; if it says so again, start a session on this repository." ;;
+        *) echo "The Duck's computer could not be looked at ($code). It goes off all the same. Before anything is printed or ordered, and before the Duck is taken apart, switch it on and run this once more; if it says so again, start a session on this repository." ;;
     esac
 }
 switch_off() {
-    if shut_down; then echo "Switch the power off now."; else echo "The Pi did not confirm. Wait until its green light has stopped flashing, then switch the power off. If it goes on for two minutes, the Pi has refused: switch the power off all the same, as the Duck always was, and tell a session these lines."; fi
+    if shut_down; then echo "Switch the power off now, one hand on the robot's body."; else echo "The Pi did not confirm. Wait until its green light has stopped flashing, then switch the power off, one hand on the robot's body. If it goes on for two minutes, the Pi has refused: switch the power off all the same, as the Duck always was, and tell a session these lines."; fi
 }
 
 arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC's USB
@@ -602,6 +620,13 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     end_what_runs
     arm_to_duck
     why=$(remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import handover; print(handover.not_brought_up() or str())"') || why=""
+    if [[ $why == *"stage.sh walk asks"* ]]; then        # a stop, a repair or a new servo left a question open. With y to all of it the passes stand
+        code=0
+        on_pi robot -m soduck asked || code=$?
+        asks_kept                                        # an answer can take passes back, and stage 2 goes by this PC's copy
+        ((code == 0)) || stop "what was changed is still to be answered"
+        why=$(remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import handover; print(handover.not_brought_up() or str())"') || why=""
+    fi
     [[ -z $why ]] || stop "not walking: $why" "The stop stays pressed. Do what it says, then run it again."          # before anything more is done by hand; the program itself looks too
     walk_record "the walk before"
     hours_kept
@@ -609,7 +634,7 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     sellers_program
     on_pi robot -m soduck hours || true
     ended=yes                                            # Ctrl-C from here on is a person's end of it
-    pause "Now that look at the neck mount, the stop still pressed, the other hand round the robot's body. If a crack shows, something moves, it knocks, or the lines above ask for an inspection or new parts, end here with Ctrl-C: no walk, and no pickup either. So too if it was carried to another place since its last walk: the inspection first (MAINTENANCE.md, Taking it elsewhere). The Duck stays on then: bash robot/stage.sh off, before you open anything.
+    pause "Now that look at the neck mount, and if it fell since its last walk at the forearm link's two inner corners too, the stop still pressed, the other hand round the robot's body. If a crack shows, something moves, it knocks, or the lines above ask for an inspection or new parts, end here with Ctrl-C: no walk, and no pickup either. So too if it was carried to another place since its last walk: the inspection first (MAINTENANCE.md, Taking it elsewhere). The Duck stays on then: bash robot/stage.sh off, before you open anything.
     Glasses on, no child or pet in the room, nobody who has not been told what to do (MAINTENANCE.md, Taking it elsewhere), the full bucket by the door. Smoke or hissing from the tail: everybody out, the door shut, 119.
     Then release the stop. The servos have power then, and stay limp until you hold A."          # the program looks for them once, as it starts
     printf '\nNext, hold A. If nothing happens, switch the gamepad on or change its batteries. The order of a walk, what the buttons do and what each message means: robot/OPERATOR.md. Ctrl-C here ends it, and the robot stays held.\n\n'
@@ -617,10 +642,10 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     ended=yes
     if ((code == 255)); then
         asks_kept lost
-        printf '\nThe Duck does not answer any more. If you held B in Park, that is it switching off: wait until its green light has stopped flashing, then switch the power off. The recording is fetched before the next walk.\nIf not: hold the robot by its body, support the arm and press the stop. Then run the same command again.\n' >&2
+        printf '\nThe Duck does not answer any more. If you held B in Park, that is it switching off: wait until its green light has stopped flashing, then switch the power off. The recording is fetched before the next walk.\nIf not: hold the robot by its body with one hand and press the stop with the other: the arm drops. Then run the same command again.\n' >&2
         exit 1
     elif ((code > 2)) || ((code == 1)); then
-        printf '\nSTOP: the walking program ended by itself (%s).\nWhat to do: Hold the robot by its body, support the arm and press the stop. Then run the same command again. If it repeats, start a session on this repository and show it these lines.\n' "$code" >&2
+        printf '\nSTOP: the walking program ended by itself (%s).\nWhat to do: Hold the robot by its body with one hand and press the stop with the other: the arm drops. Then run the same command again. If it repeats, start a session on this repository and show it these lines.\n' "$code" >&2
     fi
     walk_record it
     hours_kept
@@ -660,7 +685,8 @@ if [[ $what == [1-3] && $(cat "$begun" 2>/dev/null) == "$what" ]]; then
     If something was unplugged or moved: $before"
 fi
 [[ $what != [1-6] && $what != walk && $what != inspected && $what != changed && $what != prepare && $what != gamepad ]] || rm -f "$begun"
-[[ $what != [2-6] ]] || before="Glasses on, no child, pet or visitor in the room, the full bucket by the door. $before"
+[[ $what != [2-6] ]] || before="Glasses on, no child, pet or visitor in the room, the full bucket by the door. The PC on its mains lead, its lid open and its sleep switched off: if it falls asleep, the servos go on holding and nobody watches them. $before
+    If you have to leave the room in the middle: Ctrl-C, then what it says. The same command goes on from there, also another day."
 [[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
 [[ $what == inspect* || $what == changed || $what == off || $what == 2 ]] || pause "$before"
 ended=
@@ -697,7 +723,7 @@ fi
 if [[ $what == off ]]; then
     reach                                                # it may ask for the address: nothing is typed with the robot in the other hand
     first_look
-    pause "The Pi goes off now, and the servos let go with it. If the robot hangs, stands or holds its arm up, hold it by its body and support the arm. Press the stop."
+    pause "The Pi goes off now. The servos let go at the stop, or at the power switch if there is no stop yet. If the robot hangs, stands or holds its arm up, hold it by its body with one hand until the power switch is off; the arm drops. Press the stop with the other."
     switch_off
     ended=yes
     exit 0
@@ -743,7 +769,7 @@ else
     arm_to_duck
 fi
 options="--record ~/so_duck_record"
-[[ ! -f $own/policy.onnx ]] || options+=" --policy ~/so_duck/policy.onnx"
+[[ ! -f $own/policy.onnx && -z $missing ]] || options+=" --policy ~/so_duck/policy.onnx"
 code=0
 on_pi robot -m soduck stage "$what" "$options" || code=$?
 if ((code == 255)); then

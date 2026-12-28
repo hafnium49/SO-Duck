@@ -177,6 +177,20 @@ def test_an_arm_that_holds_itself_where_no_checked_way_begins_is_let_go_by_the_s
     assert len(asked) == 2 and "Press the stop" in asked[0], asked
 
 
+def test_one_who_leaves_while_the_arm_holds_itself_is_told_that_it_drops(tmp_path):
+    """The program had not taken hold, so it said that no servo holds anything: a stage before it had left all seven holding."""
+    rig, port = at(tmp_path, "loose", stood={"shoulder_pitch": -40.0})
+    for i in config.ARM_IDS.values():
+        port.servos[i].set("Goal_Position", port.servos[i].get("Present_Position"))
+        port.servos[i].set("Torque_Enable", 1)
+
+    def leaves(p):
+        raise KeyboardInterrupt
+    rig.hands.answers["Press the stop, then release it, its yellow lever in"] = leaves
+    assert stage.run(2, only("set_up", "loose", "lower"), rig) == 1
+    assert any(stage.AT_STOP[2] in t for t in rig.said), rig.said[-6:]
+
+
 def test_a_joint_that_binds_fails_its_step(tmp_path):
     rig, port = at(tmp_path, "steps")
 

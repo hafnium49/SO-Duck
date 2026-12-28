@@ -508,7 +508,7 @@ def subclass(upstream):
                     self.tell_hours()
                     if self.hours.walked and not self.hours.quiet:
                         self.controller.say(f"It has walked. Set it on its stand, press the stop, and {upkeep.LOOK}. "
-                                            "Then the forearm link, at the paint lines on its round end and its lower arm and at the corners of the fork, and the shoulder part from above and behind, on top, round the screws into the shoulder yaw servo's horn (MAINTENANCE.md)")
+                                            "Then the forearm link, at the paint lines on its round end and on the arm that leaves it, and at the corners of the fork, and the shoulder part from above and behind, on top, round the screws into the shoulder yaw servo's horn (MAINTENANCE.md)")
                 if self.controller is not None and self.record:
                     try:                                                 # what a session has to know of a walk, that has no other record
                         self.controller.recorder.rows[0]["run"] = {"program": program_digest(), "policy_sha256": hashlib.sha256(Path(self.onnx_model_path).read_bytes()).hexdigest(),
@@ -550,16 +550,16 @@ def subclass(upstream):
                 on = c.hwi.bus.read_each(c.hwi.ids, "Torque_Enable")
                 hold = any(on.values()) or getattr(c.hwi.bus, "port_error", None) is not None
             if hold:
-                heard("ended, and the servos hold, from before this start. To switch off, hold the robot by its body, support the arm and press the stop")
+                heard("ended, and the servos hold, from before this start. To switch off, hold the robot by its body with one hand and press the stop with the other: the arm drops")
             elif c is None or not c.powered:
                 heard("TURNING OFF")
             elif self.dark:
-                heard("ended, for no servo answers: the stop is pressed, as a rule, or its lead is out. If you have not pressed it, they may still hold: hold the robot by its body, support the arm and press it now. "
+                heard("ended, for no servo answers: the stop is pressed, as a rule, or its lead is out. If you have not pressed it, they may still hold: hold the robot by its body with one hand and press it with the other now: the arm drops. "
                       "Then leave it pressed: the walk's command says when to release it. If the robot fell, look it over first (MAINTENANCE.md, After any fall)")
             elif c.hwi.missing or c.let_go or c.fall.fallen:
-                heard("ended, and not every servo holds. Hold the robot by its body, support the arm and press the stop")
+                heard("ended, and not every servo holds. Hold the robot by its body with one hand and press the stop with the other: the arm drops")
             else:
-                heard("ended: every servo still holds the robot where it is. To switch off, hold it by its body, support the arm and press the stop")
+                heard("ended: every servo still holds the robot where it is. To switch off, hold it by its body with one hand and press the stop with the other: the arm drops")
 
         def see_faults(self):
             """Keep what this cycle shows that a person may repair before the next command."""

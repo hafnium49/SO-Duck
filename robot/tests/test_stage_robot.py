@@ -256,7 +256,7 @@ def test_a_stop_with_the_weight_on_the_arm_says_to_take_it_off(tmp_path):
     rig, _ = duck(tmp_path, 3)
     rig.hands.answers["Does the weight hang free"] = "n"
     assert take(rig, 3, "voltage") == 1
-    assert any("Take the weight and its thread off the jaw." in t for t in rig.said[-3:]), tail(rig)
+    assert any("One hand under the arm, take the weight and its thread off the jaw with the other. " in t for t in rig.said[-3:]), tail(rig)
     (tmp_path / "again").mkdir()
     rig, _ = duck(tmp_path / "again", 3)
     rig.on_say["Walk is refused in the study"] = lambda r: (_ for _ in ()).throw(KeyboardInterrupt())
@@ -272,7 +272,7 @@ def test_what_the_program_says_of_a_leg_a_servo_or_the_battery_has_its_own_advic
                          ("no torque in servo 42: nothing moves until a restart", "let it cool"), ("the battery reads 7.1 V, and by stage 3's reading", "Charge"),
                          ("battery critical: the arm stops here, and then it parks", "Charge"), ("the feet are off their place: hold Y to park", "holds a leg joint"),
                          ("servo 41 (shoulder_pitch): torque off by itself (overload)", "let it cool"),
-                         ("servo 23: torque off by itself. Take hold of the robot by its body", "Hold the robot by its body, support the arm"),
+                         ("servo 23: torque off by itself. Take hold of the robot by its body", "Hold the robot by its body with one hand"),
                          ("no torque in servo 23: nothing moves until a restart", "Hold the robot by its body"),
                          ("no step test: 12.1 V at the servos, above 8.8 V: a 12 V supply harms 7.4 V servos. Switch it off now", "mains plug"), ("servo 41 does not answer", "plugs"),
                          ("no step test: 6.2 V at the servos, below 6.6 V", "check its plugs")):
@@ -984,7 +984,7 @@ def test_stage_4_stops(tmp_path, change, words):
     change(rig)
     assert take(rig, 4) == 1
     stopped(rig, 4, *words)
-    assert any("Hold the robot by its body, then press the stop" in t for t in rig.said) or "100.5 mm" in words[0]    # there nothing had torque yet
+    assert any("Then lift the robot by its sides" in t for t in rig.said) or "100.5 mm" in words[0]    # there nothing had torque yet
 
 
 def test_a_robot_that_rolls_onto_one_foot_as_it_reaches_is_no_turned_board(tmp_path):
@@ -1517,7 +1517,7 @@ def test_a_stop_that_was_not_seen_to_stand_still_does_not_pass(tmp_path):
     from soduck.controller import StillWatch
     rig, _ = duck(tmp_path, 5)
     cleared(rig)
-    robot, let_go = rig.robot, []
+    robot, let_go, shaken = rig.robot, [], []
 
     class Late(StillWatch):
         """Never seen to stand after the stick was let go."""
@@ -1526,9 +1526,10 @@ def test_a_stop_that_was_not_seen_to_stand_still_does_not_pass(tmp_path):
             if let_go:
                 out = self.standing = False
             return out
-    rig.robot = lambda drive: (robot(drive), setattr(drive.controller, "still", Late()))
+    rig.robot = lambda drive: (robot(drive), setattr(drive.controller, "still", Late()), setattr(drive.controller, "shake", lambda: shaken.append(len(let_go))))
     rig.on_say["Let the stick go"] = lambda r: let_go.append(r.now)
     assert take(rig, 5) == 1
+    assert 0 in shaken                                   # the gamepad says it first: nobody bent down behind the robot reads the PC
     stopped(rig, 5, "stands still after", "nan", "its legs swing to and fro")          # its sticks at rest and its soles down: no stick rests off its middle
 
 
@@ -1810,7 +1811,8 @@ def test_stage_6_passes(tmp_path):
     pytest.param(lambda r: on_the_way_to(r, "pickup", lambda q: gives_way(leg(q, "left_knee"), 7.0), from_s=22.0), ("pickup 1: the legs off their posture",), id="a leg gives way under the cube"),
     pytest.param(lambda r: when(r, "the jaw stands open on the cube", lambda q: q.free_jaw()), ("pickup 1: still held at the hub",), id="the cube is lost on the way"),
     pytest.param(lambda r: r.hands.answers.update({"The jaw opens on Enter": lambda p: None}), ("the jaw closes: not done", "between the jaws"), id="the cube is not taken away"),
-    pytest.param(lambda r: r.hands.answers.update({"Is the cube in the gripper": "n"}), ("cube in the gripper",), id="it touched something")])
+    pytest.param(lambda r: r.hands.answers.update({"Is the cube in the gripper": "n"}), ("cube in the gripper", "Set the cube into its square anew"), id="no cube in it"),
+    pytest.param(lambda r: r.hands.answers.update({"Did the arm touch nothing but the cube": "n"}), ("Did the arm touch nothing", "pick up nothing more"), id="it touched something")])
 def test_stage_6_stops(tmp_path, change, words):
     rig, _ = duck(tmp_path, 6)
     change(rig)
@@ -2500,3 +2502,15 @@ def test_the_person_is_told_where_to_be_for_each_way_the_robot_goes(tmp_path):
         assert stage_robot.walk_it(rig, drive, {"say": "that way", "axis": axis, "seconds": 5}, stage_robot.AXES[axis], sign) is None
         assert where in said[-1] and "press A on the gamepad and let it go" in said[-1] and "press the stop" in said[-1]
     assert "never by its arm" in said[0] and all(len(t) < 0.7 * len(said[0]) for t in said[1:]), [len(t) for t in said]       # the whole of it once
+
+
+def test_a_stage_left_at_a_prompt_before_the_servos_take_hold_says_what_to_press(tmp_path):
+    """It said: what the line above says. The line above said: release the stop."""
+    rig, _ = duck(tmp_path, 4)
+
+    def leaves(prompt):
+        raise KeyboardInterrupt
+    rig.hands.answers["Hold a ruler to both of the template's bars"] = leaves
+    assert take(rig, 4) == 1
+    stopped(rig, 4, "ended by hand", "Press the stop and leave it pressed")
+    assert not any("Then lift the robot" in t for t in rig.said)
