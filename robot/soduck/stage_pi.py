@@ -496,17 +496,23 @@ def pad_back(rig, sheet):
 
 
 def legs(rig, sheet):
-    """The new program against the seller's, on made-up observations: the ten leg goals (robot/tools/compare_legs.py)."""
+    """The new program against the seller's, on made-up observations: the ten leg goals (robot/tools/compare_legs.py). When stage 1 comes again after a
+    new mount, stage 3 has left corrections for the soles, which the seller's program does not know: this asks without them."""
+    from .armprep import load_config
+    from .hwi import ALIKE, SIDEWAYS, SOLES
     observations = np.random.default_rng(1).normal(0.0, 0.3, (200, 101))
     path = rig.folder / "made_up_obs.pkl"
     with open(path, "wb") as stream:
         pickle.dump([o for o in observations], stream)
+    plain = rig.folder / "duck_config_plain.json"
+    plain.write_text(json.dumps({k: v for k, v in load_config(rig.config).items() if k not in (SOLES, ALIKE, SIDEWAYS)}), encoding="utf-8")
     tool = Path(__file__).resolve().parents[1] / "tools" / "compare_legs.py"
-    code, text = rig.shell(*rig.python, str(tool), "--obs", str(path), "--policy", str(rig.policy), "--duck-config", str(rig.config),
+    code, text = rig.shell(*rig.python, str(tool), "--obs", str(path), "--policy", str(rig.policy), "--duck-config", str(plain),
                            "--program", f"seller={rig.seller}", "--program", f"fork={Path(rig.scripts).parent}",
                            "--script-for", "fork=soduck_walk.py", timeout=600)
     rig.file("compare_legs.txt", text)
     path.unlink()
+    plain.unlink()
     lines = [line for line in text.splitlines() if line.startswith("fork:")]
     sheet.check("the new program gives the legs the seller's goals, within one servo step", code == 0 and any("the same" in line for line in lines),
                 (lines or text.strip().splitlines()[-1:] or ["no answer"])[0])

@@ -64,6 +64,7 @@ case $* in
     *"NAME,TYPE connection show") printf 'the shop:802-11-wireless\\nlo:loopback\\nhome 5:802-11-wireless\\n';;
     *"NAME connection show") [[ ! -e $PI/added ]] || echo so-duck-second;;
     *"TYPE connection show") /bin/cat "$PI/networks";;
+    *"802-11-wireless.ssid connection show"*) grep -A1 -x ssid "$PI/added" | tail -1;;
     *"connection add"*) printf '%s\\n' "$@" > "$PI/added";;
     *"-g connection.autoconnect"*) echo yes;;
 esac
@@ -213,8 +214,17 @@ def test_the_shops_own_network_is_not_taken_for_the_owners_second_one(desk):
     (desk.pi / "networks").write_text("802-11-wireless\nloopback\n802-11-wireless\n")
     code, out = desk("1", "\nphone\nsecret 123\nn\n")
     assert code == 0 and "      the shop\n      home 5\n" in out and "loopback" not in out and "a second network is stored" in out, out
-    code, out = desk("1", "\nn\n")                                                 # it asks once
-    assert code == 0 and "The Duck knows these" not in out, out
+    added = (desk.pi / "added").read_text()
+    code, out = desk("1", "\n\nn\n")                                               # it asks once, and shows then what it was told
+    assert code == 0 and "The Duck knows these" not in out and "a second Wi-Fi network from you: phone." in out and (desk.pi / "added").read_text() == added, out
+
+
+def test_a_mistyped_password_of_the_second_network_can_be_typed_anew(desk):
+    """No stage noticed it, stage 1 never asked again, and in the other building it looked as if the phone kept its guests apart."""
+    assert desk("1", "\nphone\nsecret 132\nn\n")[0] == 0
+    code, out = desk("1", "\nphone\nsecret 123\nn\n")
+    added = (desk.pi / "added").read_text().splitlines()
+    assert code == 0 and "a second network is stored" in out and added[added.index("wifi-sec.psk") + 1] == "secret 123", out
 
 
 def test_a_later_stage_stops_when_the_sellers_program_runs(desk):
