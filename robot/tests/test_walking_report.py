@@ -146,6 +146,24 @@ def test_the_walks_with_zeros_off_alike_are_the_record():
     assert against[0][0] == 1 and f"one of {against[0][1]} such walks" in part and f"by 4° {against[1][0]}," in part
 
 
+def test_the_walks_with_everything_at_once_are_the_records():
+    cells = lambda name, first: [[c.strip() for c in line.strip("|\n ").split("|")] for line in (WALKING / name).read_text(encoding="utf-8").splitlines() if " in " in line and re.match(first, line)]      # noqa: E731
+    rows, part = cells("together.txt", r"\| [\d.]+ deg"), (WALKING / "REPORT.md").read_text(encoding="utf-8").split("### Everything at once")[1].split("\n## ")[0]
+    kinds = {"Nothing": lambda t: t == "nothing", "The ankles": lambda t: t.startswith("ankle, +"), "The knees": lambda t: t.startswith("knee, +"), "The hips' pitch": lambda t: t.startswith("hip pitch, +"),
+             "Any of the three": lambda t: re.fullmatch(r"(ankle|knee|hip pitch), -2.5 deg", t), "Two joints": lambda t: "against" in t}
+    count = lambda play, column, kind: [sum(int(r[column].split(" in ")[k]) for r in rows if r[0] == play and kind(r[1])) for k in (0, 1)]      # noqa: E731
+    for name, kind in kinds.items():
+        line = next(t for t in part.splitlines() if t.startswith(f"| {name}"))
+        assert line.endswith("| " + " | ".join("{} in {:,}".format(*count(play, 3, kind)) for play in ("0.5 deg", "1 deg")) + " |"), line
+    assert len(rows) == 22 and sum(count(p, c, kinds["Nothing"])[0] for p in ("0.5 deg", "1 deg") for c in (2, 3)) == 0
+    assert f"{sum(count(p, 2, kinds['The ankles'])[0] for p in ('0.5 deg', '1 deg'))} of its 160 walks fell" in part
+    ducks = cells("levelled.txt", r"\| (sets|takes)")
+    fell = [sum(int(c.split(" in ")[0]) for c in r[3:5]) for r in ducks]
+    assert len(ducks) == 4 and fell[:2] == [0, 1] and "0 of 960 walks fell without the step and 1 with it" in part
+    assert f"{fell[2]} of 960 walks fell without it, on {ducks[2][5].split()[0]} of them, and {fell[3]} with it, on one" in part and ducks[3][5].split()[0] == "1"
+    assert all(f"from {a[k].replace(' deg', '°')} to {b[k].replace(' deg', '°')}" in part for a, b in (ducks[:2], ducks[2:]) for k in (1, 2))
+
+
 def test_the_reaches_with_play_in_the_gears_are_the_record():
     text = (WALKING / "play_reach.txt").read_text(encoding="utf-8")
     rows = [(stance, robot, int(n), int(of), names.split(", ") if names else []) for stance, robot, n, of, names in

@@ -62,13 +62,16 @@ def main():
     p.add_argument("playground", type=Path)
     p.add_argument("policy", type=Path)
     p.add_argument("--ducks", type=int, default=20)
+    p.add_argument("--furthest", action="store_true", help="not the first Ducks, but those of the 400 whose soles both read furthest nose down without the step: the way that costs balance")
     p.add_argument("--seeds", type=int, default=1)
     p.add_argument("--jobs", type=int, default=4)
     args = p.parse_args()
     with Pool(args.jobs) as pool:
         many = pool.map(duck, range(400))
+    walk = sorted(range(400), key=lambda n: soles(many[n][0]))[:args.ducks] if args.furthest else range(args.ducks)
     print("What stage 3 leaves in the zeros of made-up Ducks, and how they walk with it: friction that grows with the load, 0.5 deg of play, eight seconds and the stop, at the full stick "
           f"as the program holds it. Policy {policylib.digest(args.policy)[:8]}. Simulation only.\n")
+    print("The Ducks that walk: " + (f"the {args.ducks} of 400 whose soles both read furthest nose down without the last step" if args.furthest else f"the first {args.ducks}") + ".\n")
     print("| Stage 3 | Both soles off alike, the middle of 400 Ducks | 19 in 20 within | Falls, sound but for the zeros | With every other fault at once | Ducks that fell | Where |\n| --- | ---: | ---: | ---: | ---: | ---: | --- |")
     trials.set_limits(*HELD)
     spec, gait = (args.playground, str(args.policy.resolve()), None), trials.cleared_gait(args.policy)
@@ -76,7 +79,7 @@ def main():
         off = np.abs([soles(d[k]) for d in many])
         jobs = [((c, n, name), dict(spec=spec, robot=replace(robot, leg_offset_deg=tuple(zip(config.STUDY_LEGS, map(float, -many[n][k]))), seed=seed), arm=trials.CARRY, command=v, gait=gait,
                               duck=partial(so_duck, 0.5), stand_s=trials.begun_at(seed), walk_s=8, watch_s=4))
-                for seed in range(1, args.seeds + 1) for n in range(args.ducks) for name, robot in ROBOTS.items() for c, v in (trials.COMMANDS | trials.MIXED).items()]
+                for seed in range(1, args.seeds + 1) for n in walk for name, robot in ROBOTS.items() for c, v in (trials.COMMANDS | trials.MIXED).items()]
         with Pool(args.jobs) as pool:
             out = list(pool.imap_unordered(one, jobs, chunksize=4))
         where = Counter(c for (c, _, _), fell in out if fell).most_common()
