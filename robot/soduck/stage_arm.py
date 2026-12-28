@@ -265,7 +265,7 @@ def settings(rig, sheet):
         off = [f"{joint} {n} {now.get(n)} (not {v})" for n, v in want.items() if n not in ranges and now.get(n) != v]
         wrong, joints = wrong + off, joints + [joint] * bool(off)
     sheet.check("every servo holds the settings table", not wrong, "; ".join(wrong) or "7 of 7",
-                "Take that servo out and prepare it by itself (MAINTENANCE.md, Spares): " + ", then ".join(f"bash robot/stage.sh prepare {j}" for j in joints))
+                "Take that servo out and prepare it by itself (MAINTENANCE.md, Changing a servo): " + ", then ".join(f"bash robot/stage.sh prepare {j}" for j in joints))
 
 
 def zeros(rig, sheet):

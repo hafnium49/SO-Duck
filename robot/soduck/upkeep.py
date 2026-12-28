@@ -9,7 +9,7 @@ count is kept apart from it, and kept whether or not the run is recorded.
 
 At start-up the walking script says how long the robot has walked since the last inspection, and
 says plainly when one is due. The shaking of the walk tires the neck mount (hollow/STRENGTH.md), so the
-script asks for a look at it: at start-up when no inspection is due, after a new mount's first three minutes,
+script asks for a look at it: at start-up when no inspection is due, after the first three minutes on a new part,
 after every five minutes walked, and at the end of every run that walked. A printed part that has walked its
 hours is to be changed (PARTS). The count runs while the policy has the legs, standing included: more than was walked, never
 less. It does not refuse to start: the inspection is the operator's. In a stage the looks are left out

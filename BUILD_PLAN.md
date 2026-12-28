@@ -209,7 +209,7 @@ A second bus board and a micro-USB OTG hub are bought only if the bus timing fai
 1. Take off the head, with its servos 31 to 33, and out of it the speaker with its amplifier, the Pi and the regulator. The eyes, the projector and the antennas stay in it, unplugged. Take out the neck servo (ID 30) and the neck parts, as in `hollow/BUILD.md` step 1. Its two rear screws are reached only with the hip yaw servos out of the trunk, so each leg comes off its hip first, and then the hip's two servos go out to the front ([CONVERSION.md](CONVERSION.md#steps), step 4). Nothing is weighed ([OWNER_TASKS.md](OWNER_TASKS.md#taken-off-on-2026-12-10)).
 2. Fit the Pi with its expansion board held down, the regulator, and each part kept by decision 5, at the places from section 4. The IMU stays where it is in the body.
 3. Reroute the cables that ran up the neck, uncut, and tie their slack: the USB cable to the servo board, the IMU's wires, the foot switches' wires and the regulator's feed.
-4. Fit the independent stop of decision 9 in the servos' supply, and the arm's lead behind it.
+4. Fit the independent stop of decision 9 in the servos' supply, and the arm's lead behind it, and measure + and − before the servo board or a servo hangs on them.
 
 The arm is built on the table, goes onto its mount after stage 1, and onto the Duck's bus after stage 2.
 
