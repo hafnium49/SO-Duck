@@ -34,7 +34,7 @@ exec {real} -F none -o ProxyCommand="$way" -o UserKnownHostsFile={folder}/known 
     -o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes -o IdentityAgent=none -i {folder}/key "${{args[@]}}"
 """
 FORCED = """#!/bin/bash
-export PI={pi} HOME={pi}/home PATH={pi}/bin:$PATH FAULT=$(cat {pi}/fault) SODUCK_BOOT_WATCH=1 SODUCK_BOOT_WAIT=1
+export PI={pi} HOME={pi}/home PATH={pi}/bin:{python}:$PATH FAULT=$(cat {pi}/fault) SODUCK_BOOT_WATCH=1 SODUCK_BOOT_WAIT=1
 cd "$HOME"
 case $SSH_ORIGINAL_COMMAND in *sftp*) exec {sftp} -d "$HOME";; esac
 exec bash -c "$SSH_ORIGINAL_COMMAND"
@@ -47,7 +47,7 @@ def real(desk, tmp_path):  # noqa: F811
     folder.mkdir(mode=0o700)
     for name in ("host", "key"):
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "a test", "-f", folder / name], check=True)
-    write(folder / "forced", FORCED.format(pi=desk.pi, sftp=SFTP))
+    write(folder / "forced", FORCED.format(pi=desk.pi, sftp=SFTP, python=Path(sys.executable).parent))
     (folder / "sshd_config").write_text(f"""HostKey {folder}/host
 AuthorizedKeysFile {folder}/key.pub
 ForceCommand {folder}/forced
@@ -194,18 +194,19 @@ def record_on_the_duck(desk, seconds=15.0):  # noqa: F811
 
 
 def far_ends(pid):
-    """The sshd processes that a process of this PC's side has started, as its link's other end."""
+    """The sshd processes that a process of this PC's side has started, as its link's other end. By the program's name: since OpenSSH 9.8 they call themselves sshd-session."""
     parents = {}
     for p in Path("/proc").iterdir():
         if p.name.isdigit():
             try:
-                parents[int(p.name)] = int((p / "stat").read_text().rsplit(")", 1)[1].split()[1]), (p / "cmdline").read_bytes()
+                name, rest = (p / "stat").read_text().split("(", 1)[1].rsplit(")", 1)
+                parents[int(p.name)] = int(rest.split()[1]), name
             except OSError:
                 pass
     mine = {pid}
     for _ in range(9):
         mine |= {child for child, (parent, _) in parents.items() if parent in mine}
-    return [child for child in mine if child in parents and parents[child][1].startswith(b"sshd:")]
+    return [child for child in mine if child in parents and parents[child][1].startswith("sshd")]
 
 
 def test_a_link_that_goes_silent_is_noticed_and_the_next_command_ends_what_ran_on(window):
