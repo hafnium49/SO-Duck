@@ -142,14 +142,14 @@ def test_sliced_paths_are_summed_by_object():
 ; printing object a id:0 copy 0
 ;TYPE:Perimeter
 G1 X0 Y0 Z.2
-G1 X10 Y0 E1
+G1 X10 Y0 E1 F3600
 G1 E-.5
 ;TYPE:Support material
-G1 X20 Y0 E2
+G1 X20 Y0 E2 F9000
 ; stop printing object a id:0 copy 0
 G1 X30 Y0 E3""".splitlines()
-    found, support = project.paths(lines)
-    assert found["a"][0] == pytest.approx(area) and support == pytest.approx(2 * area)
+    found, support, fastest = project.paths(lines)
+    assert found["a"][0] == pytest.approx(area) and support == pytest.approx(2 * area) and fastest == pytest.approx(60)
     np.testing.assert_allclose(found["a"][1], [5, 0, 0.1])
 
 
@@ -158,6 +158,28 @@ G1 X30 Y0 E3""".splitlines()
 @PLATES
 def test_the_slicer_gives_the_masses_of_the_model(plate, profile):
     assert project.compare(plate, profile=profile)
+
+
+@PLATES
+@pytest.mark.parametrize(("off", "fastest", "good"), [(0, 60, True), (-5, 60, False), (25, 60, False), (0, 200, False)])
+def test_a_plate_of_another_weight_or_with_faster_lines_is_refused(plate, off, fastest, good, monkeypatch):
+    """The guide says not to print a plate that weighs 25 g less. The right file did, when the supports came from the printer's profile, and that profile's
+    speed went into the mount's solid zones."""
+    import cadquery as cq
+
+    found = {}
+    for name, _, matrix in project.placed(plate):
+        if name == project.PAD:
+            found[name] = (4.0, np.zeros(3))
+            continue
+        solid = cq.importers.importStep(str(project.HERE / "parts" / f"{name}.step")).val()
+        bracket = name in params.BRACKET_PROFILE
+        grams = params.bracket_grams(solid) if bracket else params.part_grams(name, solid)
+        centre = np.array(solid.Center().toTuple()) if bracket else params.part_centre_mm(name, solid)
+        found[name] = (grams, matrix[:3, :3] @ centre + matrix[:3, 3])
+    support = project.PLATE_G[plate] - sum(grams for grams, _ in found.values()) + off
+    monkeypatch.setattr(project, "sliced", lambda *_: (found, support, fastest))
+    assert project.compare(plate) is good
 
 
 @PLATES
@@ -173,8 +195,14 @@ def test_every_object_carries_the_settings_that_a_printer_profile_would_change(p
 
 def test_build_guide_names_the_settings(root):
     build = (root / "hollow/BUILD.md").read_text(encoding="utf-8")
-    assert f"{project.WALL_MM_S} mm/s, and {project.SMALL_MM_S} round the screw holes" in build and project.SMALL_MM_S < project.WALL_MM_S <= 60
+    assert f"{project.WALL_MM_S} mm/s, and {project.SMALL_MM_S} round the screw holes, {project.INNER_MM_S} inside" in build and project.SMALL_MM_S < project.WALL_MM_S <= 60
     assert "parts/print_project.3mf" in build and "parts/print_second.3mf" in build
+    first, second = (project.PLATE_G[plate] for plate in (project.FIRST, project.SECOND))
+    for page in (build, *((root / name).read_text(encoding="utf-8") for name in ("OWNER_TASKS.md", "WIRING.md"))):
+        assert f"{first} g and {second} g" in page or f"{first} g for the first and {second} g for the second" in page
+        low = [project.WITHOUT_ZONES_G[plate] for plate in (project.FIRST, project.SECOND)]
+        assert re.search(rf"bout {low[0]} g (or|and) {low[1]} g", page) and low[0] < first - 4 * project.PLATE_TOLERANCE_G and low[1] < second - 4 * project.PLATE_TOLERANCE_G
+    assert f"| {first} g |" in build and f"| {second} g |" in build
     for name, profile in params.PRINT_PROFILE.items():
         row = next(line for line in build.splitlines() if re.match(rf"\| `{name}` \| {profile['walls']} \|", line))
         assert f"| {profile['caps']} | {100 * profile['infill']:g} % |" in row and f"| {profile['up']} |" in row

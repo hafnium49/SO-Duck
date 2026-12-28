@@ -29,7 +29,7 @@ So the stand's only post is the one behind, wider now, and the beam reaches forw
 
 ## To make it
 
-Print [`print_a3.pdf`](print_a3.pdf) at 100 %. Page 2 is the stand's sheet, and page 1 the [floor template](../../hollow/template/floor_template.svg) of stages 4 to 6. The bar on each page must measure 100.0 mm.
+Print [`print_a3.pdf`](print_a3.pdf) at 100 %. Page 2 is the stand's sheet, and page 1 the [floor template](../../hollow/template/floor_template.svg) of stages 4 to 6. The bar on each page must measure 100.0 mm: 99.5 to 100.5 will do. Otherwise it is printed again at 100 %, with no "fit to page". The bar checks one direction only, so on page 2 check the board's front and back edge lines too: 390 mm apart, 389 to 391.
 
 | Piece | Cut | From |
 | --- | --- | --- |
@@ -46,7 +46,8 @@ Wood glue goes in every joint, and every screw head below the surface. Drill 4 m
 
 One person can build it:
 
-- **First dry.** Fit steps 2 to 5 together once without glue, screws only just tight, and take it apart again. Then every hole is drilled before the glue is open.
+- **First dry.** Fit steps 2 to 5 together once without glue, screws only just tight, and take it apart again. Then every hole is drilled before the glue is open. Drill step 7's four holes now too, the shelf off the stand and clamped by itself: later both clamps hold the board.
+- **The feet's blocks.** Glue each pair with the edges flush and clamp it until the glue has set, for wet glue lets the upper block slide. Only then stick the paper on. Both pairs have to be equally high within 0.5 mm.
 - **The board on the table's edge.** For steps 2 to 5 clamp the board's front half to the table, with its back 110 mm over the table's edge. The post then stands in its outline in plain sight, and the nail and the four screws come from below while the other hand holds the post.
 
 1. **No glue yet:** set one foot of the Duck, switched off, on its outline on the paper. If the sole does not fill it, send a photograph, and the blocks wait. Then cut out the two foot rectangles. Then cut the sheet along the board's front and back edge lines, and lay it on the board with the front cut on the board's front edge. A board cut to size by post may be some millimetres longer or shorter: then the back does not meet, which does no harm. The sheet is 3 mm narrower than the board, 1.5 mm on each side. Stick it down with a glue stick, spray glue or double-sided tape, since wet wood glue wrinkles the paper. Stick each foot rectangle on a pair of blocks, one block on the other.
@@ -63,12 +64,13 @@ A length that is 1 to 2 mm off does no harm (below): stage 2's paths stay clear,
 
 ### An ordinary saw cut is good enough
 
-An end of the post that is not square makes the robot lean, and then stage 3 takes a sound leg for a wrong one. So the angle gauge from the purchase list decides, and not the saw. Set it to zero on the board, and check twice, while the glue is wet and the screws are only just tight:
+An end of the post that is not square makes the robot lean, and then stage 3 takes a sound leg for a wrong one. So the angle gauge from the purchase list decides, and not the saw. Set it to zero on the board, and check three things, while the glue is wet and the screws are only just tight:
 
 1. **The post,** its 89 mm side: 90° within 0.3°. If not, push strips of printer paper under the low side of its foot. One sheet is about 0.1 mm, which turns it by 0.15°.
 2. **The plate:** level within 0.3° from side to side, and from level to 0.5° nose down, never nose up. If not, the strips go between the post's top and the beam: there they turn the plate and the shelf together.
+3. **The beam, straight ahead.** Stand both pairs of blocks in the holes that were cut out of the sheet. Seen from above, the plate's long sides are 14 mm from the blocks, at the front and at the back, and the same on both sides within 1 mm. If not, turn the beam on the post. The beam lies on only 89 mm of post: 1 mm out over those puts the plate's middle 2.5 mm to one side, and sets a leg some 1.8° off its twin.
 
-Tighten the screws and read both again. If the wood has moved by the day the robot goes on, card under the low side of the belly does the same: stage 3 asks for it when the gauge shows more than 0.3° from side to side, or the nose up.
+Tighten the screws and look at all three again. Once the tape is on the plate the gauge no longer lies flat there from front to back: read it on the beam's top then, between the shelf and the plate. If the wood has moved by the day the robot goes on, card under the low side of the belly does the same: stage 3 asks for it when the gauge shows more than 0.3° from side to side, or the nose up.
 
 | The wood | A leg joint against the model | Against its twin | Paths of stage 2 lost |
 | --- | ---: | ---: | ---: |
@@ -86,7 +88,7 @@ Stage 3 allows 8° against the model and 4° against the twin.
 - **Along:** the trunk's front edge 2 mm ahead of the plate's front edge.
 - **Across:** the trunk's sides 20 mm over the plate on each side. 3 mm to one side already sets a leg 2.1° off its twin.
 - **Then the soles** into their outlines on the blocks, and the belly pressed onto the tape.
-- **Last the cord,** and before the arm: it takes both hands, and it goes round the foot of the mount, which is there already. It stays on while the arm goes onto the mount and through stages 2 and 3. Lead it from the left screws up over the tail and forward beside the mount, outside the parking pad. Pass it behind the arm's lead, round the front of the mount's upright, back over the roof's right side and down over the tail. Pull it tight by hand, about as hard as lifting 4 kg, and wind it in three figures of eight round the two screws on the right. A cord of this kind creeps: pull it tight again before each stage.
+- **Last the cord,** and before the arm: it takes both hands, and it goes round the foot of the mount, which is there already. It stays on while the arm goes onto the mount and through stages 2 and 3. Lead it from the left screws up over the tail and forward beside the mount, outside the parking pad. Pass it behind the arm's lead, round the front of the mount's upright, back over the roof's right side and down over the tail. Pull it tight by hand, about as hard as lifting 4 kg, and wind it in one figure of eight round the two screws on the right, and lock it with a hitch over one of them: more turns do not fit on screws that stand out by 12 mm. A cord of this kind creeps: pull it tight again before each stage.
 - **To take the robot off,** unwind the right side and draw the cord out round the mount. It stays on the stand. The tether of stages 4 and 5 is another piece of the same roll.
 
 ### A cord holds it down
