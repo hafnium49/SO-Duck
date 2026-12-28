@@ -117,8 +117,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 30765,
-      "sha256": "620e8539223741e29b63fad845aa579c9bded6d0732cdeb751952014dd5e7991"
+      "bytes": 32138,
+      "sha256": "c065f9e96919510f5ff17baeef88ca142555787eb4d2ecd1fff1518f7c610e7a"
     },
     {
       "path": "DESIGN.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 66313,
-      "sha256": "78c0c9816251eb2b62c5339fd3c84b340cf1a04b63684b5fd7b5a9a7114be1c5"
+      "bytes": 66677,
+      "sha256": "cc40f987c83f69b2bc06e05e3bb252be7beddd2d3a2faf9784cbad4c6708247b"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -2227,8 +2227,8 @@
     },
     {
       "path": "robot/tests/test_same_command_again.py",
-      "bytes": 16305,
-      "sha256": "cde7213f05675756812a19915dbb63bd6f7527de91ee7bae9baa7f2d24ce8c18"
+      "bytes": 16285,
+      "sha256": "bd7d348e957ce14eb521a0ff5daf984b801d0a204602f0bed46d25745362d5f5"
     },
     {
       "path": "robot/tests/test_servotools.py",
@@ -3781,5 +3781,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124194939
+  "total_bytes": 124196656
 }
