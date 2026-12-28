@@ -278,6 +278,7 @@ def test_what_the_program_says_of_a_leg_a_servo_or_the_battery_has_its_own_advic
                          ("servo 23: torque off by itself. Take hold of the robot by its body", "Hold the robot by its body with one hand"),
                          ("no torque in servo 23: nothing moves until a restart", "Hold the robot by its body"),
                          ("no step test: 12.1 V at the servos, above 8.8 V: a 12 V supply harms 7.4 V servos. Switch it off now", "mains plug"), ("servo 41 does not answer", "plugs"),
+                         ("the robot lies on its side: the arm and the legs stop", "as after any fall"), ("the arm stands 24 deg off its place for walking", "nothing touches the arm"),
                          ("no step test: 6.2 V at the servos, below 6.6 V", "check its plugs")):
         assert advice in what_to_do(text), text
 
