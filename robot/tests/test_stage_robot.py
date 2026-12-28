@@ -125,7 +125,16 @@ def test_a_foot_that_touches_while_the_legs_move_is_asked_free(tmp_path):
     when(rig, "the legs go to the study", lambda q: setattr(q.body, "feet", (True, False)))
     rig.hands.answers["A foot touches something"] = lambda p: setattr(rig.body, "feet", (False, False))
     assert take(rig, 3, "hold") == 0, tail(rig)
-    assert sum("A foot touches something" in t for t in rig.hands.asked) == 1
+    asked, = [t for t in rig.hands.asked if "A foot touches something" in t]
+    assert asked.index("cord off first") < asked.index("the tail lifted") < asked.index("the cord on again")
+
+
+def test_a_robot_is_set_down_anew_without_its_hold_down_cord(tmp_path):
+    """At stage 3 the cord holds it on the stand: nobody can lift it off so."""
+    rig, _ = duck(tmp_path, 3, legs_off={"left_knee": 6.0})
+    take(rig, 3, "zeros")
+    asked, = [t for t in rig.hands.asked if "Once more" in t]
+    assert asked.index("cord off") < asked.index("lift the robot") < asked.index("the cord on again")
 
 
 def test_a_gamepad_that_slept_is_woken_and_its_press_starts_nothing(tmp_path):
