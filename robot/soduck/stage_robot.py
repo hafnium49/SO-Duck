@@ -37,7 +37,7 @@ from . import policy, watches
 from . import settle as settling
 from .drive import Drive, Unheard, what_to_do
 from .files import stored
-from .stage import ALL_SILENT, BUILDER, LEG_HELD, NOISE, OTHER_PAD, PLUGS, Sheet, Step, Stop, learned_pad, spread
+from .stage import ALL_SILENT, BUILDER, LEG_HELD, NOISE, OTHER_PAD, PLUGS, SILENCE, Sheet, Step, Stop, learned_pad, spread
 from .stage_arm import ON_TARGET_DEG, drop_rows, held_deg, jog_all_ways, keep_loads, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
@@ -726,16 +726,28 @@ def leave_out(rig, sheet, stance, names):
         return names
     kept = settings.get("left_out") if isinstance(settings.get("left_out"), dict) else {}
     armprep.merge_config(rig.config, left_out=kept | {stance: sorted({*gone, name})})
+    stored(rig.record / "last_out.json", json.dumps({stance: last.get("well")}))
     file.unlink()
     sheet.note(f"the {stance} stance's reaches left out", [*gone, name], ", ".join(sorted({*gone, name})))
     return [t for t in names if t != name]
 
 
-def tipped(rig, drive, stance, name, what, well):
+def tipped(rig, drive, stance, name, what, well, leaned=math.inf):
     """Written down for the next run (leave_out), if the reach itself is to blame."""
-    if well >= SURE_OF_THE_REST and (TIPS.search(what) or drive.machine.mode == "fallen"):
+    if "a sole off the floor" in what and leaned <= LIGHT_DEG:
+        return                                           # the trunk stood: a foot's switch, and no tip
+    if well >= SURE_OF_THE_REST and well != _last_out(rig, stance) and (TIPS.search(what) or drive.machine.mode == "fallen" and not SILENCE.search(what)):
         with contextlib.suppress(OSError):
-            stored(rig.record / "tipped.json", json.dumps({"stance": stance, "reach": name, "what": what}))
+            stored(rig.record / "tipped.json", json.dumps({"stance": stance, "reach": name, "what": what, "well": well}))
+
+
+def _last_out(rig, stance):
+    """How many had stood well when the last one of this stance was left out. No more than those now: two in a row that tip are no weak reach but a fault that
+    has begun meanwhile, a horn that slips or a board that comes loose, and it would be waved away reach by reach."""
+    try:
+        return json.loads((rig.record / "last_out.json").read_text(encoding="utf-8")).get(stance)
+    except (OSError, ValueError, AttributeError):
+        return None
 
 
 def play(rig, sheet, drive, stance, floor=False):
@@ -781,7 +793,8 @@ def play(rig, sheet, drive, stance, floor=False):
             upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}", drive.controller.arm, leaned, board, "study" if rig.stage == 4 else None, too_heavy(rig))
         except Stop as stop:
             if floor:
-                tipped(rig, drive, stance, name, stop.what, sum(key + n in rig.progress.parts(rig.stage) for n in names))
+                tipped(rig, drive, stance, name, stop.what, sum(key + n in rig.progress.parts(rig.stage) for n in names),
+                       getattr(stop, "leaned", math.inf))
             raise
         if floor and board is None and leans(leaned, upright) >= BOARD_INFO:
             board = board_turn(leaned, upright)
@@ -881,7 +894,11 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
     if light and longest * config.LOOP_S > 0.1:
         sheet.note(f"{what}: a sole pressed lightly for", longest * config.LOOP_S, f"{longest * config.LOOP_S:.2f} s, the trunk where its legs have it")
     else:
-        sheet.reading(f"{what}: a sole off the floor for", longest * config.LOOP_S, "s", high=0.1, do=SOLES_FLAT)
+        try:
+            sheet.reading(f"{what}: a sole off the floor for", longest * config.LOOP_S, "s", high=0.1, do=SOLES_FLAT)
+        except Stop as stop:
+            stop.leaned = leaned_by
+            raise
     sheet.reading(f"{what}: the trunk leaned by", leaned_by, "deg", high=LEAN_DEG,
                   do=SOLES_FLAT + ON_THE_BLOCKS + ". If a leg servo was replaced, see that its number is that of its joint: the left knee's in the right knee leans the robot like this. If it repeats at the same posture with both soles flat, answer y when the next run asks whether to leave that reach out. If nothing is asked, start a session: the legs may bend more than their model", redo=redo)
     return upright

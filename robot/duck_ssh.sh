@@ -28,7 +28,7 @@ opts=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAl
 reach() {  # sets target: the first address that answers, within two minutes
     if [[ -n ${SODUCK_KEY:-} && -z ${SODUCK_DRY:-} && ! -r ${SODUCK_KEY/#\~/$HOME} ]]; then   # else ssh says "Permission denied", which sounds like the Duck's doing
         echo "STOP: no key file can be read at $SODUCK_KEY. $env_file should give its path in full after SODUCK_KEY=, in quotes and with nothing behind them." >&2
-        exit 2
+        ended=yes; exit 2
     fi
     [[ -n ${SODUCK_TARGET:-} ]] || first_contact
     target=
@@ -52,14 +52,14 @@ reach() {  # sets target: the first address that answers, within two minutes
         if ((SECONDS >= deadline)); then
             if [[ -n $other ]]; then
                 echo "STOP: what answers at $other is not the Duck that this PC knows. If you wrote the Duck's card anew, type: ssh-keygen -R ${other#*@}   and run this again. If not, another device has that address now: look the Duck's up in your router's list, and change it in $env_file." >&2
-                exit 1
+                ended=yes; exit 1
             fi
             if [[ -n $shut ]]; then
                 echo "STOP: the Duck at $shut answers, and does not know this PC's key. Type: ssh-copy-id ${SODUCK_KEY:+-i \"${SODUCK_KEY/#\~/$HOME}\" }$shut   and run this again. If you have done that and the key has a passphrase, type first, in this window: eval \"\$(ssh-agent -s)\" && ssh-add ${SODUCK_KEY:+\"${SODUCK_KEY/#\~/$HOME}\"}" >&2
-                exit 1
+                ended=yes; exit 1
             fi
             echo "STOP: the Duck does not answer at any address in $env_file. Is it switched on and on this PC's network? If its address has changed, change it in that file." >&2
-            exit 1
+            ended=yes; exit 1
         fi
         echo "waiting for the Duck to start..."
         sleep 10

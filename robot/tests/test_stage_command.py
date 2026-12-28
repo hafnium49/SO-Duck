@@ -366,6 +366,18 @@ mkdir -p "$record/stage2"; echo found > "$record/stage2/for_the_duck.json"; echo
 """
 
 
+@pytest.mark.parametrize("joint", ["wrist_flex", "left_knee"])
+def test_a_stage_2_with_a_servo_prepared_anew_ends_as_every_other(desk, joint):
+    """Its pass ended with an error and without its last instruction, for no line of the list was a leg's. A reviewer found it."""
+    write(desk.pc / ".so-duck/venv/bin/python", PC_PYTHON)
+    write(desk.pc / "so-duck-record/stages/stages.json", "{}")
+    write(desk.pc / "so-duck-record/stages/duck_config.json", "{}")
+    write(desk.pc / "so-duck-record/prepared", f"{joint}\n")
+    code, out = desk("2", "\n\n")
+    assert code == 0 and "pull the supply's mains plug" in out, out
+    assert (desk.pc / "so-duck-record/prepared").read_text() == f"{joint}:measured\n"
+
+
 def test_stage_2_runs_on_this_pc_with_the_duck_off_and_stage_3_takes_it_over(desk):
     write(desk.pc / ".so-duck/venv/bin/python", PC_PYTHON)
     assert desk("1", "\n\n\n")[0] == 0
@@ -1022,6 +1034,11 @@ def test_a_policy_copied_here_does_not_stand_in_the_way_of_the_next_one(desk, tm
     write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": shas[1]}))
     code, out = desk("3", "\nn\n", **gate)
     assert code == 0 and (desk.home / "so_duck/policy.onnx").read_text() == "the second policy", out
+    # and one that the owner has put there meanwhile is not taken for the old copy
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": shas[0]}))
+    write(desk.pc / ".so-duck/policy.onnx", "the owner's own")
+    desk("3", "\nn\n", **gate)
+    assert (desk.pc / ".so-duck/policy.onnx").read_text() == "the owner's own"
 
 
 @pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")

@@ -78,6 +78,12 @@ SENT_TO = (("horn", re.compile("horn slips on the servo|horn that turns on its s
            ("arm", re.compile("nside the body")))              # for that the arm comes off (MAINTENANCE.md)
 
 
+def nothing_left_out(config):
+    from .armprep import load_config, merge_config       # which imports from here
+    if load_config(config).get("left_out"):
+        merge_config(config, left_out={})
+
+
 def sent_to(stop, stage=5):
     """What the person of this stop may take apart or replace: keys of TOUCHED. The servos by their numbers in what the stop says, and both
     arm and legs where it sends to a servo's plugs or blames its torque without a number."""
@@ -740,6 +746,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
                     rig.yes(question, Sheet(say))        # an answer, and no reading of this stage
                 except Stop:
                     progress.changed(key)
+                    if key in ("horn", "body"):          # mended or built anew: what tipped it before may stand now (stage_robot.leave_out)
+                        nothing_left_out(rig.config)
                     done = done if first > stage else [] if again else progress.steps(stage)
                 progress.asked(key)
                 progress.save()

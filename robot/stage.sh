@@ -121,7 +121,10 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
     want=$(sed -n 's/.*"policy_sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "$gate" | head -n 1)
     [[ -n $want ]] || return 0
     # policy.found: whose copy it is. One put there by hand has none and is left alone; one from before the last git pull makes room
-    [[ ! -s $own/policy.found || $(cat "$own/policy.found") == "$want" ]] || rm -f "$own/policy.onnx" "$own/policy.found"
+    if [[ -s $own/policy.found && $(cat "$own/policy.found") != "$want" ]]; then
+        [[ ! -f $own/policy.onnx || $(sum256 < "$own/policy.onnx") != "$(cat "$own/policy.found") "* ]] || rm -f "$own/policy.onnx"
+        rm -f "$own/policy.found"
+    fi
     if [[ ! -f $own/policy.onnx ]]; then
         echo "== looking for the walking policy on this PC; with many files that takes some minutes"
         while IFS= read -r -d '' f; do
@@ -529,7 +532,11 @@ arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC
     for_a_session "$mine/stage2"
     ((code == 0)) || exit 1
     rm -f "$begun"
-    [[ ! -s $list ]] || { grep -e _hip_ -e _knee -e _ankle -e shoulder_yaw "$list" > "$list.new"; mv "$list.new" "$list"; }        # the arm's others are measured now
+    if [[ -s $list ]]; then                              # what was prepared so far is in, and stage 2 has measured the arm with it
+        sed 's/:measured$//; s/$/:measured/' "$list" > "$list.new"
+        mv "$list.new" "$list"
+        cp "$list" "$mine/prepared_asked"
+    fi
     printf '\n>>> Press the stop, and pull the supply'\''s mains plug. The Duck takes over what was found when stage 3 starts.\n'
     exit 0
 }
@@ -572,7 +579,7 @@ walk_record() {  # the last walk's recording, from the Duck; one that went off w
 servos_to_duck() {  # the servos that `prepare JOINT` has prepared here since: a new one has another zero, and nothing on the Duck knows of it
     local list=$HOME/so-duck-record/prepared names
     [[ -s $list ]] || return 0
-    names=$(sort -u "$list" | tr '\n' ' ')
+    names=$(sort -u "$list" | tr '\n' ' ')              # those that stage 2 has measured since say so: only what the Duck measures is asked
     remote <<<"cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c \"from soduck import handover; handover.servos_new('$names'.split())\"" ||
         stop "the Duck could not be told which servos were prepared anew ($names)"
     rm -f "$list"
