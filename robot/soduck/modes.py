@@ -121,22 +121,22 @@ STANDS_FIRST = "it stands still first, and that goes on by itself: wait"
 FALLEN = "fallen: press the stop. Nothing moves until a restart"
 FALLEN_IDLE = "fallen: press the stop. Nothing starts until a restart"
 SUPPLY_LOW = "supply below 6.6 V: the arm holds and nothing starts; check the supply"
-ONLY_PARK = "battery critical: nothing starts but the way to the pad. If that is refused too, hold the body, press the stop: the arm drops"
+ONLY_PARK = "battery critical: nothing starts but the way to the pad. If that is refused too, hold the body (tied to its stand: the arm), press the stop: the arm drops"
 NOTHING_HERE = "that does nothing here and now"
 PAUSED = "the arm has paused on its way: A goes on, B ends it"
 STILL_MOVES = "the arm still moves: press B, or wait, then again"
 LEG_OFF = "a leg stands far off its goal: no reach and no jog until it is back"
 OFF_ITS_PATH = ("something held the arm back, off its path: see that nothing holds it now, then hold Y to park, or press A in stored motions; "
-                "if it is refused, hold the body, press the stop: the arm drops")
+                "if it is refused, hold the body (tied to its stand: the arm), press the stop: the arm drops")
 OFF_AND_FLAT = OFF_ITS_PATH.replace(", or press A in stored motions", "")            # a critical battery starts nothing but the park
 STAND_FIRST = ("a leg was held off its place too: set the robot on its stand, both feet hanging free, then hold Y to park; "
-               "if it is refused, hold the body, press the stop: the arm drops")
+               "if it is refused, hold the body (tied to its stand: the arm), press the stop: the arm drops")
 LIFT_FIRST = "set the robot on its stand first: the legs move with both feet hanging free"
-NO_WAY_BACK = "no checked path back to the hub from here: jog back, or hold the body, press the stop: the arm drops"
+NO_WAY_BACK = "no checked path back to the hub from here: jog back, or hold the body (tied to its stand: the arm), press the stop: the arm drops"
 NO_PATH_TO_PAD = ("no checked path to the pad with the legs as they stand: take hold of the robot by its body, set both feet flat, and hold Y again; "
-                  "if it is refused again, hold the body, press the stop: the arm drops")
-HELD_OFF = "held off its path: clear what holds the arm or a leg, then again; if nothing does, hold the body, press the stop: the arm drops"
-FEET_OFF = "the feet are off their place: hold Y to park; if that is refused too, hold the body, press the stop: the arm drops"
+                  "if it is refused again, hold the body (tied to its stand: the arm), press the stop: the arm drops")
+HELD_OFF = "held off its path: clear what holds the arm or a leg, then again; if nothing does, hold the body (tied to its stand: the arm), press the stop: the arm drops"
+FEET_OFF = "the feet are off their place: hold Y to park; if that is refused too, hold the body (tied to its stand: the arm), press the stop: the arm drops"
 JAW_READ_TOLERANCE = math.radians(3.0)   # a jaw reading counts as inside a range within this of its ends
 JAW_CLOSED_TOLERANCE = math.radians(JAW_CLOSED_DEG)      # of a range that ends at closed: with the wider one the cube reads as closed once the zero is 0.4 degrees off
 JAW_SHUT = math.radians(JAW_SHUT_DEG)      # shut by hand, the tips touch: that is closed too, and the program opens it to its own closed
@@ -432,7 +432,7 @@ class ModeMachine:
         out.rumble = out.rumble or rumble
 
     def _no_torque(self, status, out):
-        self._say(out, f"no torque in servo {', '.join(map(str, status.let_go))}: hold the body, press the stop: the arm drops. Nothing moves until a restart", True)
+        self._say(out, f"no torque in servo {', '.join(map(str, status.let_go))}: hold the body (tied to its stand: the arm), press the stop: the arm drops. Nothing moves until a restart", True)
 
     def _legs_first(self, status, out, path):
         """Off the pad only from the legs that a stance's park ends with: the study's lean the trunk forward under the parked
@@ -654,7 +654,7 @@ class ModeMachine:
         jogged = self._free_way_back(status)
         if jogged is not None and not getattr(jogged, "to_a_dead_end", False):
             return lambda out, after: self._start(jogged, status, out, after=("then", after))
-        held = "no checked way back from {} with the jaw held: jog back, or hold the body, press the stop: the arm drops"
+        held = "no checked way back from {} with the jaw held: jog back, or hold the body (tied to its stand: the arm), press the stop: the arm drops"
         for motion in self.library.values():
             if _near(status.at, motion.postures[-1]):
                 back = motion.way_back()        # the pickup's keeps the jaw closed on the cube
@@ -1097,7 +1097,7 @@ class ModeMachine:
             if status.silent and "pause" not in kinds:
                 self._say(out, "hold the robot by its body: it stops walking now", True)
             elif not status.silent:
-                self._say(out, "the leg servo answers again and the robot stands: hold Y to park, then see to its plug", True)
+                self._say(out, "the leg servo answers again, and the robot stops now: keep hold of its body, then hold Y to park, and see to that servo's plug", True)
             kinds = {k: v for k, v in kinds.items() if k != "pause"}
         self._steps_on = 0
         if status.silent:                        # the policy would go on with old readings: stop, whichever servo it is

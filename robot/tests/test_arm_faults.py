@@ -1261,7 +1261,7 @@ def test_with_a_servo_that_has_let_go_nothing_is_begun_and_the_hand_is_asked_for
     for line in ("park", "go 13", "move 10 0 20 100"):
         n = len(run.said)
         run.go(line, seconds=5.5)
-        assert any("hold the body, press the stop: the arm drops" in t for t in run.said[n:]), (line, run.said[n:])
+        assert any("hold the body (tied to its stand: the arm), press the stop: the arm drops" in t for t in run.said[n:]), (line, run.said[n:])
         assert m.mode == "arm" and np.degrees(np.abs(m.hold - hold)).max() < 0.1, line
 
 
