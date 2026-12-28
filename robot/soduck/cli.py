@@ -671,7 +671,7 @@ def cmd_changed(args, say=print):
         progress = stage.Progress(stage.RECORD, stage.program_digest())
         if progress.passed(3) or progress.steps(3):
             progress.changed("cells")
-        say("Now stage 3, which measures only what a walk needs of the new cells, and stages 4 and 5 after it." if progress.steps(3) else "Stage 3 measures them.")
+        say("Now stage 3, which measures only what a walk needs of the new cells, and stages 4 and 5 after it, and 6 before the next pickup." if progress.steps(3) else "Stage 3 measures them.")
         return 0
     hours = Hours(args.file)
     try:
