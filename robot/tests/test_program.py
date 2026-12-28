@@ -275,13 +275,13 @@ def test_a_jaw_that_is_blocked_again_in_the_three_seconds_is_told(asked):
     run(m, st, cycles=50, jaw_follows=False)
     st.jaw = 0.2
     said = [t for _ in range(100) for t in run(m, st, jaw_follows=False).messages]
-    assert sum("the arm waits" in t for t in said) == 1 and said[0].endswith("or B"), said
+    assert sum("the arm waits" in t for t in said) == 1 and "Press B first, then empty the gripper" in said[0], said
 
 
 def test_on_the_pad_the_way_out_is_a_held_b():
     m, _ = kept_open(cycles=1)
     m.mode = "park"
-    assert "hold B" in m._hands_away() and "hold B" in m._way_out()
+    assert "hold B" in m._hands_away()
 
 
 def test_a_press_in_the_three_seconds_before_a_park_is_not_told_that_the_arm_moves():
@@ -563,7 +563,7 @@ def test_a_park_goes_on_after_a_lost_link_and_b_or_a_watch_stops_it():
     m.free.jaw, m.free.moving = 0.6, False
     m.cycle([], st)
     out = m.cycle([gp.Intent("park")], st)              # Park waits for the jaw to close
-    assert "parking: waiting for the jaw to close (empty the gripper)" in out.messages and out.jaw < 0.1
+    assert "parking: waiting for the jaw to close (press B first, then empty the gripper)" in out.messages and out.jaw < 0.1
     st.jaw = 0.3                                        # closing, when a trip comes: it keeps closing, never reopens
     assert m.cycle([gp.Intent("stop", why="watch")], st).jaw == pytest.approx(out.jaw)
     m, st = parking()

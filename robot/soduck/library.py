@@ -83,6 +83,13 @@ def missing_feet_tolerance(path, tolerance):
             "Run spikes/stored_motions/search.py and robot/tools/export_motions.py again")
 
 
+def left_out(settings, stance):
+    """The reaches of a stance that stage 4 left out for good, from duck_config.json's `left_out`."""
+    kept = settings.get("left_out") if isinstance(settings, dict) else None
+    names = kept.get(stance) if isinstance(kept, dict) else None
+    return [t for t in names if isinstance(t, str)] if isinstance(names, list) else []
+
+
 def load(path=MOTIONS):
     """(sets: stance -> StoredSet, restance: (from, to) -> Motion, the file's contents)."""
     with open(path, encoding="utf-8") as stream:

@@ -226,3 +226,55 @@ def test_a_pass_that_the_pc_knew_of_ends_whatever_its_clock_says(two):
     handover.begun(on_pc(pc, fetched), pc / "stage2", "2027-02-20 11:31:00")           # begun, broken off and begun again
     (pi / "stage2" / handover.FILE).write_bytes((pc / "stage2" / handover.FILE).read_bytes())
     assert take(pi)[0] is False and not take(pi)[1].passed(2)
+
+
+def test_a_stage_2_older_than_the_ducks_own_is_not_taken(two):
+    """Passed on this PC and never brought there, then taken on another one: the older zeros took the place of the newer."""
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched, "2026-12-25 09:00:00")
+    assert take(pi)[0]
+    after_stage_2(pi, pc, fetched, "2026-12-24 12:00:00")
+    said, there = [], stage.Progress(pi, "a")
+    assert not handover.to_pi(pi, pi / "duck_config.json", there, said.append)
+    assert there.data["passed"]["2"]["at"] == "2026-12-25 09:00:00" and "is older than the one that the Duck has" in said[0]
+
+
+def test_a_stage_2_that_follows_the_ducks_own_is_taken_whatever_the_clock_says(two):
+    """The PC's clock went back between the two: the Duck kept the old zeros, and went on. A reviewer found it."""
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched, "2026-12-25 09:00:00")
+    assert take(pi)[0]
+    handover.begun(on_pc(pc, fetched), pc / "stage2", fetched=fetched)
+    after_stage_2(pi, pc, fetched, "2026-12-24 20:00:00")
+    taken, there = take(pi)
+    assert taken and there.data["passed"]["2"]["at"] == "2026-12-24 20:00:00"
+
+
+def test_a_stage_2_after_another_stage_1_is_not_taken_without_a_word(two):
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched)
+    there = stage.Progress(pi, "a")
+    there.set_passed(1, "2026-12-26 10:00:00")
+    said = []
+    assert not handover.to_pi(pi, pi / "duck_config.json", there, said.append) and "came after another stage 1" in said[0]
+
+
+def test_a_servo_prepared_since_stage_2_is_asked_about_after_its_findings_are_taken_over(two):
+    """The findings settle every question about the arm, and this one is about what came after them."""
+    pi, pc, fetched = two
+    after_stage_2(pi, pc, fetched)
+    handover.servos_new(["shoulder_pitch:measured", "left_hip_pitch:measured", "left_knee"], pi, pi / "duck_config.json")
+    assert not stage.Progress(pi, stage.program_digest()).asks()                     # stage 2 has measured the arm since
+    handover.servos_new(["wrist_flex", "left_knee"], pi, pi / "duck_config.json")
+    there = stage.Progress(pi, stage.program_digest())
+    assert there.data["passed"]["2"]["at"] == "2026-12-24 12:00:00" and there.asks() == ["arm"]         # stage 3 has not measured the knee yet
+
+
+@pytest.mark.parametrize("half, joint, asks", [(True, "wrist_flex", ["arm"]), (False, "wrist_flex", []), (True, "left_ankle", []), (False, "shoulder_yaw", ["body"]), (True, "right_hip_roll", ["arm", "body"]), (True, "wrist_flex:measured", [])])
+def test_a_servo_prepared_in_the_middle_of_stage_2_is_asked_about_on_the_pc(two, half, joint, asks):
+    pi, pc, fetched = two
+    here = stage.Progress(pc, stage.program_digest())
+    here.data["passed"]["1"] = FIRST
+    here.set_steps(2, ["wiring"] if half else [])
+    handover.servos_new([joint], pc, on_pc=True)
+    assert sorted(stage.Progress(pc, stage.program_digest()).asks()) == asks

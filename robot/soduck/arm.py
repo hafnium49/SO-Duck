@@ -172,9 +172,10 @@ class FreeControl:
                 self.trail = self.trail[:self.thinned] + new[:-1][::2] + new[-1:]
                 self.thinned = len(self.trail) - 1
 
-    def line(self, here, there, jaw, most=math.radians(18), step=math.radians(0.5), legs_most=math.radians(3)):
+    def line(self, here, there, jaw, most=math.radians(18), step=math.radians(0.5), legs_most=math.radians(3), lifted=False):
         """The straight way of the arm from `here` to `there` (sixteen joints) where the guard passes all of it, with the legs as at `here` and as at
-        `there`; else None. The legs change by their sag, or, with the robot lifted, by what something had held them back."""
+        `there`; else None. The legs change by their sag, or, with the robot lifted, by what something had held them back. lifted: no sole
+        carries it, so nothing can tip over."""
         here, there = np.asarray(here, float), np.asarray(there, float)
         if jaw is None or not np.all(np.abs(there - here) <= most) or np.abs(there[:10] - here[:10]).max() > legs_most:
             return None
@@ -185,7 +186,7 @@ class FreeControl:
         dq = np.r_[(there[10:] - here[10:]) / n, 0.0]
         for k in range(n + 1):
             q = here[10:] + (there[10:] - here[10:]) * k / n
-            if not all(arm.check(q, jaw, *arm.fk(q, jaw), self.clearance, dq=dq if k else None)[0] for arm in ends):
+            if any(set(arm.check(q, jaw, *arm.fk(q, jaw), self.clearance, dq=dq if k else None)[1]) - ({"support margin"} if lifted else set()) for arm in ends):
                 return None
         return Motion(np.linspace(here, there, n + 1), speed=JOINT_SPEED, name="back onto the path", through=True, jaw_path=np.full(n + 1, float(jaw)))
 

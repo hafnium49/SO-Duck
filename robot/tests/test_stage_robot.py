@@ -267,7 +267,8 @@ def test_a_stop_with_the_weight_on_the_arm_says_to_take_it_off(tmp_path):
 def test_what_the_program_says_of_a_leg_a_servo_or_the_battery_has_its_own_advice():
     from soduck.drive import what_to_do
     from soduck.modes import LEG_OFF
-    for text, advice in (("servo 23: left_knee stands 12 deg off its goal. Take hold", "horn slips"), (LEG_OFF, "horn slips"),
+    for text, advice in (("something holds servo 23: left_knee, so the legs stay", "turn freely by hand"), ("neither foot switch reads a floor", "on both feet"),
+                         ("servo 23: left_knee stands 12 deg off its goal. Take hold", "horn slips"), (LEG_OFF, "horn slips"),
                          ("no torque in servo 42: nothing moves until a restart", "let it cool"), ("the battery reads 7.1 V, and by stage 3's reading", "Charge"),
                          ("battery critical: the arm stops here, and then it parks", "Charge"), ("the feet are off their place: hold Y to park", "holds a leg joint"),
                          ("servo 41 (shoulder_pitch): torque off by itself (overload)", "let it cool"),
@@ -301,6 +302,21 @@ def test_the_arm_may_trail_its_goal_as_it_arrives_with_the_weight(tmp_path):
     rig.hands.answers["Let the weight hang"] = lambda p: setattr(p.world, "payload", 0.1)
     rig.hands.answers["Take the weight and its thread off"] = lambda p: setattr(p.world, "payload", 0.0)
     assert take(rig, 3, "voltage") == 0, tail(rig)
+
+
+def test_a_weight_that_is_too_heavy_is_named(tmp_path):
+    rig, port = duck(tmp_path, 3)
+    rig.hands.answers["Let the weight hang"] = lambda p: setattr(p.world, "payload", 0.3)
+    assert take(rig, 3, "voltage") == 1
+    stopped(rig, 3, "servo 44 (wrist_flex): ", "weigh what hangs on the jaw")
+
+
+def test_a_dead_foot_switch_at_the_setting_down_is_named(tmp_path):
+    rig, _ = duck(tmp_path, 4)
+    soles = rig.soles_seen
+    rig.soles_seen = lambda: (False, soles()[1])
+    assert take(rig, 4, "template", "set_down") == 1
+    stopped(rig, 4, "both foot switches are closed: no (the left foot's open)", "it is its switch")
 
 
 @pytest.mark.parametrize("ohm, sound", [(0.12, True), (0.2, True), (0.45, False)])
@@ -553,7 +569,9 @@ def walks_at_once(rig):
 
 STAGE_3 = [
     ("a leg gives way as the servos take hold", ("hold",), lambda r: when(r, "started in Park", lambda q: gives_way(leg(q, "left_knee"), 7.0)), ("the legs hold their posture within",)),
-    ("a leg gives way as the feet hang", ("hold",), lambda r: when(r, "both feet hang free: yes", lambda q: gives_way(leg(q, "left_knee"), 7.0)), ("hanging, the legs hold their stance within",)),
+    ("a finger in a leg joint as the legs go to their stance", ("hold",), lambda r: when(r, "both feet hang free: yes", lambda q: gives_way(leg(q, "left_knee"), 7.0)),
+     ("something holds servo 23", "If something of yours is caught there, press the stop",)),
+    ("a leg gives way as the feet hang", ("hold",), lambda r: when(r, "the legs stand at their stance", lambda q: gives_way(leg(q, "left_knee"), 7.0)), ("hanging, the legs hold their stance within",)),
     ("a foot touches during a reach", ("study",), lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "feet", (True, False))), ("study 20: the feet touched nothing",)),
     ("the arm held short of a posture", ("study",), lambda r: when(r, "The stored postures, the study", lambda q: short_of(q, "20")), ("study 20: the arm off its target",)),
     ("a leg gives way during a reach", ("study",), lambda r: on_the_way_to(r, "20", lambda q: gives_way(leg(q, "left_knee"), -5.6)), ("left_knee stands", "horn slips")),
@@ -562,7 +580,7 @@ STAGE_3 = [
     ("nothing recorded", ("delays",), lambda r: None, ("each arm joint's delay is measured", "shoulder_yaw")),
     ("feet anywhere are the walking stance", ("modes",), lambda r: when(r, "Walk, Arm and Park", takes_any_feet), ("Walk is refused in the study's stance",)),
     ("a closed jaw is an open one", ("modes",), lambda r: when(r, "Walk is refused in the study's stance: yes", takes_any_jaw), ("Walk is refused with the jaw closed",)),
-    ("Walk begins to walk", ("modes",), lambda r: when(r, "   . Walk mode, paused", lambda q: q.body.presses.append(("A", {}, 0.1))), ("Walk starts paused",)),
+    ("Walk begins to walk", ("modes",), lambda r: when(r, "   . Walk mode, paused", lambda q: (setattr(q.body, "feet", (True, False)), q.body.presses.append(("A", {}, 0.1)))), ("Walk starts paused",)),
     ("the arm held short of its hub after Walk", ("modes",), lambda r: when(r, "Walk starts paused", lambda q: gives_way(servo(q, 40), 1.5)), ("Arm after Walk: the arm off its hub",)),
     ("the arm slides off its pad", ("modes",), lambda r: once_parked(r, lambda: gives_way(servo(r, 40), 3.0)), ("parked on the pad",)),
     ("a leg sags while the arm is parked", ("modes",), lambda r: when(r, "parked on the pad: yes", lambda q: gives_way(leg(q, "left_knee"), 3.0)), ("back at the hub",)),
@@ -956,7 +974,7 @@ def test_stage_4_passes(tmp_path):
     pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: None}), ("back on its stand", "standing on the floor, it would fall"), id="Enter without lifting it"),
     pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: up_and_down_again(r)}), ("back on its stand",), id="lifted, and set down on the floor again"),
     pytest.param(lambda r: r.hands.answers.update({"back onto its stand": lambda p: setattr(r.body, "feet", (False, True))}), ("back on its stand",), id="one foot still on the floor"),
-    pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "feet", (True, False))), ("sole off the floor",), id="a foot lifts"),
+    pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "feet", (True, False))), ("the right foot's switch open for",), id="a foot's switch opens and stays so"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: opens(q, (True, False), cycles=30, tilt=2.6)), ("sole off the floor",), id="a sole opens as the robot tips"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: opens(q, (False, False))), ("sole off the floor",), id="both soles open"),
     pytest.param(lambda r: when(r, "study 20: the legs", lambda q: setattr(q.body, "tilt", 6.0)), ("trunk leaned",), id="it leans"),
@@ -997,9 +1015,9 @@ def test_a_foot_that_lifts_is_the_word_even_where_the_imu_is_silent(open_for, sa
 def test_a_sole_that_presses_lightly_far_out_is_said_and_not_stopped(tmp_path):
     """All the weight on the other foot, or on the toes: a switch opens, and the trunk stands where its legs have it on flat soles."""
     rig, _ = duck(tmp_path, 4)
-    when(rig, "study 20: the legs", lambda q: opens(q, (True, False), cycles=40))
+    when(rig, "study 20: the legs", lambda q: opens(q, (True, False), cycles=200))
     assert take(rig, 4) == 0, tail(rig)
-    assert any("a sole pressed lightly for: 0.80 s" in t for t in rig.said), [t for t in rig.said if "sole" in t][-5:]
+    assert any("a sole pressed lightly for: 4.00 s" in t for t in rig.said), [t for t in rig.said if "sole" in t][-5:]
 
 
 def test_after_a_fall_nothing_goes_on_before_stage_2_has_passed_anew(tmp_path):
@@ -1370,7 +1388,7 @@ def test_a_policy_that_stands_still_on_its_command_has_not_walked(tmp_path):
     cleared(rig)
     rig.steps = lambda commands: False
     assert take(rig, 5) == 1
-    stopped(rig, 5, "forward, slowly: each foot left the floor: 0 times")
+    stopped(rig, 5, "forward, slowly: each foot left the floor: 0 times", "Push the stick further over")
 
 
 def round_to_its_left(rig):
@@ -1391,7 +1409,7 @@ def test_a_walk_has_steps_and_an_imu_that_tells_of_them(tmp_path, change, words)
     rig.gate_file.write_text(walk)
     walking(rig, {"right_x": -0.9} if '"axis": "yaw"' in walk else {"left_y": -0.9}, 3.4)
     assert take(rig, 5) == 1, tail(rig)
-    stopped(rig, 5, words)
+    stopped(rig, 5, words, *["The other foot stepped as it should"] * (words == "each foot left the floor"))
 
 
 def jitter():
@@ -1657,6 +1675,13 @@ def test_an_answer_lost_alone_costs_no_stage(tmp_path, number, i, words, keys):
     when(rig, words, lambda r: misses(r, i, 400))
     assert take(rig, number, *keys) == 0, tail(rig)
     assert rig.bus().stats["asked_again"] > 0
+
+
+def test_an_a_pressed_on_the_stand_starts_no_policy(tmp_path):
+    """Both feet hang free there, as in somebody's hands."""
+    rig, _ = duck(tmp_path, 3)
+    when(rig, "   . Walk mode, paused", lambda q: q.body.presses.append(("A", {}, 0.1)))
+    assert take(rig, 3, "modes") == 0 and any("neither foot switch reads a floor" in t for t in rig.said), tail(rig)
 
 
 @pytest.mark.parametrize("number, i, words, keys", [(3, 45, "both feet hang free: yes", ("study",)), (4, 45, "both foot switches are closed", ("template", "set_down", "study")), (6, 12, "both foot switches are closed", ())])
@@ -2277,7 +2302,15 @@ def test_a_leg_joint_that_something_holds_as_the_legs_change_is_named(tmp_path):
         ankle.step = lambda dt: ankle.set("Present_Position", int(at))
     when(rig, "to their other stance", held)
     assert take(rig, 3, "walking") == 1
-    record = stopped(rig, 3, "the legs off theirs")
+    record = stopped(rig, 3, "something holds servo 24", "left_ankle")
+    assert "a cable" in record["do"]
+
+
+def test_a_leg_joint_that_gives_way_as_the_legs_have_changed_is_named(tmp_path):
+    rig, port = duck(tmp_path, 3)
+    when(rig, "at the other stance's hub", lambda r: gives_way(port.servos[config.LEG_IDS["left_ankle"]], 7.0))
+    assert take(rig, 3, "walking") == 1
+    record = stopped(rig, 3, "stance, the legs off theirs")
     assert "left_ankle" in record["do"] and "a cable" in record["do"]
 
 

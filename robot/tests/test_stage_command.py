@@ -61,6 +61,8 @@ if [[ $FAULT == full ]]; then echo "/dev/root 15000000 14900000 23456 100% /"; e
     "vcgencmd": "#!/bin/bash\necho stand-in\n",
     "nmcli": """#!/bin/bash
 case $* in
+    *"NAME,TYPE connection show") printf 'the shop:802-11-wireless\\nlo:loopback\\nhome 5:802-11-wireless\\n';;
+    *"NAME connection show") [[ ! -e $PI/added ]] || echo so-duck-second;;
     *"TYPE connection show") /bin/cat "$PI/networks";;
     *"connection add"*) printf '%s\\n' "$@" > "$PI/added";;
     *"-g connection.autoconnect"*) echo yes;;
@@ -204,6 +206,15 @@ def test_the_networks_password_is_no_argument_of_sudo_and_keeps_its_blanks(desk)
     assert "nmcli" in log and "hot spot" not in log and "my phone" not in log, log
     added = (desk.pi / "added").read_text().splitlines()
     assert added[added.index("ssid") + 1] == " my phone " and added[added.index("wifi-sec.psk") + 1] == "  hot spot 1 "
+
+
+def test_the_shops_own_network_is_not_taken_for_the_owners_second_one(desk):
+    """A bought Duck may know the seller's network beside the one at home. Counted as the second it hid the question, and the robot was found nowhere else."""
+    (desk.pi / "networks").write_text("802-11-wireless\nloopback\n802-11-wireless\n")
+    code, out = desk("1", "\nphone\nsecret 123\nn\n")
+    assert code == 0 and "      the shop\n      home 5\n" in out and "loopback" not in out and "a second network is stored" in out, out
+    code, out = desk("1", "\nn\n")                                                 # it asks once
+    assert code == 0 and "The Duck knows these" not in out, out
 
 
 def test_a_later_stage_stops_when_the_sellers_program_runs(desk):
@@ -353,6 +364,18 @@ while (($#)); do [[ $1 != --record ]] || record=$2; [[ $1 != --fetched ]] || fet
 [[ $FAULT != killed ]] || exit 137
 mkdir -p "$record/stage2"; echo found > "$record/stage2/for_the_duck.json"; echo '{}' > "$record/stage2/bus_arm.json"; echo "PASS: stage 2"
 """
+
+
+@pytest.mark.parametrize("joint", ["wrist_flex", "left_knee"])
+def test_a_stage_2_with_a_servo_prepared_anew_ends_as_every_other(desk, joint):
+    """Its pass ended with an error and without its last instruction, for no line of the list was a leg's. A reviewer found it."""
+    write(desk.pc / ".so-duck/venv/bin/python", PC_PYTHON)
+    write(desk.pc / "so-duck-record/stages/stages.json", "{}")
+    write(desk.pc / "so-duck-record/stages/duck_config.json", "{}")
+    write(desk.pc / "so-duck-record/prepared", f"{joint}\n")
+    code, out = desk("2", "\n\n")
+    assert code == 0 and "pull the supply's mains plug" in out, out
+    assert (desk.pc / "so-duck-record/prepared").read_text() == f"{joint}:measured\n"
 
 
 def test_stage_2_runs_on_this_pc_with_the_duck_off_and_stage_3_takes_it_over(desk):
@@ -591,7 +614,7 @@ def test_the_duck_is_left_on_if_n_was_typed_with_the_japanese_input_on_too(desk,
     assert code == 0 and (desk.pi / "down").exists() == off and ("It stays on." in out) != off, out
     (desk.pi / "down").unlink(missing_ok=True)
     code, out = desk("4", f"\n\n?\n{typed}\n")                          # an Enter alone, and what it does not know, is asked again
-    assert out.count("switch the Duck off now? ") >= 3 and (desk.pi / "down").exists() == off, out
+    assert out.count("switch the Duck's computer off now? ") >= 3 and (desk.pi / "down").exists() == off, out
 
 
 @pytest.mark.parametrize("number, fault, words", [("4", "full", "is full: 23 MB left"), ("1", "full", "is full: 23 MB left"),
@@ -644,6 +667,26 @@ def brought_up(desk):
     write(desk.home / "so_duck/robot/soduck/boot.py", (ROBOT / "soduck/boot.py").read_text(encoding="utf-8"))
     write(desk.home / "so_duck/robot/soduck/__init__.py", "")
     return desk
+
+
+def test_the_ducks_computer_is_looked_at_before_it_is_taken_apart(desk):
+    """The first contact comes while the head is still on; what stage 1 takes for granted was read only once the body was closed again."""
+    code, out = desk("off", "\n")
+    assert code == 0 and "differs from what the plan expects" in out and "- upstream's program is not in ~/Open_Duck_Mini_Runtime" in out, out
+    assert out.index("show it these lines") < out.index("Switch the power off now") and (desk.pi / "down").exists()
+    assert "BEST_WALK_ONNX_2.onnx is not beside" not in out and "imu_calib_data.pkl is not" not in out         # these two it has
+    (desk.pi / "down").unlink()
+    write(desk.home / "so_duck/robot/soduck/__init__.py", "")
+    code, out = desk("off", "\n")
+    assert code == 0 and "the plan expects" not in out and (desk.pi / "down").exists(), out
+
+
+@pytest.mark.parametrize("breaks", ["#!/bin/bash\nexit 127\n", "#!/bin/bash\nexit 124\n", "#!/bin/bash\necho Traceback >&2\nexit 1\n"])
+def test_a_look_that_fails_is_said_and_the_duck_goes_off_all_the_same(desk, breaks):
+    """Silence there read as: all is well."""
+    write(desk.pi / "bin" / "timeout", breaks)
+    code, out = desk("off", "\n")
+    assert code == 0 and "could not be looked at" in out and "the plan expects" not in out and (desk.pi / "down").exists(), out
 
 
 def test_a_walk_is_one_command_and_takes_the_program_that_passed(brought_up):
@@ -853,7 +896,7 @@ def test_stage_2_knows_what_happened_since_the_last_stage(brought_up, what):
     write(brought_up.home / "so_duck_record/stages.json", "{}")
     write(brought_up.pc.parent / "bin/mv", "#!/bin/bash\n[[ $* != *new.* ]] || exit 1\nexec /bin/mv \"$@\"\n")                # a disk that is full, say: the walk ends as it does, and the old copy is not trusted
     code, out = brought_up(what, "\n\n\n")
-    assert code == 0 and (here / "not_fetched").exists() and "switch the Duck off now" in out, out
+    assert code == 0 and (here / "not_fetched").exists() and "switch the Duck's computer off now" in out, out
 
 
 def test_stage_2_asks_the_duck_after_a_walk_that_switched_it_off(brought_up):
@@ -900,8 +943,124 @@ def test_another_gamepad_before_the_first_stage_1_says_what_comes_first(desk):
 def test_another_gamepad_is_learned_by_one_command(brought_up, fault, ends):
     write(brought_up.home / "so_duck/robot/soduck/stage_pi.py", "")
     code, out = brought_up("gamepad", "\n\n", fault)
-    assert code == ends and "the robot on its stand, and the arm" in out and "learned" in out and "switch the Duck off now" in out, out
+    assert code == ends and "the robot on its stand, and the arm" in out and "learned" in out and "switch the Duck's computer off now" in out, out
     assert ("for_a_session.zip" in out) == bool(fault) and (brought_up.pc / "so-duck-record/gamepad/stage1/for_a_session.zip").exists() == bool(fault)
+
+
+def on_the_duck(brought_up):
+    """The program itself on the stand-in Duck, not only what a walk starts."""
+    shutil.copytree(ROBOT / "soduck", brought_up.home / "so_duck/robot/soduck", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    return stage.Progress(brought_up.home / "so_duck_record", stage.program_digest())
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+@pytest.mark.parametrize("joint, asks", [("left_knee", ["horn"]), ("right_hip_yaw", ["arm", "body", "horn"]), ("wrist_flex", ["arm"]), ("shoulder_yaw", ["arm", "body"])])
+def test_a_servo_prepared_anew_is_asked_about_before_the_next_walk(brought_up, joint, asks):
+    """Nothing on the Duck knew of it: the walk went on with the old servo's zero."""
+    progress = on_the_duck(brought_up)
+    progress.data["passed"] = {str(n): {"digest": stage.program_digest(), "at": "2026-12-20 20:00:00"} for n in range(1, 6)}
+    progress.save()
+    write(brought_up.pc / "so-duck-record/prepared", f"{joint}\n{joint}\n")
+    code, out = brought_up("walk", "\n\n")
+    kept = json.loads((brought_up.home / "so_duck_record/stages.json").read_text())
+    assert sorted(kept["asks"]) == asks and not (brought_up.pc / "so-duck-record/prepared").exists(), out
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+def test_a_servo_that_the_duck_was_not_told_of_is_told_the_next_time(brought_up):
+    write(brought_up.pc / "so-duck-record/prepared", "left_knee\n")            # the program on it is too old to know, or its card is full
+    code, out = brought_up("walk", "\n\n")
+    assert code == 1 and "could not be told which servos were prepared anew (left_knee" in out and not (brought_up.pi / "walked").exists(), out
+    assert (brought_up.pc / "so-duck-record/prepared").read_text() == "left_knee\n"
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+@pytest.mark.parametrize("passed, says", [('{"1": {"at": "x"}}', "the Duck's card is an older copy"), ("{}", None)])
+def test_a_card_without_passes_does_not_wipe_what_this_pc_has_seen(brought_up, passed, says):
+    kept = brought_up.pc / "so-duck-record/stages/stages.json"
+    write(kept, '{"saved": 12, "steps": {}, "passed": %s}' % passed)
+    code, out = brought_up("walk", "\n\n")
+    assert (code == 1) == bool(says) and (not says or says in out), out
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+def test_this_pcs_copy_that_cannot_be_read_gets_a_word_and_stops_nothing(brought_up):
+    write(brought_up.pc / "so-duck-record/stages/stages.json", '{"saved": 1')
+    write(brought_up.home / "so_duck_record/stages.json", '{"saved": 3}')
+    code, out = brought_up("walk", "\n\n")
+    assert code == 0 and "cannot be read" in out and json.loads((brought_up.pc / "so-duck-record/stages/stages.json").read_text()) == {"saved": 3}, out
+
+
+@pytest.mark.parametrize("what", ["walk", "3", "inspected", "changed mount"])
+def test_a_connection_that_drops_as_the_card_is_looked_at_is_not_a_card_that_is_fine(brought_up, what):
+    """It read as: not an older copy."""
+    write(brought_up.pc / "so-duck-record/stages/stages.json", '{"saved": 12}')
+    write(brought_up.home / "so_duck_record/stages.json", '{"saved": 12}')
+    ssh = brought_up.pi.parent / "bin" / "scp"
+    write(ssh, SCP.replace("[[ ! -e $PI/down ]]", '[[ ${args[*]} != *stages_from_pc* ]]'))
+    code, out = brought_up(what, "\n\n\n")
+    assert code != 0 and "the connection to the Duck was lost" in out and not (brought_up.pi / "walked").exists(), out
+
+
+@pytest.mark.parametrize("breaks", [255, 1])
+def test_a_program_that_does_not_start_on_the_duck_does_not_take_the_place_of_the_old_one(brought_up, breaks):
+    """No answer read as: no pass is lost."""
+    write(brought_up.home / "so_duck/robot/soduck/stage.py", "the old one")
+    write(brought_up.home / ".virtualenvs/open-duck-mini-runtime/bin/python", VENV.replace("    *undone_by_this*) ", f"    *undone_by_this*) exit {breaks};;\n    *undone_by_this*) "))
+    code, out = brought_up("3", "\nn\n")
+    assert code == 1 and ("the connection to the Duck was lost" if breaks == 255 else "the one that is on it stays") in out, out
+    assert (brought_up.home / "so_duck/robot/soduck/stage.py").read_text() == "the old one"
+
+
+@pytest.mark.parametrize("fault", ["superseded", "cut"])
+def test_a_policy_copied_here_does_not_stand_in_the_way_of_the_next_one(desk, tmp_path, fault):
+    """A copy that broke off half way, and the one from before the last git pull, were taken for the owner's own and went onto the Duck."""
+    import hashlib
+    shas = [hashlib.sha256(text.encode()).hexdigest() for text in ("the first policy", "the second policy")]
+    for n, name in enumerate(("first", "second")):
+        write(desk.pc / f"Downloads/{name}.onnx", f"the {name} policy")
+        write(desk.pc / f"Downloads/{name}.contract.json", json.dumps({"policy_sha256": shas[n]}))
+    (desk.pi / "walking").unlink()
+    gate = {"SODUCK_GATE": as_bash_has_it(tmp_path / "walk_gate.json")}
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": shas[0]}))
+    if fault == "cut":
+        real = shutil.which("cp")
+        write(tmp_path / "bin/cp", f'#!/bin/bash\n[[ $2 != */policy.onnx* ]] || {{ printf "the fir" > "$2"; exit 1; }}\nexec {real} "$@"\n')
+        code, out = desk("3", "\nn\n", **gate)
+        assert code == 1 and not (desk.pc / ".so-duck/policy.onnx").exists(), out
+        (tmp_path / "bin/cp").unlink()
+    code, out = desk("3", "\nn\n", **gate)
+    assert code == 0 and (desk.home / "so_duck/policy.onnx").read_text() == "the first policy", out
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": shas[1]}))
+    code, out = desk("3", "\nn\n", **gate)
+    assert code == 0 and (desk.home / "so_duck/policy.onnx").read_text() == "the second policy", out
+    # and one that the owner has put there meanwhile is not taken for the old copy
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": shas[0]}))
+    write(desk.pc / ".so-duck/policy.onnx", "the owner's own")
+    desk("3", "\nn\n", **gate)
+    assert (desk.pc / ".so-duck/policy.onnx").read_text() == "the owner's own"
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+def test_a_copy_that_breaks_off_leaves_this_pcs_passes_and_zeros_as_they_were(brought_up):
+    """A full disk, or a connection lost between the two files: the newer passes stood beside the older zeros."""
+    here = brought_up.pc / "so-duck-record/stages"
+    write(here / "stages.json", '{"saved": 12}')
+    write(here / "duck_config.json", '{"joints_offsets": {"left_knee": 0.12}}')
+    write(brought_up.home / "so_duck_record/stages.json", '{"saved": 13}')
+    (brought_up.home / "duck_config.json").unlink()
+    code, out = brought_up("walk", "\n\n")
+    assert json.loads((here / "stages.json").read_text()) == {"saved": 12} and "0.12" in (here / "duck_config.json").read_text(), out
+    assert (here / "not_fetched").exists() and not list(here.glob("new.*")), out
+
+
+@pytest.mark.parametrize("what", ["walk", "inspected", "changed mount", "gamepad"])
+def test_a_command_that_ends_before_its_end_says_so(brought_up, what):
+    """It ended without a word, as a finished one does."""
+    write(brought_up.home / "so_duck/robot/soduck/stage_pi.py", "")
+    write(brought_up.pi / "bin" / "bash", '#!/bin/bash\n[[ $* == -s ]] || exec /bin/bash "$@"\nscript=$(/bin/cat)\n[[ $script != *"stages() {"* ]] || exit 1\nexec /bin/bash -s <<<"$script"\n')
+    code, out = brought_up(what, "\n\n\n")
+    assert code != 0 and "STOP: the command did not get to its end" in out, out
 
 
 def test_a_walk_takes_stage_2s_findings_to_the_duck(brought_up):
@@ -929,10 +1088,11 @@ def test_the_zeros_come_back_onto_an_older_card_with_passes_too(desk, theirs):
 @pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
 def test_stage_1_on_a_new_card_keeps_its_steps_when_the_connection_was_lost(desk):
     """Its count began at 1 while the PC had seen 80: after a lost connection the new card looked like an old copy, and the steps were gone."""
-    write(desk.pc / "so-duck-record/stages/stages.json", '{"saved": 80}')
+    write(desk.pc / "so-duck-record/stages/stages.json", '{"saved": 80, "unmended": true}')
     code, out = desk("1", "\n\nn\n")
     own = desk.home / "so_duck_record/stages.json"
     assert code == 0 and json.loads(own.read_text())["saved"] >= 80 and "older copy" not in out, out
+    assert json.loads(own.read_text())["unmended"]                                      # what an inspection found is in the robot, not on its card
     kept = stage.Progress(own.parent, stage.program_digest())
     kept.save()
     assert json.loads(own.read_text())["saved"] == 81

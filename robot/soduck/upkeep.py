@@ -9,7 +9,7 @@ count is kept apart from it, and kept whether or not the run is recorded.
 
 At start-up the walking script says how long the robot has walked since the last inspection, and
 says plainly when one is due. The shaking of the walk tires the neck mount (hollow/STRENGTH.md), so the
-script asks for a look at it: at start-up when no inspection is due, after a new mount's first three minutes,
+script asks for a look at it: at start-up when no inspection is due, after the first three minutes on a new part,
 after every five minutes walked, and at the end of every run that walked. A printed part that has walked its
 hours is to be changed (PARTS). The count runs while the policy has the legs, standing included: more than was walked, never
 less. It does not refuse to start: the inspection is the operator's. In a stage the looks are left out
@@ -45,6 +45,7 @@ import time
 from pathlib import Path
 
 from . import config
+from .files import stored
 
 PATH = Path.home() / "soduck_hours.json"
 FIRST_INTERVAL_H = 1.0          # MAINTENANCE.md: after the first hour of walking
@@ -52,7 +53,7 @@ INTERVAL_H = 5.0                # then every 5 hours of walking
 SAVE_EVERY_S = 60.0             # walked seconds between writes of the file
 HOTTER_C = 5.0                  # (call) a servo this much hotter than before the last inspection is looked at first
 LOOK = ("look at the mount from behind, at the two upper corners of the opening that holds the servo: a crack, a white line or a broken paint line means no walking. "
-        "Press the bar forward beside each corner with your thumb, a fingernail across the corner: nothing may move. Then rock the mount gently at the servo: it may give, but not knock (MAINTENANCE.md)")
+        "Press the bar forward beside each corner with your thumb, a fingernail across the corner: nothing may move. Then rock the mount gently at the servo: it may give, but a knock means no walking and no pickup either (MAINTENANCE.md)")
 LOOK_FIRST_S = 180.0            # (call) walked seconds until a new mount's first look
 LOOK_EVERY_S = 300.0            # (call) and between those after it. Under half the holder's shortest life in hollow/walk_strength.txt, since those hours are good to a factor of two. Two lives in
                                 # the other outputs are hardly longer: 6.6 minutes on the worst command for a mount that gives half as much (walk_variants.txt), and 5.3 for the worst screw's hole
@@ -150,7 +151,7 @@ class Hours:
             part in PARTS and isinstance(on, dict) and _finite(on.get("walked_s")) is not None and not (on["walked_s"] > walked)
             and _finite(on.get("limit_h")) is not None and on["limit_h"] > 0 and _finite(on.get("typed", 0)) is not None for part, on in x.items())
 
-    def save(self):
+    def save(self, sync=True):
         """Write the file whole and then put it in place, so a cut power leaves the old one or the new one.
 
         True when written. A write that fails (a full or read-only disk) never raises, because the walking
@@ -159,16 +160,10 @@ class Hours:
         """
         if self.problem:
             return False                             # never overwrite a file that could not be read
-        tmp = self.path.with_name(self.path.name + ".tmp")
         try:
-            tmp.write_text(json.dumps(self.data, indent=1) + "\n", encoding="utf-8")
-            os.replace(tmp, self.path)
+            stored(self.path, json.dumps(self.data, indent=1) + "\n", sync)
         except OSError as exc:
             self.problem = f"the count of hours walked ({self.path}) cannot be written: {type(exc).__name__}"
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
             return False
         self.unsaved_s, self.unsaved_events, self.saved_t = 0.0, False, time.monotonic()
         return True
@@ -250,7 +245,7 @@ class Hours:
     def file(self):
         """Between two walks, not in one: a card that takes a second to write would hold up the loop in mid-stride. A cut power loses that walk's count."""
         if not (self.unsaved_s < SAVE_EVERY_S) or self.unsaved_events and time.monotonic() - self.saved_t >= 1.0:     # a plug that comes and goes would write at every cycle
-            self.save()
+            self.save(sync=False)
 
     def look(self):
         """The words that ask for a look at the mount, once after every LOOK_EVERY_S walked in this run. None until then.
@@ -278,7 +273,8 @@ class Hours:
         names = ["all"] if len(due) == len(PARTS) else due
         what = " and ".join(filter(None, (", ".join(PARTS[part][0] for part in due[:-1]), PARTS[due[-1]][0])))
         return due, (f"NEW PARTS DUE: the {what} {'has' if len(due) == 1 else 'have'} walked {min(map(self.part_h, due)):.1f} h. Change {'it' if len(due) == 1 else 'them'} "
-                     f"even if nothing shows ({CHANGING}{f'; if the old mount cracks as you bend it, bash robot/stage.sh changed {names[0]} 1' if 'mount' in due else ''}), then type on the PC: " + ", then ".join(f"bash robot/stage.sh changed {name}" for name in names))
+                     f"even if nothing shows ({CHANGING}), then type on the PC: " + ", then ".join(f"bash robot/stage.sh changed {name}" for name in names) + (
+                         f". If the old mount cracks as you bend it, bash robot/stage.sh changed {names[0]} 1 instead of changed {names[0]}" if "mount" in due else ""))
 
     def changed(self, part, limit_h=None):
         """A new part is on, or all of them. Returns {part: the hours that it may walk}. With all of them limit_h is the mount's: only its old one is tried by hand."""
@@ -294,6 +290,8 @@ class Hours:
                 raise ValueError(f"limit: {hours[which[0]]:g} hours at the most for the {PARTS[which[0]][0]}, not {h:g} (MAINTENANCE.md)")
             hours[which[0]] = h                  # the mount is the first of them all
         on = self.data.setdefault("parts", {})
+        if limit_h is None:                      # typed again with no walk between: the shorter life that was given to it stays, and a number of hours says otherwise
+            hours.update({p: min(h, on[p]["limit_h"]) for p, h in hours.items() if p in on and self.data["walked_s"] - on[p]["walked_s"] < 1.0})
         on.update({p: {**self.stamp(), "limit_h": h, "typed": on.get(p, {}).get("typed", 0) + 1} for p, h in hours.items()})
         if not self.save():
             raise ValueError(self.problem)
@@ -348,7 +346,9 @@ class Hours:
         if self.problem:
             raise ValueError(self.problem + "; it is not overwritten. Move it aside to start the count again.")
         if interval_h is None:
-            interval_h = self.data["inspections"][-1]["interval_h"] if self.data["inspections"] else INTERVAL_H
+            walked_h = self.data["walked_s"] / 3600.0         # one after an early fall or a trip does not take away the one that the first hour asks for
+            given = [i["interval_h"] for i in self.data["inspections"] if abs(i["walked_s"] / 3600.0 + i["interval_h"] - FIRST_INTERVAL_H) > 1e-3]
+            interval_h = given[-1] if given else FIRST_INTERVAL_H - walked_h if walked_h < FIRST_INTERVAL_H - 0.1 else INTERVAL_H
         h = _finite(interval_h)
         if h is None or not (h > 0):
             raise ValueError(f"interval: a positive number of hours, not {interval_h!r}")

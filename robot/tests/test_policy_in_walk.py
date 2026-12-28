@@ -570,8 +570,12 @@ def test_a_robot_carried_to_another_floor_does_not_walk_on_what_it_read_before(t
     assert c.floor is not None and c.raw is not None
     c.feet = lambda: (False, False)
     go(150)
+    assert c.machine.paused                      # in somebody's hands it does not go on
     up[0], c.feet = on_a_slope(level, 0.0, 8.0), lambda: feet
+    go(5)
+    c.inject.append(gp.Intent("pause"))
     go(after)
+    assert not c.machine.paused
     c.inject.append(STICK)
     step = c.cycle(now=t[0] * config.LOOP_S)
     assert step.commands[0] == 0.0 and any("not walking" in s for s in step.messages), step.messages

@@ -179,7 +179,7 @@ def arm_drive(rig):
             break
         if not limp:                                     # it holds itself where no checked way begins
             rig.live = False
-            rig.hands.ask("\n>>> Support the arm with one hand, press the stop and set it again: the arm goes limp in your hand.\n    Then press Enter.")
+            rig.hands.ask("\n>>> Hold the arm with one hand: it goes limp at the stop. Press the stop, then release it, its yellow lever in.\n    Keep holding the arm, and press Enter.")
     else:
         raise Stop("no checked way from where the arm stands to its start", "Stand the arm upright, the jaw closed")
     first = Drive(rig)
@@ -242,7 +242,7 @@ def drop_rows(rig, pattern):
 
 # ------------------------------------------------------------------ the steps
 def set_up(rig, sheet):
-    rig.ask("Release the stop (its lever back in): the arm's supply comes on. Hands off the arm.")     # the cables: robot/stage.sh
+    rig.ask("Release the stop (its yellow lever in): the arm's supply comes on. Hands off the arm.")     # the cables: robot/stage.sh
     bus = rig.bus()
     arm = [i for i in config.ARM_IDS.values() if bus.ping(i)]
     sheet.check("the seven arm servos answer", arm == list(config.ARM_IDS.values()), f"silent: {[i for i in config.ARM_IDS.values() if i not in arm] or 'none'}",
@@ -265,7 +265,7 @@ def settings(rig, sheet):
         off = [f"{joint} {n} {now.get(n)} (not {v})" for n, v in want.items() if n not in ranges and now.get(n) != v]
         wrong, joints = wrong + off, joints + [joint] * bool(off)
     sheet.check("every servo holds the settings table", not wrong, "; ".join(wrong) or "7 of 7",
-                "Take that servo out and prepare it by itself (MAINTENANCE.md, Spares): " + ", then ".join(f"bash robot/stage.sh prepare {j}" for j in joints))
+                "Take that servo out and prepare it by itself (MAINTENANCE.md, Changing a servo): " + ", then ".join(f"bash robot/stage.sh prepare {j}" for j in joints))
 
 
 def zeros(rig, sheet):

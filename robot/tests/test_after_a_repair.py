@@ -153,10 +153,18 @@ PLUGS = stage.PLUGS
     ("both foot switches close on the blocks: no", "If one switch stays open, check its plug at the Pi (MAINTENANCE.md, Inside the body)", ["arm", "body"]),
     ("forward: stands still after: nan s", stage_robot.TREMBLES, ["horn"]),
     ("walking 20: a sole off the floor for: 0.12 s (at most 0.1 wanted)", "The next time, set both soles flat", []),
+    ("the floor slopes by: 3.90 deg", stage_robot.SAME_SLOPE, ["arm", "body"]), ("the left foot's switch open for: 4.00 s", stage_robot.SWITCH_OPEN, ["arm", "body"]),
+    ("standing: cycles in which an answer had to be asked for twice: 80 of 500", stage.NOISE, ["arm"]),
+    ("left_hip_yaw: its zero would be +22.0 degrees", "take that servo out once more, bash robot/stage.sh prepare left_hip_yaw turns it", ["arm", "body", "horn"]),
+    ("left_hip_pitch: its zero would be +22.0 degrees", "take that servo out once more, bash robot/stage.sh prepare left_hip_pitch turns it", ["arm", "horn"]),
+    ("right_knee: its zero would be +22.0 degrees", "take that servo out once more, bash robot/stage.sh prepare right_knee turns it", ["horn"]),
+    ("the servos' voltage readings agree within (the furthest is 20): 1.00 V", "The Duck switched off, press home the plugs of servo 20 and of the one before it", ["arm", "horn"]),
+    ("forward: servo 12, or one behind it, reads lower", "press that servo's plugs home and those of the one before it", ["arm", "horn"]),
+    ("servo 23: torque off by itself (undervoltage)", "Nothing blocked that servo. So push its plugs home at both ends", ["arm", "horn"]),
     ("no IMU reading for 0.20 s", "Press the Pi's expansion board onto its header", ["body"])])
 def test_what_a_stop_sends_the_person_to(what, do, keys):
     assert sorted(stage.sent_to(stage.Stop(what, do))) == keys
-    assert stage.sent_to(stage.Stop(what, do), 2) <= {"arm"}
+    assert stage.sent_to(stage.Stop(what, do), 2) <= {"arm"} | ({"body"} if "[20]" in what else set())
 
 
 @pytest.mark.parametrize("key, first", [(k, v[0]) for k, v in stage.TOUCHED.items()])
@@ -225,7 +233,7 @@ def test_a_fall_in_the_walking_program_takes_stage_2_back(tmp_path):
     progress = stage.Progress(rig.record, stage.program_digest())
     progress.ask("body")
     progress.set_fell(stage.WALK)
-    assert take(rig, 5) == 1 and "the robot fell in a walk" in rig.said[-1] and "But stage 1 comes first, while the arm is off" in rig.said[-1]
+    assert take(rig, 5) == 1 and "the robot fell in a walk" in rig.said[-1] and "Then stage 1 first, while the arm is off" in rig.said[-1]
 
 
 def test_where_nothing_was_touched_the_pass_stands(tmp_path):
@@ -291,7 +299,7 @@ def test_an_inspection_asks_for_new_cells_and_a_new_lead_too(tmp_path, monkeypat
     hands = SimpleNamespace(ask=lambda text: (asked.append(text), "n" if "same cells" in text else "y")[1])
     command = ["inspected", "--file", str(tmp_path / "h.json")]
     assert cli.cmd_inspected(cli.parser().parse_args(command), said.append, hands) == 0
-    assert len(asked) == 5 and any("stage 3 has not passed" in t for t in said) and not stage.Progress(tmp_path, stage.program_digest()).asks(), said
+    assert len(asked) == 6 and any("stage 3 has not passed" in t for t in said) and not stage.Progress(tmp_path, stage.program_digest()).asks(), said
     assert cli.cmd_inspected(cli.parser().parse_args([*command, "--interval", "500"]), said.append, hands) == 2 and "20 hours at the most" in said[-1]
     assert cli.cmd_inspected(cli.parser().parse_args([*command, "--interval", "10"]), said.append, hands) == 0
 
@@ -883,7 +891,7 @@ def test_stage_2_asks_whether_stage_1_saw_the_new_mount(tmp_path, answer, goes_o
         assert stage.Progress(rig.record, stage.program_digest()).asks() == ["mount"]
 
 
-@pytest.mark.parametrize("typed, words, walks", [("y\nｙ\nY\ny\nyes\n", "every pass stands", True), ("y\n", "still to be answered", False), ("", "still to be answered", False)])
+@pytest.mark.parametrize("typed, words, walks", [("y\ny\nｙ\nY\ny\nyes\n", "every pass stands", True), ("y\ny\n", "still to be answered", False), ("", "Nothing is recorded", None)])
 def test_the_inspections_questions_at_a_real_terminal(tmp_path, monkeypatch, capsys, typed, words, walks):
     """With hands handed in by the test, a missing import went unseen: every inspection would have ended in a crash, and no walk after it."""
     from soduck import cli
@@ -894,7 +902,8 @@ def test_the_inspections_questions_at_a_real_terminal(tmp_path, monkeypatch, cap
         kept.set_passed(n, f"day {n}")
     code = cli.main(["inspected", "--file", str(tmp_path / "hours.json")])
     out = capsys.readouterr().out
-    assert code == (0 if walks else 1) and words in out and (stage.not_brought_up(tmp_path) is None) == walks, out
+    assert code == (0 if walks else 1) and words in out and (stage.not_brought_up(tmp_path) is None) == (walks is not False), out
+    assert (tmp_path / "hours.json").exists() == (walks is not None)
 
 
 def test_an_inspection_during_the_bring_up_blames_nothing(tmp_path, monkeypatch):
@@ -918,6 +927,53 @@ def test_an_inspection_after_a_fall_does_not_call_the_robot_ready(tmp_path, monk
     assert "the robot fell in a walk, and stage 2 has not been passed since" in said[-1], said
 
 
+def test_what_an_inspection_found_and_nobody_mended_keeps_the_robot_from_walking(tmp_path, monkeypatch):
+    """A loose neck screw, found away from home: five times "nothing was changed", and the program called the robot ready."""
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in range(1, 6):
+        kept.set_passed(n, f"day {n}")
+    said, command = [], cli.parser().parse_args(["inspected", "--file", str(tmp_path / "hours.json")])
+    assert cli.cmd_inspected(command, said.append, SimpleNamespace(ask=lambda text: "n")) == 0
+    assert "not recorded" in said[-1] and not (tmp_path / "hours.json").exists() and "is not mended" in stage.not_brought_up(tmp_path)
+    assert cli.cmd_inspected(command, said.append, SimpleNamespace(ask=lambda text: "y")) == 0
+    assert stage.not_brought_up(tmp_path) is None and (tmp_path / "hours.json").exists()
+
+
+def test_a_fault_that_waits_is_not_forgotten_by_an_answer_that_records_nothing(tmp_path, monkeypatch):
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in range(1, 6):
+        kept.set_passed(n, f"day {n}")
+    kept.withdraw(1)                                     # stage 1 was begun again: the question still comes
+    said, parser = [], cli.parser()
+    yes, no = (SimpleNamespace(ask=lambda text, a=a: a) for a in "yn")
+    file = ["--file", str(tmp_path / "hours.json")]
+    assert cli.cmd_inspected(parser.parse_args(["inspected", *file]), said.append, no) == 0
+    for wrong in ("0", "-1", "nan"):
+        assert cli.cmd_inspected(parser.parse_args(["inspected", f"--interval={wrong}", *file]), said.append, yes) == 2
+    (tmp_path / "hours.json").write_text("{")
+    assert cli.cmd_inspected(parser.parse_args(["inspected", *file]), said.append, yes) == 2             # the count cannot be read: nothing is recorded
+    assert stage.Progress(tmp_path, "x").data["unmended"]
+    (tmp_path / "hours.json").unlink()
+    assert cli.cmd_inspected(parser.parse_args(["inspected", *file]), said.append, yes) == 0
+    assert not stage.Progress(tmp_path, "x").data.get("unmended")
+
+
+@pytest.mark.parametrize("number, stops", [(3, False), (4, True), (5, True), (6, True)])
+def test_no_stage_on_the_floor_goes_on_with_what_an_inspection_left_open(tmp_path, number, stops):
+    rig, _ = duck(tmp_path, number)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.data["unmended"] = True
+    kept.save()
+    taken = []
+    code = stage.run(number, [stage.Step("one", "one", lambda rig, sheet: taken.append(1))], rig)
+    assert code == stops and bool(taken) != stops and any("is not mended" in t for t in rig.said) == stops, rig.said[-4:]
+    assert stage.Progress(rig.record, "x").data["unmended"]                          # only the inspection's own answer takes it away
+
+
 @pytest.mark.parametrize("answers, passes, words", [("yyyyy", 5, "every pass stands"), ("nyy", 2, "stage 3 has not passed, or has been taken back"), ("yn?y", 1, "stage 2 has not passed, or has been taken back"), ("yyyyn", 0, "The arm comes off for stage 1")])
 def test_an_inspection_that_tightened_a_horn_s_screw_has_its_stage_come_again(tmp_path, monkeypatch, answers, passes, words):
     """The zero had moved, and it walked on: a hip's shows in nothing that is read later."""
@@ -926,7 +982,7 @@ def test_an_inspection_that_tightened_a_horn_s_screw_has_its_stage_come_again(tm
     kept = stage.Progress(tmp_path, stage.program_digest())
     for n in range(1, 6):
         kept.set_passed(n, f"day {n}")
-    said, left = [], iter(answers)
+    said, left = [], iter("y" + answers)
     hands = SimpleNamespace(ask=lambda text: next(left))
     assert cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", str(tmp_path / "hours.json")]), said.append, hands) == 0
     kept = stage.Progress(tmp_path, stage.program_digest())
@@ -934,17 +990,18 @@ def test_an_inspection_that_tightened_a_horn_s_screw_has_its_stage_come_again(tm
     assert (stage.not_brought_up(tmp_path) is None) == (passes == 5)
 
 
-@pytest.mark.parametrize("servo, asks", [(12, {"horn", "arm"}), (42, {"arm"}), (40, {"arm", "body"}), (10, {"horn", "arm", "body"}), (20, {"horn", "arm", "body"})])
+@pytest.mark.parametrize("servo, asks", [(12, {"horn", "arm"}), (42, {"arm"}), (40, {"arm", "body"}), (10, {"horn", "arm", "body"}), (20, {"horn", "arm", "body"}), (21, {"horn", "arm", "body"}), (13, {"horn", "arm"})])
 def test_a_servo_that_goes_in_with_the_hips_out_asks_for_stage_1_too(servo, asks):
     """The foot switches are unplugged for it, and only stage 1 looks at them."""
     for what, do in ((f"feedback stop: servos not answering: [{servo}]", stage.PLUGS), (f"servo {servo}: torque off by itself", "push its plugs home at both ends. If it comes again, it gets a new one")):
         assert stage.sent_to(stage.Stop(what, do), 5) == asks
+        assert stage.sent_to(stage.Stop(what, do), 2) == asks & {"arm", "body"}
     every = sorted(config.ARM_IDS.values())
     assert "body" not in stage.sent_to(stage.Stop(f"servos not answering: {every}", stage.PLUGS), 5)          # the fuse
 
 
-@pytest.mark.parametrize("off, teeth", [(-22.9, "2 teeth"), (71.6, "5 teeth"), (14.0, "a tooth")])
+@pytest.mark.parametrize("off, teeth", [(-22.9, "2 teeth"), (71.6, "5 teeth"), (14.0, "a tooth"), (-92.0, "6 teeth")])
 def test_a_leg_horn_on_a_wrong_tooth_is_told_by_how_many(off, teeth):
     with pytest.raises(stage.Stop) as stop:
         stage_robot.one_zero("left_knee", {}, off, 11.2)
-    assert f"its horn is {teeth} off" in stop.value.do and "Changing a servo" in stop.value.do
+    assert f"its horn is {teeth} off" in stop.value.do and ("a quarter turn round" in stop.value.do) == (off == -92.0) and "prepare left_knee turns it" in stop.value.do

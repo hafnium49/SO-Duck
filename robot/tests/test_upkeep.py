@@ -71,7 +71,7 @@ def test_a_look_at_the_mount_is_asked_for_after_three_minutes_and_then_every_fiv
 
 
 def test_the_look_has_the_eye_the_thumb_and_the_rocking():
-    for words in ("a crack, a white line or a broken paint line means no walking", "a fingernail across the corner: nothing may move", "it may give, but not knock"):
+    for words in ("a crack, a white line or a broken paint line means no walking", "a fingernail across the corner: nothing may move", "it may give, but a knock"):
         assert words in LOOK
 
 
@@ -81,6 +81,18 @@ def test_the_looks_come_sooner_than_the_holders_shortest_life_in_the_record():
     rows = [line.split("|") for line in text.splitlines() if ", forward |" in line or ", turn left |" in line]
     alone = [float(row[4].split("/")[1].split(",")[0]) for row in rows]
     assert len(alone) == 6 and LOOK_FIRST_S < LOOK_EVERY_S < min(alone) / 2 * 3600         # good to a factor of two
+
+
+def test_an_inspection_before_the_first_hour_does_not_take_that_ones_place(tmp_path):
+    """After an early fall, or a trip to another building: the next was due five hours on, and the look after the first hour never came."""
+    hours = Hours(tmp_path / "h.json")
+    walk(hours, 0.4 * 3600)
+    assert hours.inspected() == pytest.approx(0.6, abs=1e-3)
+    walk(hours, 0.61 * 3600)
+    assert hours.status()[0] and hours.inspected() == 5.0
+    assert Hours(tmp_path / "h.json").interval_h() == 5.0 and hours.inspected(2.5) == 2.5 and hours.inspected() == 2.5
+    early = Hours(tmp_path / "early.json")
+    assert early.inspected(3) == 3.0                                             # a number typed is a number
 
 
 def test_the_parts_are_changed_after_their_hours(tmp_path, capsys):
@@ -95,9 +107,10 @@ def test_the_parts_are_changed_after_their_hours(tmp_path, capsys):
     walk(hours, 40)
     due, message = hours.parts_status()
     assert due == ["mount", "shoulder"] and message.startswith("NEW PARTS DUE: the neck mount and shoulder part have walked 2.0 h. Change them")
-    assert "if the old mount cracks as you bend it, bash robot/stage.sh changed mount 1)" in message and message.endswith("bash robot/stage.sh changed mount, then bash robot/stage.sh changed shoulder")
+    assert message.endswith("bash robot/stage.sh changed mount, then bash robot/stage.sh changed shoulder. If the old mount cracks as you bend it, bash robot/stage.sh changed mount 1 instead of changed mount")
     hours.changed("shoulder")
     hours.changed("mount", 1)                                                   # the old one's bar cracked when it was bent hard
+    assert hours.changed("mount") == {"mount": 1.0} and hours.changed("mount", 2) == {"mount": 2.0} and hours.changed("mount", 1)       # the list typed after it gives it no second hour
     walk(hours, 3600 + 5)
     assert hours.parts_status()[0] == ["mount"]
     hours.changed("mount")
@@ -107,7 +120,7 @@ def test_the_parts_are_changed_after_their_hours(tmp_path, capsys):
     walk(hours, 3600 + 30)
     due, message = hours.parts_status()
     assert due == ["mount", "forearm", "shoulder"] and message.startswith("NEW PARTS DUE: the neck mount, forearm link and shoulder part have walked 2.0 h. Change them")
-    assert message.endswith("bash robot/stage.sh changed all")
+    assert message.endswith("bash robot/stage.sh changed all. If the old mount cracks as you bend it, bash robot/stage.sh changed all 1 instead of changed all")
     hours.save()
     assert cli.main(["hours", "--file", str(path)]) == 1 and "NEW PARTS DUE" in capsys.readouterr().out
     assert cli.main(["changed", "all", "--limit", "1", "--file", str(path)]) == 0
@@ -251,17 +264,17 @@ def test_a_count_that_cannot_be_written_says_due_and_never_raises(tmp_path, monk
     assert hours.save() is False
     due, message = hours.status()
     assert due and message.startswith("INSPECTION DUE: the count of hours walked") and "cannot be written" in message
-    assert not path.exists() and not list(tmp_path.rglob("*.tmp"))
+    assert not path.exists() and not list(tmp_path.rglob("*.new"))
     with pytest.raises(ValueError, match="cannot be written"):
         hours.inspected()
 
-    good = tmp_path / "h.json"                                         # a replace that fails leaves no .tmp behind
+    good = tmp_path / "h.json"                                         # a replace that fails leaves no draft behind
     hours = Hours(good)
     def refuse(*args):
         raise PermissionError("read-only")
     monkeypatch.setattr(upkeep.os, "replace", refuse)
     assert hours.save() is False and "PermissionError" in hours.problem
-    assert not good.exists() and not list(tmp_path.glob("*.tmp"))
+    assert not good.exists() and not list(tmp_path.glob("*.new"))
 
 
 def test_the_runs_are_summed_up_and_compared_with_the_inspection_before(tmp_path):
