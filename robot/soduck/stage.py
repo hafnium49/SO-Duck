@@ -848,7 +848,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     try:
         if rig.held is not None:
             rig.held.stand_still()          # a walk is not cut off in mid-stride
-            if stop is not None and stage > 2 and stop.what == "no servo answers" and progress.floor() is not None:
+            if stop is not None and stage > 2 and stop.what == "no servo answers":
                 rig.held.look_on(load_up(rig.config))     # the stop is pressed as it tips over: it lies a moment later, and a y would clear it of that
     except (Exception, KeyboardInterrupt) as exc:
         say(f"the walk was not brought to a stand ({type(exc).__name__}: {exc})")

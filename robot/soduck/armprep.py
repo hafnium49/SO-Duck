@@ -208,11 +208,7 @@ def prepare_one(bus, servo_id, joint, directory, say=print, wait=time.sleep, set
             say(f"the ID did not change to {new_id}")
             return False
     wrong = write_checked(bus, new_id, registers)
-    try:
-        turn_to(bus, new_id, ft.CENTRE, wait)
-    except Refused as exc:
-        say(str(exc))
-        return False
+    turn_to(bus, new_id, ft.CENTRE, wait)
     wait(settle_s)
     if wiggle:
         for offset in (WIGGLE_DEG, -WIGGLE_DEG, 0.0):
@@ -233,7 +229,7 @@ def prepare_one(bus, servo_id, joint, directory, say=print, wait=time.sleep, set
 def turn_to(bus, servo_id, goal, wait=time.sleep):
     """To a place that may be half a turn away, evenly. On one bare goal it swung at 300 deg/s, and somebody who had left the arm in one piece leaned over it."""
     bus.write_register(servo_id, "Torque_Enable", 0)
-    here = bus.read_register(servo_id, "Present_Position") % ft.STEPS_PER_TURN
+    here = min(max(bus.read_register(servo_id, "Present_Position") % ft.STEPS_PER_TURN, 20), ft.STEPS_PER_TURN - 20)     # at the turn's end it reads now 0 and now 4095
     bus.write_register(servo_id, "Goal_Position", here)
     bus.write_register(servo_id, "Torque_Enable", 1)
     n = max(1, math.ceil(abs(goal - here) * 360 / ft.STEPS_PER_TURN / TURN_DEG_S / config.LOOP_S))
@@ -243,23 +239,29 @@ def turn_to(bus, servo_id, goal, wait=time.sleep):
         wait(config.LOOP_S)
         if k % 5 == 0 and (short := abs(bus.read_register(servo_id, "Present_Position") - asked) * 360 / ft.STEPS_PER_TURN) > LAGS_DEG:
             bus.write_register(servo_id, "Torque_Enable", 0)
-            raise Refused(f"servo {servo_id} stays {short:.0f} degrees behind as it turns: something hangs on its shaft or holds it")
+            raise Refused(f"servo {servo_id} stays {short:.0f} degrees behind as it turns: something hangs on its shaft or holds it. Press the stop, take everything off its shaft, then run the same command again; "
+                          "what was done stays done")
 
 
 def cuts_the_supply(bus, ids, hands, wait):
     """Before anything heavier than a bare servo moves: a stop that is not in the supply's lead stops nothing, and all the rest looks the same."""
-    hands.ask("Press the stop and leave it pressed, nothing unplugged yet, then press Enter: it is tried now whether it cuts the supply.")
-    wait(1.0)
-    if still := heard(bus, ids):
+    for again in ("", "It was not to be told. Push the USB cable of the arm's board home, and press the stop until it stays down. "):
+        hands.ask(f"{again}Press the stop and leave it pressed, nothing unplugged yet, then press Enter: it is tried now whether it cuts the supply.")
+        wait(1.0)
+        still = heard(bus, ids)
+        if still == []:
+            return
+    if still:
         raise Refused(NOT_IN_LINE.format(", ".join(map(str, still))))
+    raise Refused("the arm's board does not answer with the stop pressed, so whether the stop cuts the supply is not known. Push the board's USB cable home at both ends, then run the same command again")
 
 
 def heard(bus, ids):
-    """Which of these answer. A board that is not there without its supply, with nobody on it, is silence too."""
+    """Which of these answer, or None where the board itself does not: that says nothing of them."""
     try:
         return [i for i in ids if bus.ping(i)]
     except (BusError, OSError):
-        return []
+        return None
 
 
 def turn_again(bus, servo_id, wait=time.sleep):

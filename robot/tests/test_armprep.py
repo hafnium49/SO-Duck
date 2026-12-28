@@ -87,8 +87,50 @@ def test_a_stop_that_is_not_in_the_supplys_lead_ends_the_preparation(tmp_path):
     chain, seventh, port = [SimServo(i) for i in range(1, 7)], SimServo(1), Recorder([])
     act = plugs(port, chain, seventh)
     code, said, person = run_prepare(tmp_path, port, lambda text: None if "nothing unplugged yet" in text else act(text))
+    assert sum("nothing unplugged yet" in t for t in person.asked) == 2                     # Enter may have come before the stop
     assert code == 1 and any("the stop is pressed, and servo 43 still answers" in t and "goes between the 7.5 V supply and the arm's board" in t for t in said), said[-4:]
     assert not any("in one chain" in t for t in person.asked)
+
+
+@pytest.mark.parametrize("back", [True, False])
+def test_the_stops_trial_is_made_again_when_enter_came_early_or_the_board_was_out(tmp_path, back):
+    """With the board's USB cable out nobody answers either, and a stop that was in no lead passed for one that works."""
+    chain, seventh, port = [SimServo(i) for i in range(1, 7)], SimServo(1), Recorder([])
+    act, write, trials = plugs(port, chain, seventh), port.write, []
+
+    def gone(data):
+        raise OSError("device gone")
+
+    def hands(text):
+        if "nothing unplugged yet" not in text:
+            port.write = write
+            return act(text)
+        trials.append(1)
+        port.write = gone if len(trials) == 1 or not back else write
+        return None if len(trials) == 1 else act(text)
+    code, said, person = run_prepare(tmp_path, port, hands)
+    assert len(trials) == 2 and "USB cable" in [t for t in person.asked if "nothing unplugged yet" in t][1]
+    assert code == (0 if back else 1) and any("whether the stop cuts the supply is not known" in t for t in said) == (not back), said[-3:]
+    trials[:] = []
+    port, chain, seventh = Recorder([]), [SimServo(i) for i in range(1, 7)], SimServo(1)
+    act = plugs(port, chain, seventh)
+    code, said, _ = run_prepare(tmp_path / "early", port, lambda text: trials.append(1) if "nothing unplugged yet" in text and not trials else act(text))
+    assert code == 0, said[-3:]
+
+
+def test_a_servo_that_something_holds_is_not_called_one_that_forgets_its_settings(tmp_path):
+    """It was to have its plugs pushed home, and then to be thrown away."""
+    chain, seventh, port = [SimServo(i) for i in range(1, 7)], SimServo(1, position=600), Recorder([])
+    real = seventh.step
+
+    def step(dt):
+        if seventh.true_position < 1200:
+            return real(dt)
+        seventh.true_position = 1200
+        seventh.set("Present_Position", 1200)
+    seventh.step = step
+    code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+    assert code == 1 and "take everything off its shaft" in " ".join(said) and not any("does not keep its settings" in t for t in said), said[-3:]
 
 
 def test_a_servo_goes_to_its_middle_slowly_and_one_that_something_holds_lets_go(tmp_path):
@@ -109,6 +151,12 @@ def test_a_servo_goes_to_its_middle_slowly_and_one_that_something_holds_lets_go(
     with pytest.raises(armprep.Refused, match="degrees behind as it turns"):
         armprep.turn_to(Bus(port), 43, ft.CENTRE, waiter(port))
     assert not port.servos[43].get("Torque_Enable")
+    fastest[:], port = [], Watched([SimServo(43, position=0)])                                              # at the turn's end, read once from its other side
+    bus, seen = Bus(port), []
+    read = bus.read_register
+    bus.read_register = lambda i, name: 4095 if name == "Present_Position" and not seen and not seen.append(1) else read(i, name)
+    with pytest.raises(armprep.Refused, match="degrees behind as it turns"):
+        armprep.turn_to(bus, 43, ft.CENTRE, waiter(port))
 
 
 def test_prepare_takes_the_seventh_alone_and_then_the_followers_six_in_one_chain(tmp_path):

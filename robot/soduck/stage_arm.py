@@ -20,7 +20,7 @@ from .drive import Drive, what_to_do
 from .modes import StoredSet
 from .motions import Motion
 from .settle import KT, R_OHM, Settle, gravity, stiffness
-from .stage import BUILDER, Step, Stop
+from .stage import AT_STOP, BUILDER, Step, Stop
 
 LOAD_TARGETS = ("20", "85", "77")       # the lowest, middle and highest shoulder load of the fixture's postures (BRINGUP.md)
 NUDGE_DEG = 6.0                         # past the posture and back, so that it is reached from below and from above. With 3 a gear that sticks a half more than it slides did not come loose on the way back
@@ -258,7 +258,7 @@ def heard(rig, ids):
 def set_up(rig, sheet):
     not_yet = config.ARM_IDS.values()                    # the stop is pressed: who answers now has its supply past it. A board that is not there without its supply is silence too
     if heard(rig, not_yet):
-        rig.ask("Press the stop, and leave it pressed: the arm's servos have power already.")
+        rig.ask("The arm's servos have power already. " + AT_STOP[2].replace("press the stop.", "press the stop and leave it pressed."))
         rig.wait(1.0)
         if still := heard(rig, not_yet):
             raise Stop(*armprep.NOT_IN_LINE.format(", ".join(map(str, still))).split(". ", 1))
@@ -312,7 +312,8 @@ def loose(rig, sheet):
         if min(moved) >= math.radians(FELT_DEG):
             return
         told = more
-    sheet.note("the arm was rocked", False, "its joints read no hand, three times: take hold of the gripper before you go on, for a loose horn shows only so")
+    sheet.check("a hand was felt as the arm was rocked", False, "two joints read no movement, three times", "Support the arm, press the stop. The next time, at that question, take the gripper's tip and move it half a centimetre up and down, "
+                "and as much sideways: a loose horn shows only so")
 
 
 def tight(rig, sheet, told):
