@@ -117,8 +117,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 21242,
-      "sha256": "e295861f226c2d5c2b41ab6a8beab8def094eb0be0a979d49cc18546f7c80ddb"
+      "bytes": 22058,
+      "sha256": "d22816c9d430759a73107281a6c05811e61cf5c629436bc56df365fdad9696a1"
     },
     {
       "path": "DESIGN.md",
@@ -147,8 +147,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 25415,
-      "sha256": "2d431e456cd5ca0a8319a1626117a39877032e63f6370856800bc135a85514ca"
+      "bytes": 26131,
+      "sha256": "5639f0df290da7744a398406c15ee82cdc9994be1c2b763bec2c4403791cda2a"
     },
     {
       "path": "README.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 57677,
-      "sha256": "17b947711d0d3c49a4f58b659a1ec5363a011b4dbc5d6e3522842972443ddc2c"
+      "bytes": 58035,
+      "sha256": "e5ebe9d26455d4cc946e8f26f3062737710bbcf6ff505cb82e36c25b7fab815f"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -183,22 +183,22 @@
     {
       "path": "blueprint/README.md",
       "bytes": 5656,
-      "sha256": "6472c0278c5469d18828b8a8a95871cf71d9f15ad1e66823e4cfb11a21b8e599"
+      "sha256": "5980f08c00e28ce8317a52c7a4cd992d2ed2c7b080fa7379821716dce7ca3547"
     },
     {
       "path": "blueprint/blueprint.html",
       "bytes": 1397081,
-      "sha256": "8157b138e2c2d258b73809989e9bff0d7501ff9262df9a6fb4c9c16a373d0797"
+      "sha256": "a0b86314ac996ef336967efbe279a4671cc8744430502f0f66c2b3c7f73329ea"
     },
     {
       "path": "blueprint/bp_scene.py",
       "bytes": 42448,
-      "sha256": "b3656195d5ae7f6281563d6d2766a5b4297e0ed650356c561528499c3b16a362"
+      "sha256": "25d52f12f81989e4e8e0f0c6344fa441b24e89e1ccf70eec548dbac9f1463b5c"
     },
     {
       "path": "blueprint/bp_set.py",
       "bytes": 23548,
-      "sha256": "9b632f3b2979c133fd74c964447b8b438777c045ca69682462fa36841ef9d8b7"
+      "sha256": "a62c0889669b8ad0080a4b2dcc8cf4c3a4190d29c0e6c85b508a85f704fc9f1f"
     },
     {
       "path": "blueprint/bp_sheets.py",
@@ -238,7 +238,7 @@
     {
       "path": "blueprint/sheets/5-inside.svg",
       "bytes": 31924,
-      "sha256": "4129c8b5a76c5a1db7293201025afbb1965bbbc40f590d59b7febd35ddc57a31"
+      "sha256": "813314b3e789d2e240851fb1a209115e3e33ad1c3944de89da6b016aefd278c6"
     },
     {
       "path": "blueprint/sheets/6-printed-parts.svg",
@@ -848,7 +848,7 @@
     {
       "path": "hollow/BUILD.md",
       "bytes": 56499,
-      "sha256": "fe00cdca913d5696794d25366a94dbc20545b6d02a70191df94e1d07fb4ab019"
+      "sha256": "9211587f8625394b76de473b9aa829cf6dd6acdbbe08cfebb82c283757dc8749"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -3731,5 +3731,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 123907672
+  "total_bytes": 123909562
 }

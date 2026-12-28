@@ -4,7 +4,7 @@
 
 **Do not wire or power an arm from this guide alone.** [BRINGUP.md](../BRINGUP.md) gives the order and the stop rules: the arm is first powered on the robot on its stand, from its own 7.5 V supply with the Duck switched off (stage 2). Three things this guide once left open now have answers in [BUILD_PLAN.md](../BUILD_PLAN.md):
 - **The servo IDs are 40 to 46** (below). They are clear of the legs' 10 to 24 and of the head's 30 to 33, which the Duck's program still names.
-- **The Raspberry Pi** leaves the head for the pocket behind the hips. That place is provisional ([WIRING.md](../WIRING.md)) until the Pi is tried there at the conversion's step 5.
+- **The Raspberry Pi** leaves the head for the pocket behind the hips. That place is provisional ([WIRING.md](../WIRING.md)) until the Pi is tried there at the conversion's step 3.
 - **The arm's cable** enters the trunk in front of the mount's upright, down through the roof opening, with no cut in the mount ([mount spike](../spikes/mount_access/REPORT.md)). It is the arm's own lead ([WIRING.md](../WIRING.md#the-arms-lead)), already in place since the conversion.
 
 ## Parts and fasteners

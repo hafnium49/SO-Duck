@@ -307,7 +307,7 @@ def inside(scene, light, draw):
         s.text(300 + 3.2 * (len(words) - len(words.lstrip())) / 2, 55 + 5.2 * k, words.strip(), 3.5)
     s.text(300, 112, "The stop cuts all 17 servos and nothing else.", 3.4, SOFT)
     s.text(300, 126, "Not confirmed on the owner's Duck", 5, APPROX, weight=700)
-    for k, words in enumerate(("The places of the cells and boards are upstream's.", "The Duck was bought and differs from upstream", "in places. Whether the Pi fits its pocket is", "tried at step 5 of the conversion.")):
+    for k, words in enumerate(("The places of the cells and boards are upstream's.", "The Duck was bought and differs from upstream", "in places. Whether the Pi fits its pocket is", "tried at step 3 of the conversion.")):
         s.text(300, 133 + 5 * k, words, 3.5)
     return s
 

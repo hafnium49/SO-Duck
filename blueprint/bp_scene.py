@@ -485,7 +485,7 @@ def build():
     half = np.array([32.0, 67.0, 12.0]) / 2                       # WIRING.md, the Pi's place
     add("pi", "Raspberry Pi Zero 2 W with its expansion board", "electronics", "trunk_assembly", [dict(shape=box(centre - half, centre + half))], approx=True,
         number="Provisional place", mass=f"{pi['grams'] + board['grams']:.0f} g, assumed", source="WIRING.md, The Pi's place", size="32 × 67 × 12 mm: the free pocket, not the board",
-        note="The box is the pocket that is kept free for them. Whether both fit is tried at the conversion's step 5.")
+        note="The box is the pocket that is kept free for them. Whether both fit is tried at the conversion's step 3.")
     add("speaker", "Speaker with its amplifier", "electronics", "trunk_assembly", [dict(shape=marker(np.array(speaker["pos_mm"]) + [0, -16, 14]))], approx=True,
         number="Marker, no size", mass=f"{speaker['grams']:.0f} g, assumed", source="WIRING.md; spikes/handoff/handoff.json", size="No size in the repository",
         note="Goes beside the Pi on an adhesive pad. The place is not settled: the marker stands over the pocket that it shares in the mass model.")
