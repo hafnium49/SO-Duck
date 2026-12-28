@@ -55,9 +55,9 @@ The rest is [BRINGUP.md](BRINGUP.md), stage by stage, as the operator. Each stag
 
 After stage 5 you walk it with `bash robot/stage.sh walk`, whenever you like ([a walk](robot/OPERATOR.md#a-walk)).
 
-Stage 1's command first copies the Pi's card to your PC, before it changes anything. That takes up to an hour with nothing to do but to stay in the room: the battery feeds the Pi.
+Stage 1's command first copies the Pi's card to your PC, before it changes anything. That takes up to an hour with nothing to do but to stay in the room: the battery feeds the Pi. **After stage 1, copy the folder `so-duck-record` out of your home folder onto a USB disk,** and see that the copy is good ([how](MAINTENANCE.md#the-pi-another-address-another-pc-a-dead-card)): it is the only way back if the Duck's card and your PC fail.
 
-From stage 3 on, the program runs your own walking policy file. Save it and its contract file anywhere in your home folder on the PC. The contract comes from the builder in private, since both are yours and this repository is public. The command finds them by the policy's checksum and sends them to the Duck.
+From stage 3 on, the program runs your own walking policy file. Save it and its contract file anywhere in your home folder on the PC, but not in this repository's folder, which is public. The contract comes from the builder in private, since both are yours and this repository is public. The command finds them by the policy's checksum and sends them to the Duck.
 
 Stage 2 runs on your PC with the Duck switched off, the arm's own board at the PC's USB. For it the unpowered legs stand on the [stand's](spikes/stand/REPORT.md) two blocks, each sole in its outline. That puts them in the study hub geometry by itself. The arm goes to its own starting posture, the jaw closed, by itself. If a sole does not lie in its outline, stop there. Only the follower's board powers servos in this stage. Support the arm before cutting its power.
 

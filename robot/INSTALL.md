@@ -27,13 +27,13 @@ On the owner's Duck the walking program starts from the console's automatic logi
 
 ### A second network
 
-The Pi knows the network at home. With no other it cannot be reached anywhere else (DESIGN 7.5), so stage 1's command asks for a second one, such as a phone's hotspot. Pressing Enter goes on without. By hand it is one ssh command, with the network's own name in its place. It asks for the password, which so stands neither in the PC's history nor in the Pi's log:
+The Pi knows the network at home. With no other it cannot be reached anywhere else (DESIGN 7.5), so stage 1's command asks for a second one, such as a phone's hotspot. Pressing Enter goes on without. By hand it is one ssh command, with the network's own name in its place, and the Duck's address: `<the Duck>` is what stands in `~/.so-duck/sitting.env` behind `SODUCK_TARGET=`, the first of the two if there are two (the user's name, an @ and the address), without the < >. If a line `SODUCK_KEY=` stands there, put `-i` and that path before it. It asks for the password, which so stands neither in the PC's history nor in the Pi's log:
 
 ```
-ssh -t <the Duck> 'sudo bash -c "IFS= read -rsp Password: p; nmcli connection add type wifi con-name so-duck-second ssid \"<name>\" connection.autoconnect yes connection.autoconnect-priority -10 wifi-sec.key-mgmt wpa-psk wifi-sec.psk \"\$p\""'
+ssh -t <the Duck> 'sudo bash -c "IFS= read -rsp Password: p; nmcli connection delete so-duck-second; nmcli connection add type wifi con-name so-duck-second ssid \"<name>\" connection.autoconnect yes connection.autoconnect-priority -10 wifi-sec.key-mgmt wpa-psk wifi-sec.psk \"\$p\""'
 ```
 
-The lower priority makes the Pi take the network at home when both are there. **Check:** `nmcli -g connection.autoconnect connection show so-duck-second` says `yes`. The name and the password go to the Pi and into no file of this repository or of the record. On a system without NetworkManager nothing is added, and the command says so.
+The lower priority makes the Pi take the network at home when both are there. That `delete` finds nothing the first time does no harm. Nobody notices a mistyped password at home: [the trial with the hotspot](../MAINTENANCE.md#taking-it-elsewhere) does. The name and the password go to the Pi and into no file of this repository or of the record. On a system without NetworkManager nothing is added, and the command says so.
 
 ## 2. The package
 
@@ -137,7 +137,7 @@ The stages need nothing typed here. For anything else on the Pi, `python3` in th
 
 ## Going back to the seller's program
 
-1. On the PC, one command: `ssh -t <the Duck> 'cd ~/so_duck/robot && python3 -m soduck.boot on'`. It puts the login files back as they were.
+1. On the PC, one command (`<the Duck>` as [above](#a-second-network)): `ssh -t <the Duck> 'cd ~/so_duck/robot && python3 -m soduck.boot on'`. It puts the login files back as they were.
 2. Leave `~/duck_config.json` as it is: the seller's program ignores the added keys. Its copy from before the arm, `duck_config.json.before_arm`, holds the legs' old zeros, and those are wrong for a leg whose servo or horn was changed since.
 3. `ssh -t <the Duck> 'sudo reboot'`, the robot on its stand: the seller's program starts by itself.
 

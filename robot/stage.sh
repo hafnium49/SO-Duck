@@ -156,7 +156,7 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
     [[ $kind != none ]] || rm -f "$own/policy.before"
     [[ $kind != none && ( $what == [3-6] || $what == 1 && -s $own/policy.before ) ]] || return 0       # the others run no policy on the legs
     missing="the walking policy's $([[ $kind == policy ]] && echo "file is" || echo "contract file is") not on this PC"
-    save_it="Save the policy file (SHA-256 ${want:0:12}...) and its contract file anywhere in your home folder ($HOME), then run it again (OWNER_TASKS.md, section 5)."
+    save_it="Save the policy file (SHA-256 ${want:0:12}...) and its contract file anywhere in your home folder ($HOME), but not in this repository's folder, then run it again (OWNER_TASKS.md, section 5)."
     [[ -s $own/policy.before ]] || stop "$missing" "$save_it"
     echo "   note: $missing. It is a newer one than the Duck was brought up with, and the Duck can go on with its own"
 }
@@ -318,8 +318,9 @@ network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: wit
     count=$(remote <<<'command -v nmcli >/dev/null || { echo none; exit 0; }; nmcli -t -f TYPE connection show | grep -c wireless || true')
     if [[ $count == none ]]; then net="not added: this system has no NetworkManager"; return; fi
     ours=$(remote <<<'nmcli -t -f NAME connection show | grep -cx so-duck-second || true')
-    if [[ $ours == 1 ]]; then net="$count networks known, a second one of yours among them"; return; fi
-    if ((count >= 2)); then
+    if [[ $ours == 1 ]]; then
+        printf '\n>>> The Duck knows a second Wi-Fi network from you: %s. Is that right, with its password? Then only press Enter. To type both anew, first its name: ' "$(remote <<<'nmcli -g 802-11-wireless.ssid connection show so-duck-second' || true)"
+    elif ((count >= 2)); then
         # The seller's own is on a bought Duck beside the one at home, and counted as the second it hid the question.
         printf '\n>>> The Duck knows these Wi-Fi networks:\n'
         remote <<<'nmcli -t -f NAME,TYPE connection show | sed -n "s/:[^:]*wireless$//p" | sed "s/^/      /"' || true
@@ -328,6 +329,7 @@ network() {  # sets net. A second Wi-Fi network that the Pi joins by itself: wit
         printf '\n>>> The Duck knows one Wi-Fi network. A second one, such as your phone'\''s hotspot, lets you reach it elsewhere.\n    Type its name, or only press Enter to go on without: '
     fi
     IFS= read -r name
+    if [[ -z $name && $ours == 1 ]]; then net="$count networks known, a second one of yours among them"; return; fi
     if [[ -z $name ]]; then net="$count network$( ((count == 1)) || echo s) known, no other one wanted"; return; fi
     printf '    Its password (not shown; Enter alone for an open network): '
     IFS= read -rs pass
@@ -783,7 +785,8 @@ ended=yes
 if ((code == 0)); then
     rm -f "$begun"
     case $what in
-        1) echo "Next: the arm onto its mount, the Duck switched off (hollow/BUILD.md, steps 4 to 11), then: bash robot/stage.sh 2" ;;
+        1) echo "Now copy the folder so-duck-record out of your home folder onto a USB disk, and see that the copy is good (MAINTENANCE.md, Another PC). Not into a cloud: the Wi-Fi's password is in it."
+           echo "Next: the arm onto its mount, the Duck switched off (hollow/BUILD.md, steps 4 to 11), then: bash robot/stage.sh 2" ;;
         5) echo "Next: bash robot/stage.sh 6. And from now on it walks, whenever you like, with: bash robot/stage.sh walk (robot/OPERATOR.md, A walk)" ;;
         6) echo "The bring-up is done. From now on: bash robot/stage.sh walk (robot/OPERATOR.md, A walk)" ;;
         *) echo "Next: bash robot/stage.sh $((what + 1))" ;;
