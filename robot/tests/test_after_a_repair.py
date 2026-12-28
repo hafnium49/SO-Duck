@@ -213,7 +213,7 @@ def test_the_walking_program_walks_only_a_robot_that_was_brought_up(tmp_path):
     for n in range(3, 6):
         kept.set_passed(n, f"day {n}")
     kept.ask("horn")
-    assert "Run stage 5: it asks" in why()
+    assert "bash robot/stage.sh walk asks" in why()
     kept.asked("horn")
     kept.set_floor(5)
     assert "on the floor" in why()
@@ -1005,3 +1005,66 @@ def test_a_leg_horn_on_a_wrong_tooth_is_told_by_how_many(off, teeth):
     with pytest.raises(stage.Stop) as stop:
         stage_robot.one_zero("left_knee", {}, off, 11.2)
     assert f"its horn is {teeth} off" in stop.value.do and ("a quarter turn round" in stop.value.do) == (off == -92.0) and "prepare left_knee turns it" in stop.value.do
+
+
+def asked(monkeypatch, folder, *answers):
+    """`python -m soduck asked`, which `stage.sh walk` runs where something is open."""
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", folder)
+    left, questions, said = list(answers), [], []
+
+    def ask(text):
+        questions.append(text)
+        if not left:
+            raise EOFError
+        return left.pop(0)
+    code = cli.cmd_asked(cli.parser().parse_args(["asked"]), said.append, SimpleNamespace(ask=ask))
+    return code, questions, said, stage.Progress(folder, stage.program_digest())
+
+
+def up_to_5(folder):
+    kept = stage.Progress(folder, stage.program_digest())
+    for n in range(1, 6):
+        kept.set_passed(n, f"day {n}")
+    return kept
+
+
+def test_before_a_walk_what_a_repair_left_open_is_asked_at_once(tmp_path, monkeypatch):
+    """The refusal sent to stage 5, which had the stand moved to the floor before it asked, and then sent back to the table for stage 3."""
+    up_to_5(tmp_path).ask("horn", "cells")
+    code, questions, said, kept = asked(monkeypatch, tmp_path, "what", "y", "y")
+    assert code == 0 and len(questions) == 3 and "every pass stands" in said[-1] and not kept.asks() and stage.not_brought_up(tmp_path) is None
+    kept.ask("horn")
+    code, questions, said, kept = asked(monkeypatch, tmp_path, "n")
+    assert code == 0 and "stage 3 has not passed" in said[-1] and kept.passed(2) and not kept.passed(3)
+
+
+def test_a_question_without_an_answer_stays_open(tmp_path, monkeypatch):
+    up_to_5(tmp_path).ask("horn", "cells")
+    code, _, said, kept = asked(monkeypatch, tmp_path, "y")
+    assert code == 1 and "still to be answered" in said[-1] and kept.asks() == ["horn"] and stage.not_brought_up(tmp_path)
+
+
+@pytest.mark.parametrize("answer", ["y", "n"])
+def test_before_a_walk_a_robot_left_on_the_floor_is_asked_about(tmp_path, monkeypatch, answer):
+    up_to_5(tmp_path).set_floor(stage.WALK)
+    assert "stage.sh walk asks whether it fell" in stage.not_brought_up(tmp_path)
+    code, questions, said, kept = asked(monkeypatch, tmp_path, answer)
+    assert code == 0 and "Are you sure that the robot itself stayed without a fall" in questions[0] and len(questions) == 1
+    if answer == "y":
+        assert stage.not_brought_up(tmp_path) is None and kept.passed(5)
+    else:
+        assert kept.fell() == stage.WALK and "the robot fell in a walk" in said[-1] and "stage.sh inspected, before the first of the stages" in said[-1]
+
+
+def test_a_new_part_after_an_inspection_that_found_something_says_what_else_is_missing(tmp_path, monkeypatch):
+    """Stage 4 stopped for it, two evenings later and with the mat out."""
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    kept, said = up_to_5(tmp_path), []
+    args = cli.parser().parse_args(["changed", "mount", "--file", str(tmp_path / "hours.json")])
+    assert cli.cmd_changed(args, said.append) == 0 and not any("stage.sh inspected" in t for t in said)
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    kept.data["unmended"] = True
+    kept.save()
+    assert cli.cmd_changed(args, said.append) == 0 and any("now also bash robot/stage.sh inspected" in t for t in said)

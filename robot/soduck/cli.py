@@ -558,23 +558,57 @@ def cmd_inspected(args, say=print, hands=None):
         progress.save()
     if keys:
         progress.ask(*keys)                              # in one write with the mark that goes
-        hands = hands or armprep.Hands(say=say)
         try:
-            for key in keys:
-                if key not in progress.asks():           # a stage before its own comes again already
-                    continue
-                line = ""
-                while line not in ("y", "yes", "n", "no"):
-                    line = hands.ask(f"\n>>> {stage.TOUCHED[key][1]}\n    Type y or n, then press Enter.").strip().lower()
-                if line[0] == "n":
-                    progress.changed(key)
-                progress.asked(key)
-                progress.save()
+            what_changed(progress, keys, hands or armprep.Hands(say=say))
         except (armprep.Refused, KeyboardInterrupt, EOFError):
             say("The inspection is recorded, and what it changed is still to be answered: it does not walk before. The same command asks again")
             return 1
-        why = stage.not_brought_up(stage.RECORD)
-        say("Nothing was changed, so every pass stands" if why is None else f"It does not walk yet: {why}." + (" The arm comes off for stage 1 (MAINTENANCE.md, Inside the body)" if not progress.passed(1) else ""))
+        say_what_comes(progress, say)
+    return 0
+
+
+def yes(hands, question):
+    line = ""
+    while line not in ("y", "yes", "n", "no"):
+        line = hands.ask(f"\n>>> {question}\n    Type y or n, then press Enter.").strip().lower()
+    return line[0] == "y"
+
+
+def what_changed(progress, keys, hands):
+    from . import stage
+    for key in keys:
+        if key not in progress.asks():                   # a stage before its own comes again already
+            continue
+        if not yes(hands, stage.TOUCHED[key][1]):
+            progress.changed(key)
+        progress.asked(key)
+        progress.save()
+
+
+def say_what_comes(progress, say):
+    from . import stage
+    why = stage.not_brought_up(stage.RECORD)
+    say("Nothing was changed, so every pass stands" if why is None else f"It does not walk yet: {why}." + (" The arm comes off for stage 1 (MAINTENANCE.md, Inside the body)" if not progress.passed(1) else ""))
+
+
+def cmd_asked(args, say=print, hands=None):
+    """Before a walk: what a stop, a repair or a new servo left open is asked here, and not by a stage that is set up for it in vain."""
+    from . import armprep, stage
+    progress, hands = stage.Progress(stage.RECORD, stage.program_digest()), hands or armprep.Hands(say=say)
+    try:
+        if progress.floor() is not None and progress.fell() is None:
+            where = progress.floor()
+            if yes(hands, stage.UPRIGHT.format(stage.place(where))):
+                progress.off_floor()
+                progress.save()
+            else:
+                progress.set_fell(where)
+        if progress.fell() is None:
+            what_changed(progress, progress.asks(), hands)
+    except (armprep.Refused, KeyboardInterrupt, EOFError):
+        say("What was changed is still to be answered: it does not walk before. The same command asks again")
+        return 1
+    say_what_comes(progress, say)
     return 0
 
 
@@ -633,6 +667,8 @@ def cmd_changed(args, say=print):
     from . import stage
     progress = stage.Progress(stage.RECORD, stage.program_digest())
     progress.ask("mount" if "mount" in limits else args.part)
+    if progress.data.get("unmended"):
+        say("The last inspection found something that was still to be mended. If this part was it, now also bash robot/stage.sh inspected, y: before that no stage from 4 on begins.")
     say("Print the second plate again now, about a day (hollow/BUILD.md, Printing): when these hours are over, the next ones have to be there.")
     say("Now stage 1, with the arm still off, then the arm back on and stages 2 and 3, and those after them: the shoulder yaw's zero is a new one, and the legs were out." if "mount" in progress.asks() else
         "With the arm back on: stages 2 and 3, and those after them, for the shoulder yaw's zero is a new one.")
@@ -718,6 +754,7 @@ def parser():
     s = sub.add_parser("hours")
     s.add_argument("--kept", help="take this copy of the count if the Duck's own is gone or older, and say no more")
     s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
+    sub.add_parser("asked")
     s = sub.add_parser("inspected")
     s.add_argument("--interval", type=float, help="hours of walking to the next inspection")
     s.add_argument("--file", help="the count's file; ~/soduck_hours.json without one")
@@ -738,4 +775,4 @@ def main(argv=None):
         return 0
     return {"check": cmd_check, "dump": cmd_dump, "setup": cmd_setup, "prepare": cmd_prepare, "legs": cmd_legs,
             "offsets": cmd_offsets, "limits": cmd_limits, "figures": cmd_figures, "run": cmd_run, "stage": cmd_stage, "status": cmd_status, "on": cmd_on,
-            "off": cmd_off, "step": cmd_step, "hours": cmd_hours, "inspected": cmd_inspected, "changed": cmd_changed, "gamepad": cmd_gamepad}[args.command](args)
+            "off": cmd_off, "step": cmd_step, "hours": cmd_hours, "inspected": cmd_inspected, "asked": cmd_asked, "changed": cmd_changed, "gamepad": cmd_gamepad}[args.command](args)
