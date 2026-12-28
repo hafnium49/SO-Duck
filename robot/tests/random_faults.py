@@ -293,6 +293,7 @@ class Story:
         """Everything is well again, and a person who does what is said gets the arm onto its pad, or is told to take it by hand."""
         run, m = self.run, self.run.c.machine
         self.note("everything is well again")
+        self.watch.rest = None
         run.c.pad.on, self.dead, self.feet = True, False, (True, True)
         self.free()
         self.tilt = 0.0
