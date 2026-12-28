@@ -656,7 +656,7 @@ def spread(asked, ids, least=30):
 
 def by_evidence(stop, drive, servos, progress):
     """What to do, where the readings before the stop speak against what its words alone suggest. None: they do not, or they do not settle it."""
-    rows = list(drive.rows) if drive is not None and drive.controller is not None else []
+    rows = (getattr(drive, "before_look", None) or list(drive.rows)) if drive is not None and drive.controller is not None else []
     named = [int(i) for i in re.findall(r"servo (\d+)|\[([\d, ]+)\]", stop.what) for i in re.findall(r"\d+", " ".join(i))]
     if not servos or len(set(named)) != 1 or named[0] not in servos:
         return None
@@ -849,8 +849,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     try:
         if rig.held is not None:
             rig.held.stand_still()          # a walk is not cut off in mid-stride
-            if stop is not None and stage > 2 and stop.what == "no servo answers":
-                rig.held.look_on(load_up(rig.config))     # the stop is pressed as it tips over: it lies a moment later, and a y would clear it of that
+            if stop is not None and stage > 2:           # the stop is pressed as it tips over, or its arm is held back as it lands: it lies a moment later, and a y would clear it of that
+                rig.held.look_on(load_up(rig.config), 3.0 if stop.what == "no servo answers" else 1.0)
     except (Exception, KeyboardInterrupt) as exc:
         say(f"the walk was not brought to a stand ({type(exc).__name__}: {exc})")
     try:

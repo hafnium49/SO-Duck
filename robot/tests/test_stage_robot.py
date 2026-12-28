@@ -1037,6 +1037,28 @@ def test_a_robot_that_was_picked_up_again_at_once_has_fallen_all_the_same(tmp_pa
     assert stage.Progress(rig.record, stage.program_digest()).fell() == 4, tail(rig)[-600:]
 
 
+def test_a_robot_that_goes_over_and_whose_arm_is_held_as_it_lands_has_fallen(tmp_path):
+    """Its STOP was the arm's, "held back from its target": put upright again, the same command went on to its PASS with nobody asking about the fall."""
+    rig, _ = duck(tmp_path, 3, targets=("20",))
+    tipping(rig)
+
+    def go(port):
+        port.tips = 85.0
+        arm = servo(port, 41)
+        was, step = arm.true_position, arm.step
+
+        def held(dt):
+            step(dt)
+            arm.true_position = was
+            arm.set("Present_Position", round(was))
+        arm.step = held
+    on_the_way_to(rig, "20", go)
+    assert take(rig, 3, "soles", "study") == 1
+    assert stage.Progress(rig.record, stage.program_digest()).fell() == 3
+    record = rig.verdict(3)[1]
+    assert "held back" in record["what"] and record["what"].endswith("; and the robot fell") and record["do"].startswith(stage.FELL), record
+
+
 def tipping(rig, picked_up=None):
     """The trunk goes over once rig.tips is set, and stands again after so many readings."""
     plain, n = rig.body.imu, []

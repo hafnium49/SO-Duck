@@ -1314,6 +1314,10 @@ def test_setup_prepares_one_servo_alone_and_reads_it_back(tmp_path):
     assert (s.get("Homing_Offset"), s.get("Min_Position_Limit"), s.get("P_Coefficient"), s.get("Return_Delay_Time")) == (0, 0, 16, 0)
     assert len(list(tmp_path.glob("servo_1_dump_*.json"))) == 2           # the dry run files one too, none overwritten
     assert len(list(tmp_path.glob("servo_44_after_*.json"))) == 1
+    held = SimPort([SimServo(1, position=600)])          # by something on its shaft
+    servo, step = held.servos[1], held.servos[1].step
+    servo.step = lambda dt: (step(dt), setattr(servo, "true_position", 600), servo.set("Present_Position", 600))
+    assert cli.cmd_setup(args, Bus(held), said.append, wait=held.step, settle_s=0.0) == 1 and "holds it" in said[-1], said[-1]
 
 
 def test_check_reports_each_start_check(tmp_path):

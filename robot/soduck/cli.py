@@ -132,7 +132,7 @@ def cmd_setup(args, bus=None, say=print, settle_s=2.0, wait=time.sleep):
     if not args.write:
         say("nothing written (add --write)")
         return 0
-    return 0 if armprep.prepare_one(bus, args.id, joint, args.dir, say, wait, settle_s, before=before, wiggle=False) else 1
+    return _prepared(lambda: armprep.prepare_one(bus, args.id, joint, args.dir, say, wait, settle_s, before=before, wiggle=False), say)
 
 
 def _prepared(work, say):
@@ -160,7 +160,8 @@ def cmd_prepare(args, bus=None, say=print, hands=None, wait=time.sleep):
         try:
             args.port = find_port()
         except ValueError as exc:
-            say(f"STOP: {exc}")
+            say(f"STOP: {exc}" + (". If its cable is in, the board may show itself only with its supply on: the stop pressed, only the new seventh servo plugged in, nothing on its shaft and no wire end or tool "
+                                  "under the board, put the supply's mains plug in, release the stop, then run it again" if "no servo board" in str(exc) else ""))
             return 1
 
     class Lazy:                                 # the port is opened after the first plug-in, not before
