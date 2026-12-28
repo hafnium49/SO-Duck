@@ -910,7 +910,10 @@ class ModeMachine:
                 self.leg_goal = self.wrist_goal = None
                 self.pending, self.parking, self._arm_asked = None, False, False     # the press that restores the link must not start it
                 self._say(out, "link lost: what was waiting is cancelled, and nothing goes on by itself")
-            if self.mode == "walk":
+            if self.mode in ("arm", "moving") and self._under_way and any(i.kind == "stop" and getattr(i, "why", None) == "watch" for i in intents):
+                self._hold_here(status, True)    # something is in the arm's way, and would be pushed for as long as the link is gone
+                out.pose, out.jaw = self.hold, self.jaw
+            elif self.mode == "walk":
                 self._no_more_steps(status, out)
                 self.paused = True
                 out.walk, out.paused, out.arm = STILL, self._policy_off(status), self.hub[ARM].copy()
@@ -1246,6 +1249,38 @@ class ModeMachine:
             self.jaw = float(np.clip(self.jaw + 0.02 * kinds["jaw_rate"].value * towards_closed,
                                      min(self.jaw_open, self.jaw_closed), max(self.jaw_open, self.jaw_closed)))
 
+    def _hold_here(self, status, fault):
+        """The arm holds where it reads, and pushes no further. fault: a watch's trip, and not a person's B."""
+        # The hold comes from the readings once: when a trip first stops a moving arm, or free control,
+        # whose goal may run ahead of an arm that is blocked. A trip is sent every cycle while it lasts,
+        # and the let-go check trips once a second; a hold taken each time would sag with the readings.
+        moving = self._under_way or self.stopping or \
+            (self.mode == "arm" and (self.free is not None and self.free_ready or self._free_goal))
+        first = (moving and not self._tripped) if fault else (self.mode == "moving" or self.stopping)
+        self._tripped = self._tripped or fault
+        if fault and moving:
+            self.need_centre = True      # a stick that is still over would push on against whatever stopped the arm
+        if self._jaw_sent is not None:   # the jaw held where it was last sent: in free control where the
+            self.jaw = self._jaw_sent     # guard let it go, not where it was asked to; waiting, closing
+        if self.player.motion is not None:   # the jaw kept to the range of the path the arm stopped on
+            self.rest_jaw = self._stopped_jaw(self.player.motion)
+        elif self.rest_jaw is not None:      # a park or a reach that waited had sent it out of the range it rested in
+            self.rest_jaw = min(self.rest_jaw[0], self.jaw), max(self.rest_jaw[1], self.jaw)
+        self._note_stop()
+        self.player.stop()
+        self.stopping = False
+        self.mode = "arm"
+        self._leave_free()
+        if first:
+            self.hold = self._here(status)
+            if not status.feet_off_ground and np.isfinite(self._sent[LEGS]).all():
+                self.hold[LEGS] = self._sent[LEGS]       # they carry the robot: held where one of them has given way to, it would give way again
+            sagging = status.present is not None and np.array_equal(status.at, self._sent)
+            self._trip = (self.hold.copy(), self._sent.copy()) if sagging else None
+            if status.present is not None and np.isfinite(self._sent).all():
+                self._held_from = self._held_from[-20:] + [(self.hold.copy(), self._sent.copy())]
+            self._free_goal = False
+
     def _arm(self, kinds, status, out):
         if "stop" in kinds:
             self.need_centre = self.need_centre or not status.hands_off      # what is held over at that moment moves nothing afterwards
@@ -1260,35 +1295,7 @@ class ModeMachine:
             elif self.mode == "arm" and self.free is not None and self.free_ready and not fault:
                 self._say(out, "stopped: holding")       # B in free control: the jog brakes to a stop where it is
             else:                                # a watch's trip: hold where the arm is now
-                # The hold comes from the readings once: when a trip first stops a moving arm, or free control,
-                # whose goal may run ahead of an arm that is blocked. A trip is sent every cycle while it lasts,
-                # and the let-go check trips once a second; a hold taken each time would sag with the readings.
-                moving = self._under_way or self.stopping or \
-                    (self.mode == "arm" and (self.free is not None and self.free_ready or self._free_goal))
-                first = (moving and not self._tripped) if fault else (self.mode == "moving" or self.stopping)
-                self._tripped = self._tripped or fault
-                if fault and moving:
-                    self.need_centre = True      # a stick that is still over would push on against whatever stopped the arm
-                if self._jaw_sent is not None:   # the jaw held where it was last sent: in free control where the
-                    self.jaw = self._jaw_sent     # guard let it go, not where it was asked to; waiting, closing
-                if self.player.motion is not None:   # the jaw kept to the range of the path the arm stopped on
-                    self.rest_jaw = self._stopped_jaw(self.player.motion)
-                elif self.rest_jaw is not None:      # a park or a reach that waited had sent it out of the range it rested in
-                    self.rest_jaw = min(self.rest_jaw[0], self.jaw), max(self.rest_jaw[1], self.jaw)
-                self._note_stop()
-                self.player.stop()
-                self.stopping = False
-                self.mode = "arm"
-                self._leave_free()
-                if first:
-                    self.hold = self._here(status)
-                    if not status.feet_off_ground and np.isfinite(self._sent[LEGS]).all():
-                        self.hold[LEGS] = self._sent[LEGS]       # they carry the robot: held where one of them has given way to, it would give way again
-                    sagging = status.present is not None and np.array_equal(status.at, self._sent)
-                    self._trip = (self.hold.copy(), self._sent.copy()) if sagging else None
-                    if status.present is not None and np.isfinite(self._sent).all():
-                        self._held_from = self._held_from[-20:] + [(self.hold.copy(), self._sent.copy())]
-                    self._free_goal = False
+                self._hold_here(status, fault)
                 out.pose, out.jaw = self.hold, self.jaw
                 self._say(out, "stopped: holding")
                 return out

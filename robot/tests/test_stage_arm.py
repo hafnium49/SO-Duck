@@ -485,7 +485,7 @@ def test_one_small_step_shows_a_joint_that(tmp_path, monkeypatch, fault, words):
 
 @pytest.mark.parametrize("key, target, words", [("postures", "02", "posture 02: off its target"), ("sweeps", "sweep_shoulder_yaw_low", "shoulder yaw low: off its target")])
 def test_a_joint_held_a_little_short_of_its_target(tmp_path, monkeypatch, key, target, words):
-    """1.5 degrees: too little for the watch of what holds the arm back, which acts from 2, and the arm would call it arrived."""
+    """1.1 degrees: too little for the watch of what holds the arm back, which acts from 1.2, and the arm would call it arrived."""
     rig, port = at(tmp_path, key, targets=("02",))
     held, real = [], stage_arm.arm_drive
 
@@ -493,7 +493,7 @@ def test_a_joint_held_a_little_short_of_its_target(tmp_path, monkeypatch, key, t
         drive = real(rig)
         if not held:
             end = math.degrees(drive.machine.library[f"hub_to_{target}"].postures[-1][10])
-            held.append(stops_short(port.servos[config.ARM_IDS["shoulder_yaw"]], steps_at("shoulder_yaw", end), 1.5))
+            held.append(stops_short(port.servos[config.ARM_IDS["shoulder_yaw"]], steps_at("shoulder_yaw", end), 1.1))
         return drive
     monkeypatch.setattr(stage_arm, "arm_drive", arm_drive)
     assert stage.run(2, only("set_up", key), rig) == 1

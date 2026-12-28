@@ -94,6 +94,7 @@ class HWI:
     fixture = None
 
     def __init__(self, duck_config=None, usb_port="/dev/ttyACM0", bus=None, offsets=None, arm_offsets=None, arm_signs=None):
+        self.no_goals = set()            # servos that are sent none (controller._ask_who_is_back)
         if bus is None:
             raw = getattr(duck_config, "json_config", None)
             # Use the same raw mapping as the standalone program, including singular legacy offsets.
@@ -113,7 +114,7 @@ class HWI:
                               "left_ankle": -0.784, "right_hip_yaw": -0.003, "right_hip_roll": -0.065,
                               "right_hip_pitch": 0.635, "right_knee": 1.379, "right_ankle": -0.796})   # upstream's values
         self.kps = np.ones(len(self.joints)) * 32
-        self.kds = np.zeros(len(self.joints))
+        self.kds, self.damped = np.zeros(len(self.joints)), False        # damped: they were set. Else each servo keeps its own
         self.low_torque_kps = np.ones(len(self.joints)) * 2
         if bus is None:
             from .bus import open_serial
@@ -180,8 +181,13 @@ class HWI:
         self._write_gain("P_Coefficient", self._leg_values(self.kps))
 
     def set_kds(self, kds):
-        self.kds = np.asarray(kds)
+        self.kds, self.damped = np.asarray(kds), True
         self._write_gain("D_Coefficient", self._leg_values(self.kds))
+
+    def gains(self, ids):
+        """Once more for these legs' servos: one that lost its power for a moment starts with those that it has stored."""
+        for register, values in [("P_Coefficient", self.kps)] + ([("D_Coefficient", self.kds)] if self.damped else []):
+            self.bus.sync_write(register, {i: int(v) for (_, i), v in zip(self._legs(), self._leg_values(values)) if i in ids})
 
     def set_kp(self, id, kp):
         self.bus.sync_write("P_Coefficient", {id: int(kp)})
@@ -215,6 +221,7 @@ class HWI:
                 self.head_targets[name] = float(pos)
             elif name in self.joints:
                 goals[self.joints[name]] = ft.rad_to_steps(pos + self.joints_offsets[name])
+        goals = {i: g for i, g in goals.items() if i not in self.no_goals}
         if goals:
             self.bus.sync_write("Goal_Position", goals)
 
@@ -314,7 +321,7 @@ class HWI:
         goals = {config.ARM_IDS[name]: self._arm_steps(name, a) for name, a in zip(config.ARM, angles)}
         if jaw is not None:
             goals[config.ARM_IDS[config.JAW]] = self._arm_steps(config.JAW, jaw)
-        self.bus.sync_write("Goal_Position", goals)
+        self.bus.sync_write("Goal_Position", {i: g for i, g in goals.items() if i not in self.no_goals})
 
     def set_legs(self, legs):
         """Goals for the ten legs in the study's order (left five, then right five), as the stored motions give them."""

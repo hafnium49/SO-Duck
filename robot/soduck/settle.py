@@ -56,7 +56,8 @@ SLEW = math.radians(20.0)                              # rad/s: how fast the who
 ON_TARGET = 4.5 * 2 * math.pi / 4096                   # rad: four steps, settled
 PAD_DEAD, PAD_PUSH = math.radians(1.0), math.radians(4.0)      # rad: on the pad, near enough; and the most that the trim may change there,
 PAD_S = 3.0                                            # s: for so long
-HELD_BACK = math.radians(2.0)                          # rad off target with the trim at its bound: something holds it
+WAITS_S = 20.0                                         # (call) s: for so long at most. What held it may be gone, and its gears' friction keep it off
+HELD_BACK = math.radians(1.2)                          # rad off target with the trim at its bound: something holds it, and is pushed as hard as the servo can
 
 
 def stiffness(volts, p=None):
@@ -275,6 +276,8 @@ class Settle:
         self.trim, self.bias = np.zeros(6), np.zeros(6)
         self.last, self.still_s, self.on_s = None, 0.0, 0.0
         self.landed, self.landed_s = None, 0.0         # the trim as the arm came onto its pad, and since when
+        self.off, self.waits = None, np.full(6, math.inf)          # how far each joint was off its target; and how near it has to come before it is trimmed again (inf: it is)
+        self.waited_s = np.zeros(6)                    # for how long it has waited for that
         self.volts = 7.4
         self.stands, self.on_the_stand = None, self.arm.up
 
@@ -291,14 +294,20 @@ class Settle:
         """Bounds from data/saturation.json: the largest error predicted for each joint."""
         return cls(arm, [math.radians(saturation["joints"][j]["error_moving_deg"]) for j in config.ARM])
 
-    def drop(self):
+    def drop(self, held=()):
+        """held: the joints that something is in the way of. Their trim grows no more until they have come half of the way, or are sent elsewhere,
+        or WAITS_S are over: it would push on in one wave after another."""
         self.trim[:] = 0.0
+        if self.off is not None:
+            for k in held:
+                self.waits[k], self.waited_s[k] = max(DEAD, abs(self.off[k]) / 2), 0.0
 
     def reset(self):
         """Torque goes on: the first goals carry the whole feed-forward, so that the arm does not drop into its sag."""
         self.trim, self.bias = np.zeros(6), np.zeros(6)
         self.last, self.still_s, self.on_s = None, 0.0, 0.0
         self.landed = None
+        self.off, self.waits = None, np.full(6, math.inf)
 
     def goals(self, target, present, jaw=0.0, volts=None, on=True, trim=True, pad=False):
         """The six goals for the six targets. present: the six readings, or None. on: False in Walk.
@@ -310,7 +319,11 @@ class Settle:
         moved = first or np.abs(target - self.last).max() > 1e-9
         self.last = target.copy()
         self.still_s = 0.0 if moved else self.still_s + self.dt
-        error = None if present is None else target - np.asarray(present, float)
+        self.off = error = None if present is None else target - np.asarray(present, float)
+        self.waited_s += self.dt
+        self.waits[moved | (self.waited_s > WAITS_S)] = math.inf
+        if error is not None:
+            self.waits[np.abs(error) <= self.waits] = math.inf
         want = np.zeros(6)
         if on:
             if pad:
@@ -318,7 +331,7 @@ class Settle:
             elif self.landed is not None:
                 self.trim, self.landed = self.landed, None
             elif trim and error is not None and self.still_s >= STILL_S:
-                self.trim = np.clip(self.trim + np.where(np.abs(error) > DEAD, self._step(error), 0.0), -self.bounds, self.bounds)
+                self.trim = np.clip(self.trim + np.where((np.abs(error) > DEAD) & np.isinf(self.waits), self._step(error), 0.0), -self.bounds, self.bounds)
             want = -gravity(self.arm, target, jaw or 0.0) / stiffness(self.volts) + self.trim
         self.bias = want if first else self.bias + np.clip(want - self.bias, -SLEW * self.dt, SLEW * self.dt)
         on_target = error is not None and not moved and np.abs(error).max() <= ON_TARGET

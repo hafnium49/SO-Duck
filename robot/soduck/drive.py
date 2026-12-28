@@ -15,7 +15,7 @@ from .stage import ALL_SILENT, BUILDER, FELL, LEG_HELD, OTHER_PAD, PLUGS, USB_CA
 
 TURNS_RAD_S = 0.2                    # 11 degrees a second
 # Each ends the stage at once, one hot reading too: there a person decides. In a run of its own the program waits a second and takes the arm to its pad itself
-TRIPS = re.compile(r"^(servo \d+: |something holds servo |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|no servo answers|the servo board's USB|another gamepad, |the .* reads \d+ C: let the legs cool)")
+TRIPS = re.compile(r"^(servo \d+: |something holds servo |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|no servo answers|the servo board's USB|the robot lies on its side|the computer is late: |the arm stands \d+ deg off its place|another gamepad, |the .* reads \d+ C: let the legs cool)")
 WHAT_TO_DO = (                              # the first that matches the message
     (r"servo board's USB", USB_CABLE),
     (r"let the legs cool", "The stop pressed as said above, ten minutes on its stand with the power off: nothing is wrong, the legs warm as they walk"),
@@ -39,6 +39,8 @@ WHAT_TO_DO = (                              # the first that matches the message
     (r"V at the servos", "See that it is the 7.5 V supply of WIRING.md, and check its plugs"),
     (r"supply below", "Check the 7.5 V supply's plugs"),
     (r"^fallen", FELL),
+    (r"^the computer is late", "Set the robot on its stand, and leave it off for ten minutes: a hot Pi slows itself down. See that no other program of yours runs on it. If it comes again, take stage 5 again: it measures the loop"),
+    (r"^the robot lies on its side", "Press the stop and set the robot on its stand, which has to stand firm. If it went over, look it over first, as after any fall (MAINTENANCE.md)"),
     (r"close the jaw by hand", "If the robot stands, hold it by its body with one hand and press the stop with the other: the arm drops. Then take out what is between the jaws and press its tips together. If they touch already, the jaw's zero is off: take stage 2 again"),
     (r"on its pad by hand", "If the robot stands, hold it by its body with one hand and press the stop with the other: the arm drops. Then lay the arm on its pad, the joint that it names turned back by so much. If the joint stands right to the eye and reads more than some 5 degrees off, its zero has moved: take stage 2 again"),
     (r"torque limit|behind its target|held back", "See that nothing touches the arm"),
