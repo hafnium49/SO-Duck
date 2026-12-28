@@ -289,6 +289,23 @@ def to_a_stand(c, cycle, say, seconds=5.0):
                 return
 
 
+def seen_lying(c, seconds, wait=time.sleep):
+    """Gravity in the trunk for so long, as the means of half seconds; [] if the IMU tells nothing. It reads the IMU and does nothing else: a cycle of the loop would send goals, and take a key
+    that starts the walk again."""
+    read = []
+    with deaf():
+        for _ in range(round(seconds * config.LOOP_HZ)):
+            try:
+                reading = np.asarray(c.imu(), float)
+                if reading.shape == (6,) and np.isfinite(reading).all():
+                    read.append(reading[3:])
+            except (OSError, RuntimeError, ValueError, TypeError):      # TypeError: there is none
+                pass
+            wait(config.LOOP_S)
+    means = [np.mean(read[i:i + 25], axis=0) for i in range(0, max(1, len(read) - 24), 5)] if read else []
+    return [v for v in means if np.linalg.norm(v) > 3.0]
+
+
 class Controller:
     def __init__(self, hwi, sets, restance=None, arm=None, free=None, pad=None, terminal=None, head_inputs=None,
                  imu=None, feet=None, clock=time.monotonic, say=heard, jaw_open=0.9, jaw_closed=0.0,

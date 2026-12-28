@@ -863,6 +863,38 @@ def test_a_clock_that_is_set_back_stops_no_cycle(tmp_path, monkeypatch):
 
 
 @needs_upstream
+@pytest.mark.parametrize("turns, asked", [(0.0, None), (2.0, "walk"), (None, "walk")])
+def test_a_robot_that_goes_over_as_its_walk_is_ended_is_asked_about(tmp_path, monkeypatch, turns, asked):
+    """Its legs were held, so it was taken for one that stands, and the mark that makes the next command ask was taken off as it fell."""
+    from soduck import stage
+    walker, c = walked_to(tmp_path, monkeypatch, 240)
+    walker.brought_up, walker.alone = stage.Progress(tmp_path / "rec", "d"), True
+    walker.once()
+    c.inject.append(gp.Intent("pause"))
+    for _ in range(250):
+        walker.once()
+    assert c.machine.held and walker.brought_up.floor() == "walk"
+    once, n, tilt = walker.once, [], [0.0]
+
+    def imu():
+        if turns is None and n:
+            raise OSError("its plug is out")
+        tilt[0] = min(85.0, tilt[0] + (turns or 0.0) * bool(n))
+        a = math.radians(tilt[0])
+        return [0.0, math.radians((turns or 0.0) * 50) * (0 < tilt[0] < 80), 0.0, 9.81 * math.sin(a), 0.0, 9.81 * math.cos(a) + 0.001 * (len(n) % 3)]
+    c.imu = imu
+
+    def turn():
+        n.append(1)
+        if len(n) == 5:
+            raise KeyboardInterrupt
+        return once()
+    walker.once, walker.begin = turn, lambda: None
+    walker.run()
+    assert stage.Progress(tmp_path / "rec", "d").floor() == asked
+
+
+@needs_upstream
 def test_a_slow_computer_does_not_fill_the_screen(tmp_path, monkeypatch, capsys):
     """Upstream says it at every turn that takes too long: on a Pi that is a little too slow, fifty lines a second, and no other is seen."""
     walker, c = walked_to(tmp_path, monkeypatch, 240)
