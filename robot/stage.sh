@@ -91,9 +91,10 @@ first_contact() {  # on a PC that does not know the Duck: asks for its address o
     said=$(LC_ALL=C ssh "${opts[@]}" "$at" true < /dev/null 2>&1) || true
     [[ $said != *"Permission denied"* ]] ||                        # the first command could ask for the key's passphrase, and no later one does
         stop "this PC's key for the Duck has a passphrase, and the stages cannot type it" "Type: $PASSPHRASE${SODUCK_KEY:+ \"${SODUCK_KEY/#\~/$HOME}\"}   It holds as long as this window is open. Then run the same command again here."
-    said=$(ssh "${opts[@]}" "$at" 'if [ -d ~/Open_Duck_Mini_Runtime ] || grep -qa "Raspberry Pi" /proc/device-tree/model 2>/dev/null; then echo a Duck; else echo none; fi' < /dev/null 2> /dev/null) || true
-    [[ $said != none ]] ||                                         # the last stage's command switches off whatever stands here
+    said=$(ssh "${opts[@]}" "$at" sh -s 2>/dev/null <<<'if [ -d ~/Open_Duck_Mini_Runtime ] || grep -qa "Raspberry Pi" /proc/device-tree/model 2>/dev/null; then echo soduck-may-be; else echo soduck-is-not; fi') || true
+    [[ $said != *soduck-is-not* ]] ||                              # "off" switches off whatever stands here
         stop "what answers at $at, $name, is not the Duck: it is no Raspberry Pi and has no Duck program. Nothing was done there" "Look the Duck's address up in your router's list of devices, then run the same command again."
+    [[ $said == *soduck-may-be* ]] || stop "the connection to $at was lost" "Wait a minute, then run the same command again."
     new=$at
     if [[ $name =~ ^[A-Za-z0-9-]+$ ]]; then              # its name finds it when its address has changed, if this network knows names
         ssh "${known[@]}" "${at%%@*}@${name}.local" true < /dev/null 2> /dev/null && new+=" ${at%%@*}@${name}.local"
@@ -119,7 +120,7 @@ room() {  # on the Duck's memory card, before anything is put there
 
 # ------------------------------------------------------------------ the program, onto the Pi
 policy_files() {  # the cleared policy and its contract, found on this PC by their checksums and kept in ~/.so-duck
-    local want f kind=none gate=${SODUCK_GATE:-$here/soduck/data/walk_gate.json} cleared
+    local want f aside= kind=none gate=${SODUCK_GATE:-$here/soduck/data/walk_gate.json} cleared
     [[ -s $gate ]] || return 0
     want=$(sed -n 's/.*"policy_sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "$gate" | head -n 1)
     [[ -n $want ]] || return 0
@@ -159,7 +160,8 @@ policy_files() {  # the cleared policy and its contract, found on this PC by the
     [[ $kind != none ]] || rm -f "$own/policy.before"
     [[ $kind != none && ( $what == [3-6] || $what == 1 && -s $own/policy.before ) ]] || return 0       # the others run no policy on the legs
     missing="the walking policy's $([[ $kind == policy ]] && echo "file is" || echo "contract file is") not on this PC"
-    [[ $kind != contract ]] || ! compgen -G "$own/policy.contract.not-taken-*" > /dev/null || missing+=" (what was there is not the one that the policy was scored with: $own/policy.contract.not-taken-...)"
+    for f in "$own"/policy.contract.not-taken-*; do [[ $kind != contract || ! -e $f ]] || aside=$f; done
+    [[ -z $aside ]] || missing+=" (what was there is not the one that the policy was scored with: $aside)"
     save_it="Save the policy file (SHA-256 ${want:0:12}...) and its contract file anywhere in your home folder ($HOME), but not in this repository's folder, then run it again (OWNER_TASKS.md, section 5)."
     [[ -s $own/policy.before ]] || stop "$missing" "$save_it"
     echo "   note: $missing. It is a newer one than the Duck was brought up with, and the Duck can go on with its own"
@@ -244,11 +246,12 @@ for f in ~/so_duck/runtime/scripts/imu_calib_data.pkl ~/so_duck.old/runtime/scri
 done
 cp "\$RUNTIME/scripts/BEST_WALK_ONNX_2.onnx" "\$new/"
 # The Duck's own walking policy, if this PC sent none, or its contract, if this PC has only the policy: it can be the only copy.
+# What cleared it comes with the program, so an older policy.cleared.json is not carried on beside a policy from this PC: policy.py would not choose.
 for d in ~/so_duck ~/so_duck.old; do
     [[ -s \$d/policy.onnx ]] || continue
-    if [[ ! -s ~/so_duck.new/policy.onnx ]] || cmp -s "\$d/policy.onnx" ~/so_duck.new/policy.onnx; then
-        for f in policy.onnx policy.contract.json policy.cleared.json; do [[ -s ~/so_duck.new/\$f || ! -s \$d/\$f ]] || cp "\$d/\$f" ~/so_duck.new/; done
-    fi
+    its=
+    if [[ ! -s ~/so_duck.new/policy.onnx ]]; then its="policy.onnx policy.contract.json policy.cleared.json"; elif cmp -s "\$d/policy.onnx" ~/so_duck.new/policy.onnx; then its=policy.contract.json; fi
+    for f in \$its; do [[ -s ~/so_duck.new/\$f || ! -s \$d/\$f ]] || cp "\$d/\$f" ~/so_duck.new/; done
     break
 done
 "\$PY" -c 'import serial' 2>/dev/null || [[ -d ~/so_duck_lib/serial ]] || "\$PY" -m pip install --quiet --target ~/so_duck_lib pyserial==3.5 ||
@@ -624,19 +627,27 @@ offer_off() {  # after a command that leaves the Duck on. One that is switching 
     if yes_or_no "Do not touch the power switch yet. Type y only if all three are so: the robot is on its stand, in your hands or lying down, the stop is pressed, and this command shall switch the Duck's computer off now."; then switch_off; else echo "It stays on. Before its power goes off: bash robot/stage.sh off"; fi
 }
 
-walk_record() {  # the last walk's recording, from the Duck; one that went off with its walk is fetched before the next
-    local at old kept=$HOME/so-duck-record/walks
-    at=$(remote <<<'cd ~/so_duck_record && [[ -s walk.jsonl ]] && date -r walk.jsonl +%Y%m%d-%H%M%S' 2>/dev/null) && [[ $at =~ ^[0-9-]+$ ]] || return 0
-    mkdir -p "$kept"
-    if ! copy "$target:so_duck_record/walk.jsonl" "$kept/$at.jsonl" 2>/dev/null; then
-        rm -f "$kept/$at.jsonl"
-        remote <<<"mv ~/so_duck_record/walk.jsonl ~/so_duck_record/walk-$at.jsonl" 2>/dev/null || true      # the next walk writes over walk.jsonl
-        echo "note: the recording of $1 could not be copied to this PC. It stays on the Duck as so_duck_record/walk-$at.jsonl. Has this PC room?"
-        return 0
-    fi
-    remote <<<'rm -f ~/so_duck_record/walk.jsonl' || true
+walk_record() {  # the last walk's recording, from the Duck; one that went off with its walk, or could not be fetched, is fetched before the next
+    local name names last at old kept=$HOME/so-duck-record/walks
+    # under a name of its own first: the next walk writes over walk.jsonl
+    names=$(remote <<<'cd ~/so_duck_record || exit 0
+        [[ ! -s walk.jsonl ]] || mv walk.jsonl "walk-$(date -r walk.jsonl +%Y%m%d-%H%M%S).jsonl"
+        for f in walk-*.jsonl; do [[ ! -s $f ]] || echo "$f"; done' 2>/dev/null) || return 0
+    [[ -n $names ]] || return 0
+    last=$(tail -n 1 <<<"$names")
+    while IFS= read -r name; do
+        [[ $name =~ ^walk-([0-9]+-[0-9]+)\.jsonl$ ]] || continue
+        at=${BASH_REMATCH[1]}
+        if ! { mkdir -p "$kept" && copy "$target:so_duck_record/$name" "$kept/$at.jsonl"; } 2>/dev/null < /dev/null; then
+            rm -f "$kept/$at.jsonl" 2>/dev/null || true
+            echo "note: the recording of $1 is not on this PC yet. It stays on the Duck, and the next walk's command fetches it. Is this PC's disk full?"
+            return 0
+        fi
+        remote <<<"rm -f ~/so_duck_record/$name" || true
+        [[ $name != "$last" ]] || echo "The last two minutes of $1: $kept/$at.jsonl"
+        [[ $name == "$last" ]] || echo "The last two minutes of an earlier walk: $kept/$at.jsonl"
+    done <<<"$names"
     for old in "$kept"/*.jsonl; do [[ $old == "$kept/$at.jsonl" ]] || gzip -f "$old" 2>/dev/null || true; done         # 8 MB each, and 0.3 MB so
-    echo "The last two minutes of $1: $kept/$at.jsonl"
 }
 
 servos_to_duck() {  # the servos that `prepare JOINT` has prepared here since: a new one has another zero, and nothing on the Duck knows of it
@@ -734,8 +745,8 @@ fi
     If you have to leave the room in the middle: Ctrl-C, then what it says. The same command goes on from there, also another day."
 [[ $what != [3-6] ]] || policy_files          # what is missing is said before anything is done by hand
 [[ $what == inspect* || $what == changed || $what == off || $what == 2 ]] || pause "$before"
-ended=
-trap '[[ -z ${sending:-} ]] || rm -rf "$sending"; [[ -n $ended ]] || printf "\nSTOP: the command did not get to its end (see above).\nWhat to do: Press the stop, then run the same command again.\n" >&2' EXIT
+ended= sending=
+trap '[[ -z $sending ]] || rm -rf "$sending"; [[ -n $ended ]] || printf "\nSTOP: the command did not get to its end (see above).\nWhat to do: Press the stop, then run the same command again.\n" >&2' EXIT
 if [[ $what == inspect* || $what == changed ]]; then
     asked="soduck hours"
     if [[ $what != inspection ]]; then
