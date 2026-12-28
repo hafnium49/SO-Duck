@@ -120,6 +120,7 @@ def looked_over(rig):
     progress = stage.Progress(rig.record, stage.program_digest())
     if progress.fell() is not None:
         progress.data["passed"]["2"] = {"at": "after the fall"}
+        progress.data["look"] = False                        # cli.cmd_inspected
         progress.save()
 
 

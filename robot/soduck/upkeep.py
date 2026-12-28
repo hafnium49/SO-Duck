@@ -279,7 +279,7 @@ class Hours:
     def changed(self, part, limit_h=None):
         """A new part is on, or all of them. Returns {part: the hours that it may walk}. With all of them limit_h is the mount's: only its old one is tried by hand."""
         if self.problem:
-            raise ValueError(self.problem + "; it is not overwritten. Move it aside to start the count again.")
+            raise ValueError(self.problem + "; it is not overwritten. Start a session on this repository and show it this line: it reads the count from the PC's copy, or moves the file aside to start the count again.")
         which = list(PARTS) if part == "all" else [part]
         hours = {p: PARTS[p][1] for p in which}
         if limit_h is not None:
@@ -344,7 +344,7 @@ class Hours:
     def inspected(self, interval_h=None, now=time.time):
         """Record an inspection at the count as it stands. Returns the interval to the next one, in hours."""
         if self.problem:
-            raise ValueError(self.problem + "; it is not overwritten. Move it aside to start the count again.")
+            raise ValueError(self.problem + "; it is not overwritten. Start a session on this repository and show it this line: it reads the count from the PC's copy, or moves the file aside to start the count again.")
         if interval_h is None:
             walked_h = self.data["walked_s"] / 3600.0         # one after an early fall or a trip does not take away the one that the first hour asks for
             given = [i["interval_h"] for i in self.data["inspections"] if abs(i["walked_s"] / 3600.0 + i["interval_h"] - FIRST_INTERVAL_H) > 1e-3]

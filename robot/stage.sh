@@ -388,7 +388,7 @@ try:
     json.load(open(own))["steps"]
 except (OSError, ValueError, KeyError, TypeError):              # none, or damaged
     was = json.load(open(kept))
-    json.dump({"steps": {}, "passed": {}, "saved": was.get("saved", 0), **{k: True for k in ("unmended", "look") if was.get(k)}}, open(own, "w"))
+    json.dump({"steps": {}, "passed": {}, "saved": was.get("saved", 0), **{k: True for k in ("unmended", "look") if was.get(k)}, **{"floor": was["floor"] for _ in [1] if was.get("floor") is not None}}, open(own, "w"))
 PY
 EOF
 }

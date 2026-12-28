@@ -564,7 +564,9 @@ def cmd_inspected(args, say=print, hands=None):
     say(f"inspection recorded at {hours.data['walked_s'] / 3600:.1f} h walked; the next is due after {interval:.1f} h more")
     # A screw that was tightened, or a servo's horn that was loose, has moved a zero, and nothing measures a zero as it walks.
     keys = [k for k in ("horn", "arm", "lead", "cells", "body") if progress.passed(stage.TOUCHED[k][0]) or progress.steps(stage.TOUCHED[k][0])]          # half way too
-    if any([progress.data.pop(k, None) for k in ("unmended", "look")]) and not keys:
+    open_until_now = progress.data.pop("unmended", None) or progress.data.get("look")
+    progress.data["look"] = False                        # and not away: a record without it, and with a fall, is one that an older program has saved
+    if open_until_now and not keys:
         progress.save()
     if keys:
         progress.ask(*keys)                              # in one write with the mark that goes
