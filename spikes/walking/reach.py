@@ -1,7 +1,7 @@
 """Does the robot stay on its feet while it reaches? Every stored motion, played on legs that give way. Simulation only.
 
     python spikes/walking/reach.py <Open_Duck_Playground at b9be205> [--stance walking,study] [--only 17,61] [--robots "nominal;..."]
-           [--untrimmed] [--play DEG] [--jobs N] [--out FILE.json]
+           [--untrimmed] [--play DEG] [--ducks N] [--jobs N] [--out FILE.json]
 
 The support check of the search and of spikes/handoff is static, on rigid legs: 5 mm between the centre of mass and the edge
 of the soles. The leg servos have a gain of 30 and nothing else, so they give way by degrees under the arm's weight, the trunk
@@ -143,9 +143,15 @@ def main():
     p.add_argument("--untrimmed", action="store_true")
     p.add_argument("--set-down", action="store_true", help="the feet as a person sets them down at the hub (stage 4), not as the policy stops")
     p.add_argument("--play", type=float, default=0.0, help="degrees of play in every servo's gears (play.py)")
+    p.add_argument("--ducks", type=int, default=0, help="in place of the robots: so many made-up Ducks with the leg zeros that stage 3 leaves them (levelled.py), sound otherwise")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--out", type=Path)
     args = p.parse_args()
+    if args.ducks:
+        from levelled import duck
+        left = {f"Duck {n}": duck(n)[1] for n in range(args.ducks)}
+        ROBOTS.update({name: replace(SOFT, leg_offset_deg=tuple(zip(config.STUDY_LEGS, map(float, -off)))) for name, off in left.items()})
+        args.robots = ";".join(left)
     sets, robots, out, todo = library.load(args.motions)[0], args.robots.split(";"), {}, []
     for stance in args.stance.split(","):
         names = [n for n in sets[stance].library if args.only is None or n.removeprefix("hub_to_") in args.only.split(",")]

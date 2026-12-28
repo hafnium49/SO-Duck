@@ -159,8 +159,8 @@ def test_the_walks_with_everything_at_once_are_the_records():
     assert f"{sum(count(p, 2, kinds['The ankles'])[0] for p in ('0.5 deg', '1 deg'))} of its 160 walks fell" in part
     ducks = cells("levelled.txt", r"\| (sets|takes)")
     fell = [sum(int(c.split(" in ")[0]) for c in r[3:5]) for r in ducks]
-    assert len(ducks) == 4 and fell[:2] == [0, 1] and "0 of 960 walks fell without the step and 1 with it" in part
-    assert f"{fell[2]} of 960 walks fell without it, on {ducks[2][5].split()[0]} of them, and {fell[3]} with it, on one" in part and ducks[3][5].split()[0] == "1"
+    assert len(ducks) == 4 and fell[:2] == [0, 0] and "0 of 960 walks fell, with the step as without it" in part
+    assert f"{fell[2]} of 960 walks fell without it, on {ducks[2][5].split()[0]} of them, and {fell[3]} with it, on two" in part and ducks[3][5].split()[0] == "2"
     assert all(f"from {a[k].replace(' deg', '°')} to {b[k].replace(' deg', '°')}" in part for a, b in (ducks[:2], ducks[2:]) for k in (1, 2))
 
 
