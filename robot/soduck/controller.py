@@ -55,7 +55,11 @@ STILL_RANGE = 0.08                   # rad: every leg joint inside this range. I
 SINKS = 0.06                         # rad: and none goes one way by more than this over that time, by the line through its readings: a leg that gives way does (7 deg/s and more)
 STILL_SINGLE = 0.15                  # rad: and no single reading further from another than this
 STILL_S = 0.5                        # s: all that for this long, with the walking command zero: standing still (ASSUMED)
+FALLEN_KEPT_S = 10.0
+ASIDE_S = 5.0
 SILENT_S = 0.2                       # a servo that has not answered for this long ends a walk (ASSUMED)
+ASKED_AFTER = 3                      # so many have to say whether they kept their torque
+DARK_S = SILENT_S                    # all of them silent for longer: the stop, as a rule, and no goal is sent until one has said that it kept its torque. Until then a walk goes on as it did
 JAW_OPEN_TOLERANCE = math.radians(3.0)
 STOOD_CYCLES = 50                    # 1 s of accelerometer readings while standing still ...
 STOOD_DOUBT = 1 + round(ImuWatch.WALKING_S * config.LOOP_HZ)   # ... of which the newest may be a frozen IMU's, not yet noticed
@@ -161,8 +165,22 @@ class Recorder:
     def __init__(self, seconds=120):
         self.rows = deque(maxlen=int(seconds * config.LOOP_HZ))
 
+        self.aside, self.dropped = deque(maxlen=int(ASIDE_S * config.LOOP_HZ)), False
+
     def add(self, **row):
+        """What was passed over just before goes in first, and its first row says how long the time is that is missing before it."""
+        if self.aside:
+            if self.dropped and self.rows:
+                self.aside[0]["gap"] = self.aside[0]["t"] - self.rows[-1]["t"]
+            self.rows.extend(self.aside)
+            self.aside.clear()
+            self.dropped = False
         self.rows.append(row)
+
+    def pass_over(self, **row):
+        """A cycle in which nothing happens, such as the robot parked: only the last few seconds are kept, for what may come of them."""
+        self.dropped = self.dropped or len(self.aside) == self.aside.maxlen
+        self.aside.append(row)
 
     def note(self, **fields):
         """Add to this cycle's row what was done after the controller's cycle (the policy's leg goals)."""
@@ -325,6 +343,9 @@ class Controller:
         self.start_checks_ok = True
         self.lines = deque()             # typed lines not yet taken
         self.repeat = []                 # (intent, cycles left) from the terminal
+        self.eventful, self.fallen_s = False, 0.0        # the walking program's recording: not the time parked, nor how long it lay after a fall, or they push out what led to it
+        self.off_before = set()
+        self.dark_s, self.cut = 0.0, False       # for how long no servo has answered while they were on, and whether they lost their supply meanwhile
         self.inject = []                 # intents the watches add to the next cycle
         self.last_t = None
         self.last_walk = None
@@ -908,6 +929,35 @@ class Controller:
             pass
         return None
 
+    def dark(self):
+        """No servo has answered for a while, and none has said since that it kept its torque. Or it is known that they lost it."""
+        return self.cut or self.dark_s > DARK_S
+
+    def _lit(self):
+        """Whether goals may be sent. Servos that lost their supply come back limp, wherever the legs hang by then, and on the real servo a goal alone may
+        switch the torque on (simbus.GOAL): the legs would jump to where they stood. So after a cycle in which all were silent, however short and whatever the
+        port says, three of them are asked first. From a cut on only a new start gives them torque, at their present places."""
+        if self.cut or not self.powered:
+            return not self.cut
+        if not self.dark_s:
+            self.off_before = set(self.let_go)
+        silent = set(self.hwi.missing)
+        if silent >= set(self.hwi.ids):
+            self.dark_s += config.LOOP_S
+            return False
+        if not self.dark_s:
+            return True
+        able = [i for i in self.hwi.ids if i not in self.off_before]              # one that had let go before says nothing of the supply
+        asked = [i for i in able if i not in silent][::-1]                         # the arm's first: a servo that let go unseen is a leg's as a rule, for those are asked in turn
+        on = [v for v in self.hwi.bus.read_each(asked if self.dark_s > DARK_S else asked[:ASKED_AFTER], "Torque_Enable").values() if v is not None]
+        if len(on) < min(ASKED_AFTER, len(able)):
+            self.dark_s += config.LOOP_S                 # they come back one by one: not yet
+            return False
+        self.dark_s, self.cut = 0.0, not any(on)         # after a cut not one has it, for no goal went out meanwhile. One without it let go by itself, and its watch says so
+        if self.cut:
+            self._tell("the servos had no power for a moment, and nothing is sent to them any more: they stay limp. Leave the stop pressed and start anew", True)
+        return not self.cut
+
     def _limp_legs(self):
         """The leg servos whose torque is not on already."""
         on = self.hwi.bus.read_each(config.LEG_IDS.values(), "Torque_Enable")
@@ -1006,7 +1056,7 @@ class Controller:
         if out.fallen and self.powered:
             for _ in range(2):                   # nothing answers these writes, and they come once
                 self.hwi.bus.sync_write("Torque_Limit", self.fall_limits)
-        if not out.torque_off:
+        if self._lit() and not out.torque_off:
             self._power(t, out, reading)
             if out.pose is not None and self.powered:
                 if not self.hwi.fixture:
@@ -1052,7 +1102,9 @@ class Controller:
             self._watches(t, out, was)
         answered = {i: s for i, s in self.hwi.state.items() if i not in self.hwi.missing}
         volts = [s["voltage"] for s in answered.values()]
-        self.recorder.add(t=t, mode=self.machine.mode, stance=self.machine.stance, walk=out.walk, command=step.commands and step.commands[:3], pose=out.pose,
+        self.fallen_s = self.fallen_s + config.LOOP_S if self.machine.mode == "fallen" else 0.0
+        quiet = self.eventful and (self.machine.mode == "park" and not self.trips and not self.let_go and not fault or self.fallen_s > FALLEN_KEPT_S)
+        (self.recorder.pass_over if quiet else self.recorder.add)(t=t, mode=self.machine.mode, stance=self.machine.stance, walk=out.walk, command=step.commands and step.commands[:3], pose=out.pose,
                           fixture=self.hwi.fixture, legs=None if out.pose is None or self.hwi.fixture else [float(v) for v in out.pose[:10]], policy=False,
                           leg_goal=None if out.pose is None or self.hwi.fixture else [float(self.hwi.goals[n]) for n in config.STUDY_LEGS],
                           arm=self.arm_targets, arm_goal=self.goals, jaw=out.jaw, present=reading, jaw_read=jaw,
@@ -1061,7 +1113,7 @@ class Controller:
                           voltage_by_id={i: s["voltage"] for i, s in answered.items()},
                           current_raw={i: s["current_raw"] for i, s in answered.items() if "current_raw" in s},
                           voltage=float(statistics.median(volts)) if volts else None,
-                          feedback_fault=fault, missing=list(self.hwi.missing), asked_again=self.hwi.asked_again, feet=self.last_feet, imu=self.last_imu,
+                          feedback_fault=fault, missing=list(self.hwi.missing), asked_again=self.hwi.asked_ids, errors={i: e for i, e in self.hwi.errors.items() if e}, feet=self.last_feet, imu=self.last_imu,
                           bus_s=self.hwi.last_read_s, cycle_s=time.perf_counter() - start)
         self.last_t = t
         return step

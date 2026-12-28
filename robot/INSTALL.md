@@ -137,8 +137,8 @@ The stages need nothing typed here. For anything else on the Pi, `python3` in th
 
 ## Going back to the seller's program
 
-1. `cd ~/so_duck/robot && python3 -m soduck.boot on` puts the login files back as they were.
+1. On the PC, one command: `ssh -t <the Duck> 'cd ~/so_duck/robot && python3 -m soduck.boot on'`. It puts the login files back as they were.
 2. Leave `~/duck_config.json` as it is: the seller's program ignores the added keys. Its copy from before the arm, `duck_config.json.before_arm`, holds the legs' old zeros, and those are wrong for a leg whose servo or horn was changed since.
-3. Restart the Pi.
+3. `ssh -t <the Duck> 'sudo reboot'`, the robot on its stand: the seller's program starts by itself.
 
 The seller's copy of the program was never changed. With the arm fitted, the old program must not run: it drives servos 30 to 33, which no longer exist, and it knows nothing of the arm. Going back is for a Duck with its head refitted.

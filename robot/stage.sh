@@ -421,7 +421,7 @@ EOF
 # ------------------------------------------------------------------ a stage
 fetch() {  # the stage's results, and what stage 2 needs on this PC
     local try
-    rm -f "$rec/stage$1/for_a_session.zip" "$rec/stage$1/until_the_stop.jsonl.gz"      # an earlier stop's, unless the Duck still has them
+    rm -f "$rec/stage$1"/{for_a_session.zip,until_the_stop.jsonl.gz,said.txt,pi.json,at_stop.json}      # an earlier stop's, unless the Duck still has them
     for try in 1 2 3; do
         if copy -p -r "$target:so_duck_record/stage$1" "$target:so_duck_record/stages.json" "$target:duck_config.json" "$rec/" 2>/dev/null; then
             rm -f "$rec/not_fetched"
@@ -527,6 +527,7 @@ arm_to_duck() {  # what stage 2 found on this PC, or that it was begun again and
     remote <<<'mkdir -p ~/so_duck_record/stage2'
     copy "$mine/for_the_duck.json" "$target:so_duck_record/stage2/"
     [[ ! -s $mine/bus_arm.json ]] || copy "$mine/bus_arm.json" "$target:so_duck_record/stage2/"
+    [[ ! -s $mine/loads.json ]] || copy "$mine/loads.json" "$target:so_duck_record/stage2/"
 }
 
 walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer one would have to be brought up first
@@ -545,7 +546,7 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     pause "Now that look at the neck mount, the stop still pressed, the other hand round the robot's body. If a crack shows or the lines above ask for an inspection or new parts, end here with Ctrl-C.
     Glasses on, no child, pet or visitor in the room, the full bucket by the door. Smoke or hissing from the tail: everybody out, the door shut, 119.
     Then release the stop. The servos have power then, and stay limp until you hold A."          # the program looks for them once, as it starts
-    printf '\nNext, hold A. The order of a walk, what the buttons do and what each message means: robot/OPERATOR.md. Ctrl-C here ends it, and the robot stays held.\n\n'
+    printf '\nNext, hold A. If nothing happens, switch the gamepad on or change its batteries. The order of a walk, what the buttons do and what each message means: robot/OPERATOR.md. Ctrl-C here ends it, and the robot stays held.\n\n'
     on_pi runtime/scripts soduck_walk.py --onnx_model_path '~/so_duck/policy.onnx' --record '~/so_duck_record/walk.jsonl' || code=$?
     ended=yes
     if ((code == 255)); then
@@ -577,6 +578,8 @@ case $what in  # what is done by hand before the power comes on; no plug is touc
     gamepad) before="The stop pressed, the robot on its stand, and the arm, if it is on, on its pad. Switch the Duck on, if it is off." ;;
     [4-6] | walk) before="The stop pressed, the stand's hold-down cord taken off. $MAT $ON_FLOOR. Lay the arm on its pad, the jaw closed. Switch the Duck on, if it is off, with its battery charged, the stop still pressed." ;;
 esac
+[[ $what != walk ]] || before="$before
+    Fold the tether's cord round the foot of the arm's mount and lead it over the roof's right rear, the stop's lead along it. The gamepad on, fresh batteries for it at hand, the PC within reach on its mains lead: neither is to fall asleep."
 OLD_CARD="the Duck's card is an older copy: this PC has seen more of the Duck than the card knows"
 SINCE="The stop stays pressed. What was replaced, set or passed since is not on that card, so the stages come again from the first: take the arm off (MAINTENANCE.md, Inside the body), then bash robot/stage.sh 1. It puts back what this PC has kept."
 # The last command here was this same stage, and it did not pass: then nothing has to be plugged again.

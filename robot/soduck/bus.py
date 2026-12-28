@@ -86,6 +86,7 @@ class Bus:
         self.came_whole = False          # as many bytes came as were asked for: every servo answered, and whoever is not among them came damaged
         self.came_late = []              # the servos whose answers to the last question for all came after its time
         self.owed = 0.0                  # s: an answer did not come in the loop. It may still, in the way of the first question after it, so long after its time
+        self.twice = []                                      # who was asked once more by read_twice, since hwi.read() began
         self.stats = {"reads": 0, "writes": 0, "missed": 0, "asked_again": 0, "bus_s": 0.0}
 
     # ---------------------------------------------------------------- timing
@@ -175,6 +176,7 @@ class Bus:
             if not again or tries and not damaged:
                 break
             self.stats["asked_again"] += len(again)
+            self.twice += again
             late, _, more = self.read_state(again, electrical)
             damaged |= self.came_whole
             found, errors = found | late, errors | more

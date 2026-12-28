@@ -18,6 +18,7 @@ import re
 import statistics
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -35,7 +36,7 @@ from . import policy, watches
 from . import settle as settling
 from .drive import Drive, Unheard, what_to_do
 from .stage import ALL_SILENT, BUILDER, LEG_HELD, OTHER_PAD, PLUGS, Step, Stop, learned_pad
-from .stage_arm import ON_TARGET_DEG, drop_rows, held_deg, jog_all_ways, save_rows
+from .stage_arm import ON_TARGET_DEG, drop_rows, held_deg, jog_all_ways, keep_loads, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
 SLOW_LINK = "See that no other program runs on the Duck's computer, and that the USB cable from the Pi sits in the servo board and at its other end (MAINTENANCE.md, Inside the body)"
@@ -387,11 +388,16 @@ def store_zeros(rig, moves, most=armprep.TOOTH_DEG / 2 + PAIR_DEG):
     return True
 
 
+def _teeth(degrees):
+    n = max(1, round(abs(degrees) / armprep.TOOTH_DEG)) if math.isfinite(degrees) else 1
+    return "a tooth" if n == 1 else f"{n} teeth"
+
+
 def one_zero(name, table, by, most):
     was = math.degrees(float(table.get(name, 0.0)))
     if not (math.isfinite(by) and (abs(was + by) <= most or abs(was + by) <= abs(was) or abs(by) <= SEATED_DEG)):         # one that hardly moves was let through before
-        raise Stop(f"{name}: its zero would be {was + by:+.1f} degrees from its servo's middle, and a horn on the right tooth leaves at most {most:.0f}", "First see that the trunk lies in its place: the belly down on the tape, 20 mm over the plate on each side. If it reads so again, its horn is a tooth off: the stop pressed and the Duck "
-                   "switched off, take that horn off its shaft and put it on again one tooth further, so that the leg stands nearest to its twin")
+        raise Stop(f"{name}: its zero would be {was + by:+.1f} degrees from its servo's middle, and a horn on the right tooth leaves at most {most:.0f}", "First see that the trunk lies in its place: the belly down on the tape, 20 mm over the plate on each side. If it reads so again, its horn is " + _teeth(was + by) + " off: the stop pressed and the Duck "
+                   "switched off, take that horn off its shaft, turn the shaft by as much and put it on again, the leg with its sole in the outline all the while. If it reads worse then, it was the other way round (MAINTENANCE.md, Changing a servo)")
     return round(math.radians(was + by), 5)
 
 
@@ -725,6 +731,7 @@ def play(rig, sheet, drive, stance, floor=False):
         drive.go(name)
         sheet.reading(f"{stance} {name}: the arm off its target", drive.error_deg(), "deg", high=ON_TARGET_DEG, do=TOUCH)
         legs_reading(sheet, drive, f"{stance} {name}: the legs off theirs")
+        keep_loads(rig, f"{stance} {name}", drive.rows)
         drive.back()
         rows = list(drive.rows)
         asked_twice(sheet, rows, f"{stance} {name}")
@@ -1350,9 +1357,12 @@ def asked_twice(sheet, rows, what):
     cold = min(warmth, key=lambda i: warmth[i])
     sheet.reading(f"{what}: the coldest servo is {cold}", warmth[cold], "C", low=COLD_C, do=NO_WARMTH.format(cold))
     # the cycles, not the answers: one question lost on the wire silences all seventeen at once
-    sheet.reading(f"{what}: cycles in which most had to be asked for twice", sum((r.get("asked_again") or 0) > len(config.ALL_IDS) // 2 for r in rows), f"of {len(rows)}",
+    asked = [r.get("asked_again") or () for r in rows]
+    few = Counter(i for ids in asked if len(ids) <= len(config.ALL_IDS) // 2 for i in ids).most_common(1)
+    most = f", servo {few[0][0]} most often" if few and 2 * few[0][1] > sum(0 < len(ids) <= len(config.ALL_IDS) // 2 for ids in asked) else ""
+    sheet.reading(f"{what}: cycles in which most had to be asked for twice", sum(len(ids) > len(config.ALL_IDS) // 2 for ids in asked), f"of {len(rows)}",
                   high=max(2, round(ASKED_ALL * len(rows))), digits=0, do=PLUGS)
-    sheet.reading(f"{what}: cycles in which an answer had to be asked for twice", sum(bool(r.get("asked_again")) for r in rows), f"of {len(rows)}",
+    sheet.reading(f"{what}: cycles in which an answer had to be asked for twice", sum(map(bool, asked)), f"of {len(rows)}{most}",
                   high=max(3, round(ASKED_SHARE * len(rows))), digits=0, do=PLUGS)
 
 
@@ -1596,7 +1606,7 @@ def steps_of(rows):
         lifts.append(len(re.findall("x(?=o{%d})" % controller_at.OPEN_READS, seen)))
     gyro = np.array([r["imu"][:3] for r in rows if r.get("imu") is not None]).reshape(-1, 3)
     quiet = float(np.subtract(*np.percentile(gyro, (95, 5), axis=0)).min()) if len(gyro) else math.nan
-    return {"lifts": min(lifts), "gyro_rad_s": quiet, "turned_deg": math.degrees(float(gyro[:, 2].sum()) * config.LOOP_S)}
+    return {"lifts": min(lifts), "foot": ("left", "right")[lifts.index(min(lifts))], "gyro_rad_s": quiet, "turned_deg": math.degrees(float(gyro[:, 2].sum()) * config.LOOP_S)}
 
 
 def walk_it(rig, drive, command, k, sign):
@@ -1639,7 +1649,7 @@ def one_walk(rig, sheet, drive, command, k, sign):
     told, further = on_command_rows(drive.rows, drive.controller, command), "Push the stick further over. If it does not walk all the same: " + BUILDER
     sheet.reading(f"{command['say']}: the legs stood still on it for", stood_s(told), "s", high=STOOD_S, do=further)
     did = steps_of(told)
-    sheet.reading(f"{command['say']}: each foot left the floor", did["lifts"], "times", low=LIFTS_S * command["seconds"], digits=0,
+    sheet.reading(f"{command['say']}: each foot left the floor", did["lifts"], f"times by the {did['foot']} one", low=LIFTS_S * command["seconds"], digits=0,
                   do=further + " If it did walk: a foot switch stays closed. The stop pressed, press and let go each sole by hand, and check its plug at the Pi (MAINTENANCE.md, Inside the body)")
     sheet.reading(f"{command['say']}: about its quietest axis the trunk turned to and fro by", did["gyro_rad_s"], "rad/s", low=GYRO_RAD_S,
                   do="One axis of the IMU's gyro reads nothing: the program would not see a fall about it. Run stage 1 again. " + BUILDER)
@@ -1812,6 +1822,7 @@ def pickups(rig, sheet):
         jaw = math.degrees(drive.controller.hwi.jaw())
         sheet.reading(f"pickup {n}: the jaw stands open on the cube", jaw, "deg", low=CUBE_JAW_DEG[0], high=CUBE_JAW_DEG[1], do=ON_THE_CUBE)
         legs_reading(sheet, drive, f"pickup {n}: the legs off their posture")
+        keep_loads(rig, "pickup, on the cube", drive.rows)
         drive.back()
         jaw = math.degrees(drive.controller.hwi.jaw())
         sheet.reading(f"pickup {n}: still held at the hub, the jaw open", jaw, "deg", low=CUBE_JAW_DEG[0], high=CUBE_JAW_DEG[1], do=ON_THE_CUBE)
