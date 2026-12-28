@@ -92,6 +92,7 @@ BLOCKED_S = 0.4                       # s: a jaw that stands still so long, well
 CAUGHT_DEG, CAUGHT_S = 3.0, 0.3       # (call) legs that move in the air carry nothing and follow within 0.6 degrees in simulation: one so far behind is held by something
 LEFT_DEG, LEFT_S = 1.5, 1.0           # the same once they have arrived: they settle within half a second
 AIR_TRIM = math.radians(1.0)          # (call) that is 0.4 N m at the legs' stiffness; a leg that hangs asks 0.3 at the hip
+HUB_S = 1.0                          # s at the hub with both feet down, before how it stands counts as upright (settle.Upright)
 LEG_OFF_DEG, LEG_OFF_S = 10.0, 0.5   # (call) a held leg joint further off its target for so long has slipped or gives way: LEG_SAG_DEG is allowed for sag
 TOLD_AGAIN_S = 5.0                   # s: a state that lasts is told at once, and then this often
 LIMP_LEG = ". Take hold of the robot by its body, support the arm too and press the stop"
@@ -302,6 +303,8 @@ class Controller:
         self.settle = settle             # settle.Settle: the sag taken out of the arm. None: goals are the targets
         self.correction = settling.Correction(self.arm) if settle is not None else None
         self.legs = settling.Legs(self.arm) if settle is not None else None
+        self.upright = settling.Upright(self.arm) if settle is not None else None     # the held legs lean against what the IMU sees and their readings do not
+        self.at_hub_s = 0.0
         self.legs_held = False           # the legs' goals are the program's, not the policy's, since the last cycle
         if settle is not None:
             self.machine.player.rests = settling.rests
@@ -337,6 +340,7 @@ class Controller:
         self.battery = BatteryWatch()
         self.battery_at_stage_3 = None      # stage 3's battery.json, until the first full reading
         self.imu_watch = ImuWatch()
+        self.imu_seen = False
         self.stood = deque(maxlen=STOOD_CYCLES)      # the accelerometer's last readings while standing still
         self.balanced = deque(maxlen=STOOD_CYCLES)   # ... on the policy, which leans the trunk; the held legs stand level
         self.leg_gyro = armlib.LegGyro(self.arm)     # stands in for a dead IMU's gyro
@@ -565,25 +569,42 @@ class Controller:
             self.inject.append(gp.Intent("stop", why="watch"))
 
     def _send_legs(self, target, present, lifted=False):
-        """The held legs' goals: the sag taken out (settle.Legs), but after a fall."""
-        goals = target
+        """The held legs' goals: the sag taken out (settle.Legs) and the trunk as the posture has it (settle.Upright), but after a fall."""
+        goals = told = target
         if self.legs is not None:
             now = None if present is None else present[:10]
             if not self.legs_held:       # the goals in force go on: the policy's last ones, or at power-on the readings
                 self.legs.take_over([self.hwi.goals.get(n, 0.0) for n in config.STUDY_LEGS] if self.hwi.goals else None, now)
+                self.upright = settling.Upright(self.arm)
             if self.machine.mode != "fallen":
                 before = self.legs.trim
+                target = np.asarray(target) + self._leant(target, lifted)
                 goals = self.legs.goals(target, now, trim=self.low_p_until is None, straightens=self.machine.straightens)
                 if self.lifted_s >= LIFTED_S:            # in the air a joint carries its own leg and no more: a trim that grows there presses on something
                     self.legs.trim = np.where(np.abs(self.legs.trim) > np.maximum(np.abs(before), AIR_TRIM), before, self.legs.trim)
-                    goals = np.asarray(target) + self.legs.trim
-            self.settle.stand(None if lifted else target)
-        up = None if lifted or self.arm is None else settling.up_in_trunk(self.arm, target)
+                    goals = target + self.legs.trim
+            self.settle.stand(None if lifted else told)
+        up = None if lifted or self.arm is None else settling.up_in_trunk(self.arm, told)
         if up is not None and self.told_up is not None:
             self.fall.turn(self.told_up, up)
         self.told_up = None if up is None else np.array(up)
         self.legs_held = True
         self.hwi.set_legs(goals)
+
+    def _lean_off(self):
+        return np.zeros(10) if self.upright is None else self.upright.off
+
+    def _leant(self, target, lifted):
+        """What the legs' targets are moved by against a lean that only the IMU sees. How it stood is taken at the hub, after a second there."""
+        seen, hub = self.fall.up if self.imu_seen else None, self.machine.hub
+        at_hub = self.machine.mode == "arm" and self.open_n == 0 and self.low_p_until is None and self.arm_targets is not None and \
+            max(np.abs(target - hub[:10]).max(), np.abs(self.arm_targets - hub[10:]).max()) < 1e-6
+        self.at_hub_s = self.at_hub_s + config.LOOP_S if at_hub else 0.0
+        if lifted:
+            self.upright.forget()
+        elif self.at_hub_s >= HUB_S:
+            self.upright.stands(seen, target)
+        return self.upright.update(self.legs, target, seen if self.open_n == 0 else None)
 
     def _send_arm(self, target, jaw, present, pose=None):
         """The arm's goals for its targets: the pickup's correction, then the sag taken out."""
@@ -719,7 +740,7 @@ class Controller:
                 self.kept_imu = None             # what it read before it went is no reading of now
             self.last_imu = None if reading is None else reading.tolist()
             frozen_s = ImuWatch.WALKING_S if self.machine.mode == "walk" else None
-            status.imu_ok = reading is not None and self.imu_watch.update(config.LOOP_S, reading, frozen_s, steps=self.stepping) is None
+            self.imu_seen = status.imu_ok = reading is not None and self.imu_watch.update(config.LOOP_S, reading, frozen_s, steps=self.stepping) is None
             on_feet = self.last_feet is None or all(self.last_feet)
             self.open_n = 0 if on_feet else self.open_n + 1
             # With one switch stuck open the robot still falls. But a sole that touches as it is set down leaning is no stand to measure a fall from.
@@ -896,7 +917,7 @@ class Controller:
         if reading is None or not held or out.pose is None:
             self.leg_off_s = 0.0
             return
-        off = np.degrees(np.abs(reading[:10] - out.pose[:10]))
+        off = np.degrees(np.abs(reading[:10] - self._lean_off() - out.pose[:10]))
         self.leg_off_s = self.leg_off_s + config.LOOP_S if off.max() > LEG_OFF_DEG else 0.0
         self.leg_told = self.leg_told and off.max() > LEG_OFF_DEG / 2
         if self.leg_off_s >= LEG_OFF_S and not self.leg_told:
@@ -929,7 +950,7 @@ class Controller:
         if not self.legs_went or reading is None or out.pose is None:
             self.caught_s = 0.0
             return False
-        off = np.degrees(np.abs(reading[:10] - out.pose[:10]))
+        off = np.degrees(np.abs(reading[:10] - self._lean_off() - out.pose[:10]))
         self.caught_s = self.caught_s + config.LOOP_S if off.max() > (CAUGHT_DEG if m.legs_move else LEFT_DEG) else 0.0
         self.legs_went = m.legs_move or off.max() > LEFT_DEG / 2
         if self.caught_s < (CAUGHT_S if m.legs_move else LEFT_S):
@@ -1047,8 +1068,9 @@ class Controller:
         self._untwist()
         reading, jaw = self.hwi.posture16(), self.hwi.jaw()
         present = reading                # as the stored motions have it: without the pickup's correction
-        if reading is not None and self.shift.any():
-            present = np.r_[reading[:10], reading[10:] - self.shift]
+        leant = self._lean_off()
+        if reading is not None and (self.shift.any() or leant.any()):
+            present = np.r_[reading[:10] - leant, reading[10:] - self.shift]
         intents, controls, lost = self._gamepad(t)
         if any(i.kind == "arm_mode" and i.value == "free" for i in intents) and self._corrected():
             intents = [i for i in intents if i.kind != "arm_mode"]
