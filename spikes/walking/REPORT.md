@@ -362,6 +362,25 @@ A real STS3215's output turns a little against its motor. The seller says up to 
 - **The others the program reads as a floor that slopes,** for both soles lie alike. It says so from 2.5° on and walks nowhere beyond 3.5° ([10](#what-the-program-does-differently-now)), so the walks with one joint 4° off would not begin. If it names a slope on a floor that a spirit level calls level, the legs' zeros are among the things to look at ([operator's page](../../robot/OPERATOR.md)).
 - The four worst robots have their two ankles a degree off besides. The counts are in [`alike.txt`](alike.txt), with the commands that fell.
 
+### Everything at once
+
+The last three sections change one thing each. A real robot has all three, so [`together.py`](together.py) walks with the published friction, play in every gear, and leg zeros off alike by 2.5°, at the sticks' ends as the program holds them.
+
+| Off in both legs, by 2.5° | The four with every fault at once, 0.5° of play | 1° of play |
+| --- | ---: | ---: |
+| Nothing | 0 in 320 | 0 in 320 |
+| The ankles, soles read nose down | 38 in 320 | 69 in 320 |
+| The knees, the same way | 15 in 320 | 22 in 320 |
+| The hips' pitch, the same way | 12 in 320 | 12 in 320 |
+| Any of the three the other way | 7 in 960 | 10 in 960 |
+| Two joints against each other | 3 in 1,280 | 9 in 1,280 |
+
+- **With sound zeros friction and play fell no robot,** the sound one neither, in 800 walks. Zeros off alike cost more with them than [alone](#leg-zeros-off-alike-in-both-legs): with both ankles about one walk in eight, or in five with 1° of play.
+- **It is the sum of hip, knee and ankle that counts,** so it need not be known which joint is off. With an ankle against it a hip or a knee does little harm.
+- **So stage 3 takes that sum out of both ankles** (since 2026-12-28), with nothing more to do by hand. There both soles lie on level blocks, so what both read off level alike is the zeros'. The trunk's lean on the stand and that of the IMU's board come into it, so the middle of two readings is taken, one without the IMU and one with it.
+- **What that brings** is counted on 400 made-up Ducks with every horn up to half a tooth off ([`levelled.py`](levelled.py)). What both soles are off by alike goes from 1.0° to 0.6° in the middle case, and from 2.9° to 1.5° in 19 of 20. Ordinary ones walked before, too: of the first 24, once sound and once with every other fault, 0 of 960 walks fell without the step and 1 with it. **It is for the unlucky one:** of the 24 whose soles stood furthest nose down, 23 of 960 walks fell without it, on 13 of them, and 2 with it, on one.
+- The sound robot of `together.txt` has the 1.3 m/s² that upstream's simulation adds to the accelerometer, and no real robot. With the ankles 2.5° off that way 35 of its 160 walks fell. The sound one of `levelled.txt` is without it. The counts are in [`together.txt`](together.txt) and [`levelled.txt`](levelled.txt).
+
 ## On foam mats
 
 A mat under the robot makes a fall milder for the neck mount. So [`mat.py`](mat.py) lets the SO-Duck walk on three of them: the 4 cm play mat of stages 4 and 6, two of those, and a 2 cm joint mat of firm foam. The foam's pressure is fitted to published figures. Each walk is one of six commands for eight seconds, at two thirds of the stick or all of it, with its stop. One of the twelve, the slow one to its right, is no walk: the policy [stands still](#why-sideways-and-turning-are-slower) on it. The numbers are at a friction of 0.8, and at 0.5.
@@ -382,7 +401,7 @@ A mat under the robot makes a fall milder for the neck mount. So [`mat.py`](mat.
 
 ## What this does not show
 
-- **A real robot.** The servos' stiffness, backlash, the floor and the delay are models. The simulated servos' friction is the same at every load, and a real one's is not ([tried apart](#servos-that-rub-harder-under-load)), and they have no play ([tried apart](#servos-with-play-in-their-gears)).
+- **A real robot.** The servos' stiffness, backlash, the floor and the delay are models. The simulated servos' friction is the same at every load, and a real one's is not ([tried apart](#servos-that-rub-harder-under-load)), and they have no play ([tried apart](#servos-with-play-in-their-gears), and [both together](#everything-at-once)).
 - **More delay than 60 ms, readings and goals together.** Goals and readings together up to 60 ms late passed in every split. This delay is added to the simulated servos' own lag behind their goals, which is 57 ms in the arm and 42 ms in the legs. At 80 ms, goals and readings 40 ms late each, and goals 20 ms late with readings 60 ms late, fell in 2 of 6 each. So 80 ms is past the edge. An IMU that lags 100 ms behind the joints fell in 6 of 6, and one that lags 60 ms in 1 of 6, and no stage measures that lag by itself. The delay is measured in stages 3 and 4.
 - **Contact of the arm with the body.** The arm has no contact shapes here. Its distance is measured instead, and it never came close.
 - **A load in the gripper, beyond a first look.** Up to 100 g fixed at the tool point caused no fall, with the arm still. A load that swings or slips was not tried, and stage 5 walks with the jaw empty.
