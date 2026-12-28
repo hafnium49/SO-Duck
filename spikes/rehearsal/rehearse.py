@@ -115,6 +115,8 @@ class Room:
             for n, answer in enumerate(answers, had + 1):
                 while command.poll() is None and log.read_text().count("Type y or n") < n:
                     time.sleep(0.05)
+                if command.poll() is not None:        # it has ended, with fewer questions
+                    break
                 time.sleep(0.2)
                 command.stdin.write(answer)
                 command.stdin.flush()
