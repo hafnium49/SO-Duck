@@ -10,12 +10,11 @@ def stored(path, text, sync=True):
     path = Path(path)
     draft = path.with_name(path.name + ".new")
     try:
-        with open(draft, "w", encoding="utf-8") as stream:
-            stream.write(text)
-            stream.flush()
-            if sync:
+        draft.write_text(text, encoding="utf-8")
+        if sync:
+            with open(draft, "r+b") as stream:
                 os.fsync(stream.fileno())
-        os.replace(draft, path)
+        draft.replace(path)
     except OSError:
         try:
             draft.unlink()

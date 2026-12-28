@@ -99,7 +99,7 @@ The same actions as typed lines, through the same refusals. The gamepad is not n
 | `walk`, `arm` | Switch mode, as Y |
 | `pause` | As A in Walk, and while a motion runs. It never sets off to a target: that is `go` |
 | `free`, `stored` | Free control or stored motions, as RB |
-| `go <target>` | Stored motions: go to the target, from the hub |
+| `go <target>` | Stored motions: go to the target, from the hub. One that tipped this robot at stage 4 is left out |
 | `jaw open`, `jaw close`, `jaw <degrees>` | The jaw. Closed leaves its tips 16 mm apart |
 | `stance walking`, `stance study` | Move the legs between the two hubs, with the robot on its stand, the blocks out and both feet hanging free, never in your hands. Stopped half way: the other stance's name goes on, this one's goes back (so do Park and, in stored motions, A) |
 | `move <x> <y> <z> [cycles]` | Free control: jog the gripper, mm per second in the trunk's frame: 50 at the most on each axis, for one second (50 cycles) if you give none |
@@ -277,4 +277,4 @@ For each of these: the stage stops and is recorded (BRINGUP.md, stop rules).
 | something keeps the jaw from its range again: the arm waits. Press B first, then empty the gripper | The jaw was free and is not any more, so the arm does not set off. Once it is free again the three seconds begin anew, and the arm sets off by itself. B ends the wait, on the pad a held B, and there the line says so: empty the gripper with the arm at rest, then ask again |
 | a servo does not answer: the park waits for it, the legs held | Park was asked for in Walk and a servo is silent. The robot stands with its legs held. It parks by itself once the servo answers. B ends this wait, and so does `stop` typed |
 | torque off with the finger on the pad; halting | Shutdown |
-| no stored target … in the … set | `go` named a target the set in use does not have. The pickup is stored for the first stance only: on the stand, `stance study`, then [a pickup](#a-walk) |
+| no stored target … in the … set | `go` named a target that the set in use does not have, or one that stage 4 left out. The pickup is stored for the first stance only: on the stand, `stance study`, then [a pickup](#a-walk) |
