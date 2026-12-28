@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 64431,
-      "sha256": "9b3dc334b5e5b342f777446e2c785e0a1c9b704e921b3ec18f2cb2ee678fda84"
+      "bytes": 64708,
+      "sha256": "5566a41e24a699ad7cdfcc71489ced8ac7298853d84af92bb1ca9c2668114a76"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -792,8 +792,8 @@
     },
     {
       "path": "docs/PULL_REQUESTS.md",
-      "bytes": 17996,
-      "sha256": "8c09d7bf8dc15342ca53fef2b96a259a8fa6e48bd2a7da16c325c4307f36995f"
+      "bytes": 18329,
+      "sha256": "0f19378eaa3ed04be414d35f6a43da73cb7ba1127b8bb8d3ae5c6191e7dc1c07"
     },
     {
       "path": "docs/Progress_Report_2026-12-23.md",
@@ -3801,5 +3801,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124534689
+  "total_bytes": 124535299
 }
