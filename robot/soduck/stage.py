@@ -42,6 +42,7 @@ from . import feetech as ft
 from .armprep import Hands, Refused
 from .bus import BusError, PortError
 from .controller import deaf, steady
+from .files import stored
 
 HOME = Path.home()
 RECORD = HOME / "so_duck_record"
@@ -241,11 +242,7 @@ class Progress:
     def save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.data["saved"] = self.data.get("saved", 0) + 1           # an SD card that is written back from an older copy counts less than the PC has seen (stage.sh, older_card)
-        draft = self.path.with_suffix(".new")
-        draft.write_text(json.dumps(self.data, indent=1), encoding="utf-8")
-        with open(draft, "r+b") as stream:
-            os.fsync(stream.fileno())       # or a hard cut of the power, soon after, leaves the file of before: fewer passes than the PC has seen
-        draft.replace(self.path)
+        stored(self.path, json.dumps(self.data, indent=1))           # or a hard cut of the power, soon after a fall, leaves the file of before it
 
     def steps(self, stage):
         kept = self.data["steps"].get(str(stage), {})

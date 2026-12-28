@@ -45,6 +45,7 @@ import time
 from pathlib import Path
 
 from . import config
+from .files import stored
 
 PATH = Path.home() / "soduck_hours.json"
 FIRST_INTERVAL_H = 1.0          # MAINTENANCE.md: after the first hour of walking
@@ -150,7 +151,7 @@ class Hours:
             part in PARTS and isinstance(on, dict) and _finite(on.get("walked_s")) is not None and not (on["walked_s"] > walked)
             and _finite(on.get("limit_h")) is not None and on["limit_h"] > 0 and _finite(on.get("typed", 0)) is not None for part, on in x.items())
 
-    def save(self):
+    def save(self, sync=True):
         """Write the file whole and then put it in place, so a cut power leaves the old one or the new one.
 
         True when written. A write that fails (a full or read-only disk) never raises, because the walking
@@ -159,16 +160,10 @@ class Hours:
         """
         if self.problem:
             return False                             # never overwrite a file that could not be read
-        tmp = self.path.with_name(self.path.name + ".tmp")
         try:
-            tmp.write_text(json.dumps(self.data, indent=1) + "\n", encoding="utf-8")
-            os.replace(tmp, self.path)
+            stored(self.path, json.dumps(self.data, indent=1) + "\n", sync)
         except OSError as exc:
             self.problem = f"the count of hours walked ({self.path}) cannot be written: {type(exc).__name__}"
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
             return False
         self.unsaved_s, self.unsaved_events, self.saved_t = 0.0, False, time.monotonic()
         return True
@@ -250,7 +245,7 @@ class Hours:
     def file(self):
         """Between two walks, not in one: a card that takes a second to write would hold up the loop in mid-stride. A cut power loses that walk's count."""
         if not (self.unsaved_s < SAVE_EVERY_S) or self.unsaved_events and time.monotonic() - self.saved_t >= 1.0:     # a plug that comes and goes would write at every cycle
-            self.save()
+            self.save(sync=False)
 
     def look(self):
         """The words that ask for a look at the mount, once after every LOOK_EVERY_S walked in this run. None until then.

@@ -264,17 +264,17 @@ def test_a_count_that_cannot_be_written_says_due_and_never_raises(tmp_path, monk
     assert hours.save() is False
     due, message = hours.status()
     assert due and message.startswith("INSPECTION DUE: the count of hours walked") and "cannot be written" in message
-    assert not path.exists() and not list(tmp_path.rglob("*.tmp"))
+    assert not path.exists() and not list(tmp_path.rglob("*.new"))
     with pytest.raises(ValueError, match="cannot be written"):
         hours.inspected()
 
-    good = tmp_path / "h.json"                                         # a replace that fails leaves no .tmp behind
+    good = tmp_path / "h.json"                                         # a replace that fails leaves no draft behind
     hours = Hours(good)
     def refuse(*args):
         raise PermissionError("read-only")
     monkeypatch.setattr(upkeep.os, "replace", refuse)
     assert hours.save() is False and "PermissionError" in hours.problem
-    assert not good.exists() and not list(tmp_path.glob("*.tmp"))
+    assert not good.exists() and not list(tmp_path.glob("*.new"))
 
 
 def test_the_runs_are_summed_up_and_compared_with_the_inspection_before(tmp_path):
