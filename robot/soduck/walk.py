@@ -262,6 +262,7 @@ def subclass(upstream):
             self.record = None
             self.hours = None
             self.brought_up = None              # stage.Progress, where a fall in the walking program is written
+            self.on_floor = False               # and that it stands on the floor, till this run has ended
             self.faults, self.filed = {}, {}    # what a person may now repair (stage.TOUCHED), and what of it is written
             self.motions = DATA / "motions.json"
             kwargs["commands"] = False          # the controller reads the gamepad, not upstream's class
@@ -392,6 +393,7 @@ def subclass(upstream):
                     self.tell_hours()
                 self.see_faults()
                 if not step.policy:                      # a card may take its time, and a walk has none
+                    self.mark_floor()
                     self.file_faults()
                     self.hours.file()
                 if step.halt:
@@ -503,6 +505,11 @@ def subclass(upstream):
                 if self.controller is not None:
                     self.controller.shake()                              # whoever holds the gamepad: from here on it moves and stops nothing
                 self.file_faults()
+                if self.on_floor and self.brought_up is not None and not self.faults.get("floor"):
+                    try:
+                        self.brought_up.off_floor()
+                    except OSError as exc:
+                        self.controller.say(f"not written down ({exc}): the next walk asks whether it fell")
                 if self.hours is not None:
                     self.hours.save()
                     self.tell_hours()
@@ -572,6 +579,16 @@ def subclass(upstream):
                                              ({"body", "arm"} if blind or c.hwi.bus.port_error is not None else set()), True))      # mended inside the body, where the arm comes off for it
             if blind or "floor" in self.faults:          # it may have fallen, and nobody saw it; an IMU that is back has
                 self.faults["floor"] = blind
+
+        def mark_floor(self):
+            """Written while it still stands, before it walks: if the battery or its plug ends the walk, nothing else is written, and the next command asks whether it fell."""
+            if self.alone and not self.on_floor and self.brought_up is not None and self.controller.machine.mode == "walk":
+                self.on_floor = True
+                if self.brought_up.floor() is None:
+                    try:
+                        self.brought_up.set_floor(WALK)
+                    except OSError as exc:
+                        self.controller.say(f"not written down ({exc}): if its power goes while it walks, the next walk does not ask whether it fell")
 
         def file_faults(self):
             """Write that down, for the next command to ask."""

@@ -480,6 +480,35 @@ def test_a_fall_in_a_walk_is_written_down_for_the_mount_and_the_end_says_what_to
         assert last in capsys.readouterr().out.splitlines()[-1]
 
 
+@needs_upstream
+@pytest.mark.parametrize("ends", ["power", "typed", "power, stage 5"])
+def test_a_walk_that_the_power_ends_leaves_the_question_whether_it_fell(tmp_path, monkeypatch, ends):
+    """The battery or its plug goes in mid-stride: nothing was written, and the next walk asked nothing about a fall."""
+    from soduck import stage
+
+    class PowerCut(BaseException):
+        pass
+
+    class Hand(Clock):
+        def sleep(self, seconds):
+            super().sleep(seconds)
+            if self.count == 400:
+                kept.append(stage.Progress(tmp_path, "a digest").floor())
+                if "power" in ends:
+                    raise PowerCut
+    kept = []
+    walker, said = live_walker(tmp_path, monkeypatch, 420, START, clock_class=Hand)
+    walker.brought_up, walker.alone = stage.Progress(tmp_path, "a digest"), ends != "power, stage 5"     # a stage writes its own
+    monkeypatch.setattr(walker, "finish", lambda: None) if "power" in ends else None                    # there is no end of the program then
+    if "power" in ends:
+        with pytest.raises(PowerCut):
+            walker.run()
+    else:
+        walker.run()
+    assert len(walker.seen) > 50 and kept == [stage.WALK if walker.alone else None]                      # it walked, and had been written before
+    assert stage.Progress(tmp_path, "a digest").floor() == (stage.WALK if ends == "power" else None)
+
+
 def cut_run(tmp_path, monkeypatch, happens, goal=("on",), alone=True, cycles=900):
     """A walk in which happens[n](servos, walker) is done after cycle n. Returns the walker, what it said and where the servos stood at the last of them."""
     from soduck import simbus
