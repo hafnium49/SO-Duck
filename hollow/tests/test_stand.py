@@ -104,6 +104,21 @@ def test_the_steps_put_the_pieces_where_they_were_checked(stand, sizes, program)
     assert "6 × 3.8 × 55 mm, 4 × 3.8 × 75 mm, 6 × 3.8 × 38 mm" in (stand.parents[1] / "WIRING.md").read_text(encoding="utf-8")
 
 
+def test_the_beam_is_seen_to_point_ahead_and_the_sheet_to_be_full_size(stand, program):
+    """The plate reaches 263 mm ahead of the post on 89 mm of glue: only the feet's blocks beside it show that it lies straight."""
+    report = (stand / "REPORT.md").read_text(encoding="utf-8")
+    made, feet = program.pieces(-163.25, -35.11), program.blocks(-163.25)
+    (low, high), gaps = made["belly plate"], []
+    for name, (a, b) in feet.items():
+        assert a[0] < low[0] and b[0] > high[0]                                                # a block stands beside the plate's whole side
+        gaps.append(a[1] - high[1] if name.startswith("left") else low[1] - b[1])
+    assert gaps[0] == gaps[1] and f"the plate's long sides are {gaps[0]:.0f} mm from the blocks" in report
+    middle = (low[0] + high[0]) / 2 - (made["post"][0][0] + made["post"][1][0]) / 2
+    assert f"1 mm out over those puts the plate's middle {middle / program.WIDE:.1f} mm to one side" in report
+    board = made["board"]
+    assert f"the board's front and back edge lines too: {board[1][0] - board[0][0]:.0f} mm apart" in report
+
+
 def test_the_clearances_in_the_report_are_the_runs(stand):
     report, text = ((stand / n).read_text(encoding="utf-8") for n in ("REPORT.md", "stand.txt"))
     near = re.findall(r"^  (board|post|beam|belly plate|tail shelf) +([\d.]+) +([\d.]+)   .*; ([\d.]+)$", text, re.M)
