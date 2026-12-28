@@ -278,7 +278,8 @@ class Hours:
         names = ["all"] if len(due) == len(PARTS) else due
         what = " and ".join(filter(None, (", ".join(PARTS[part][0] for part in due[:-1]), PARTS[due[-1]][0])))
         return due, (f"NEW PARTS DUE: the {what} {'has' if len(due) == 1 else 'have'} walked {min(map(self.part_h, due)):.1f} h. Change {'it' if len(due) == 1 else 'them'} "
-                     f"even if nothing shows ({CHANGING}{f'; if the old mount cracks as you bend it, bash robot/stage.sh changed {names[0]} 1' if 'mount' in due else ''}), then type on the PC: " + ", then ".join(f"bash robot/stage.sh changed {name}" for name in names))
+                     f"even if nothing shows ({CHANGING}), then type on the PC: " + ", then ".join(f"bash robot/stage.sh changed {name}" for name in names) + (
+                         f". If the old mount cracks as you bend it, bash robot/stage.sh changed {names[0]} 1 instead of changed {names[0]}" if "mount" in due else ""))
 
     def changed(self, part, limit_h=None):
         """A new part is on, or all of them. Returns {part: the hours that it may walk}. With all of them limit_h is the mount's: only its old one is tried by hand."""
@@ -294,6 +295,8 @@ class Hours:
                 raise ValueError(f"limit: {hours[which[0]]:g} hours at the most for the {PARTS[which[0]][0]}, not {h:g} (MAINTENANCE.md)")
             hours[which[0]] = h                  # the mount is the first of them all
         on = self.data.setdefault("parts", {})
+        if limit_h is None:                      # typed again with no walk between: the shorter life that was given to it stays, and a number of hours says otherwise
+            hours.update({p: min(h, on[p]["limit_h"]) for p, h in hours.items() if p in on and self.data["walked_s"] - on[p]["walked_s"] < 1.0})
         on.update({p: {**self.stamp(), "limit_h": h, "typed": on.get(p, {}).get("typed", 0) + 1} for p, h in hours.items()})
         if not self.save():
             raise ValueError(self.problem)

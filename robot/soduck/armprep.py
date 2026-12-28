@@ -255,7 +255,7 @@ def prepare_spare(bus, directory, joint, hands, say=print, wait=time.sleep, reco
     servo_id = _alone(bus, joint, scan(bus))
     if joint in config.LEG_IDS and servo_id in config.ARM_IDS.values():
         raise Refused(f"this servo was prepared for the arm (ID {servo_id}), with the arm's limits: a leg takes one of the head's old ones, or a new one")
-    if servo_id == ids[joint] and hands.ask(f"This servo has the number {servo_id} already. If it was prepared as the new one, press Enter. If it is the one that came out of the robot, or nobody knows, type n and Enter."):
+    if servo_id == ids[joint] and hands.ask(f"This servo has the number {servo_id} already. If it is the new one, also where this command was cut off before, press Enter. If it is the one that came out of the robot, or nobody knows, type n and Enter.").lower().startswith("n"):
         raise Refused(f"the old servo {servo_id} is not to go in again: the stop pressed, take it off, cross its number out and plug in the new one")
     _supply(bus, [servo_id])
     _kind(bus, [servo_id], hands)
@@ -268,7 +268,7 @@ def prepare_spare(bus, directory, joint, hands, say=print, wait=time.sleep, reco
         _as_a_leg(bus, joint, ids[joint], before, say, wait)
     say(f"Write {ids[joint]} on it. The stop pressed, the supply's mains plug pulled. No shaft is turned by hand until its horn is on. " + (
         "It stands now as this joint does with the robot on its stand and both soles in their outlines. Hold the leg so, and the horn goes on the tooth that fits best. MAINTENANCE.md, Changing a servo, says how. " +
-        ("Then stage 1, for the foot switches were unplugged, and those after it: stage 3 stores the rest as its zero." if joint.endswith("hip_yaw") else "Then stage 3, which stores the rest as its zero, and those after it.")
+        ("Then stage 1, for the foot switches were unplugged, and those after it: stage 3 stores the rest as its zero." if joint.endswith(("hip_yaw", "hip_roll")) else "Then stage 3, which stores the rest as its zero, and those after it.")
         if joint in config.LEG_IDS else "Its horn as hollow/BUILD.md, Indexing the horns, says, and the way in as MAINTENANCE.md, Changing a servo. " +
         ("Then stage 1, for the foot switches were unplugged, stage 2, which finds its zero, and those after it." if joint == "shoulder_yaw" else "Then stage 2, which finds its zero, stage 3 and those after it.")))
     return True
@@ -663,9 +663,14 @@ def _leans(joint, stood, signs, offs):
     return sum(signs[j] * (ft.steps_to_rad(stood[config.ARM_IDS[j]]) - offs[j]) for j in under if j in signs and j in offs)
 
 
+def teeth(degrees):
+    n = max(1, round(abs(degrees) / TOOTH_DEG)) if math.isfinite(degrees) else 1
+    return "a tooth" if n == 1 else f"{n} teeth"
+
+
 def _tooth(joint, offset):
     return Refused(f"{joint} sits {math.degrees(offset):+.1f} deg from its servo's middle, more than half a tooth "
-                   f"({TOOTH_DEG / 2:.1f}): its horn is a tooth off. Support the arm, switch off, index that horn again "
+                   f"({TOOTH_DEG / 2:.1f}): its horn is {teeth(math.degrees(offset))} off. Support the arm, switch off, index that horn again "
                    "(hollow/BUILD.md), then run offsets again")
 
 
