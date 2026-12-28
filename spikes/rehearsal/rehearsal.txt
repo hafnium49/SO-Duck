@@ -1,4 +1,4 @@
-The bring-up rehearsed on the simulated bus, program 3740502. Nothing here is hardware.
+The bring-up rehearsed on the simulated bus, program 99fd93f. Nothing here is hardware.
 
 prepare: PASS: the seven servos are prepared. Next: CONVERSION.md.
 stage 1: PASS: stage 1. Every reading was inside its limit, after an end by hand at "Back to level".
@@ -13,24 +13,24 @@ stage 2: PASS: stage 2. Every reading was inside its limit, after an end by hand
     nearest to its limit: wrist_flex: rests off its goal by 1.23 of 2.44 deg
 stage 3: PASS: stage 3. Every reading was inside its limit, after an end by hand at "Let the weight hang".
     395 readings held against a limit; 15 prompts end with Enter, 5 without; 35 minutes on the robot's clock; torque left on: none
-    nearest to its limit: the latest arm joint (shoulder_pitch) beyond the middle one 70.45 of 80 ms
+    nearest to its limit: the latest arm joint (shoulder_pitch) beyond the middle one 70.16 of 80 ms
     nearest to its limit: so a walk needs a battery of 7.00 of 8.1 V
-    nearest to its limit: walking posture: the arm off its target 0.34 of 1 deg
+    nearest to its limit: walking posture: the arm off its target 0.30 of 1 deg
 stage 4: PASS: stage 4. Every reading was inside its limit, after an end by hand at "Set it down on the floor".
     440 readings held against a limit; 18 prompts end with Enter, 1 without; 30 minutes on the robot's clock; torque left on: none
     nearest to its limit: the feet from their stored places 0.89 of 2 mm
-    nearest to its limit: walking posture: the arm off its target 0.35 of 1 deg
     nearest to its limit: and turned by 0.29 of 1 deg
+    nearest to its limit: walking posture: the arm off its target 0.29 of 1 deg
 stage 5: PASS: stage 5. Every reading was inside its limit, after an end by hand at "The robot is to walk".
     274 readings held against a limit; 33 prompts end with Enter, 1 without; 3 minutes on the robot's clock; torque left on: none
     nearest to its limit: sideways to its right: the loop's period, 95th percentile 20.00 of 25 ms
     nearest to its limit: sideways to its left: the loop's period, 95th percentile 20.00 of 25 ms
     nearest to its limit: forward: the loop's period, 95th percentile 20.00 of 25 ms
 stage 6: PASS: stage 6. Every reading was inside its limit, after an end by hand at "Pickup 3 of 5".
-    78 readings held against a limit; 33 prompts end with Enter, 0 without; 8 minutes on the robot's clock; torque left on: none
+    83 readings held against a limit; 38 prompts end with Enter, 0 without; 9 minutes on the robot's clock; torque left on: none
     nearest to its limit: the feet from their stored places 0.89 of 2 mm
     nearest to its limit: and turned by 0.29 of 1 deg
-    nearest to its limit: on the blocks, the soles' twist has changed since stage 3 by 0.07 of 1 deg
+    nearest to its limit: pickup 4: the trunk leaned by 0.24 of 3 deg
 walk: it walked twice, parked and switched itself off, 2 minutes on the robot's clock.
-the commands after a walk: an inspection, a new mount, and no walk on it before its stages.
+the commands after a walk: an inspection, a new mount, no walk on it before its stages, and stage 1 once more.
 What the person of the rehearsal can do and was never asked for: nothing.

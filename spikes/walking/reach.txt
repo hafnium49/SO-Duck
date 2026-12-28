@@ -1,19 +1,19 @@
-motions.json 4d5bff78e8919a48efeb3f5ef75737d0191613a8b5bec143bfd3e63426102eeb, mount and arm 730.7 g, MuJoCo 3.3.7. Simulation only.
-walking, nominal: 0 of 59 tip over; the others lean at most 1.3 deg, trim 4.7 deg, slide 2.9 mm
-walking, floor 0.5: 0 of 59 tip over; the others lean at most 1.3 deg, trim 4.7 deg, slide 1.9 mm
-walking, arm 10 % heavier: 0 of 59 tip over; the others lean at most 2.2 deg, trim 5.2 deg, slide 2.5 mm
-walking, battery low: 0 of 59 tip over; the others lean at most 1.5 deg, trim 5.3 deg, slide 2.2 mm
-walking, mount gives way: 0 of 59 tip over; the others lean at most 1.4 deg, trim 4.8 deg, slide 3.2 mm
-walking, all together 1: 0 of 59 tip over; the others lean at most 5.7 deg, trim 5.7 deg, slide 2.4 mm
-walking, all together 2: 0 of 59 tip over; the others lean at most 3.0 deg, trim 4.9 deg, slide 1.3 mm
-walking, all together 3, half the twist: 0 of 59 tip over; the others lean at most 7.6 deg, trim 5.8 deg, slide 2.8 mm
-walking, all together 4, half the twist: 0 of 59 tip over; the others lean at most 5.8 deg, trim 5.9 deg, slide 1.9 mm
-study, nominal: 0 of 61 tip over; the others lean at most 2.6 deg, trim 5.8 deg, slide 0.9 mm
-study, floor 0.5: 0 of 61 tip over; the others lean at most 2.6 deg, trim 5.8 deg, slide 0.9 mm
-study, arm 10 % heavier: 0 of 61 tip over; the others lean at most 4.4 deg, trim 6.4 deg, slide 1.1 mm
-study, battery low: 0 of 61 tip over; the others lean at most 3.3 deg, trim 6.5 deg, slide 1.1 mm
-study, mount gives way: 0 of 61 tip over; the others lean at most 2.5 deg, trim 5.8 deg, slide 1.1 mm
-study, all together 1: 0 of 61 tip over; the others lean at most 4.4 deg, trim 6.6 deg, slide 1.5 mm
-study, all together 2: 0 of 61 tip over; the others lean at most 2.7 deg, trim 6.0 deg, slide 2.0 mm
-study, all together 3, half the twist: 0 of 61 tip over; the others lean at most 3.6 deg, trim 6.3 deg, slide 1.2 mm
-study, all together 4, half the twist: 0 of 61 tip over; the others lean at most 5.5 deg, trim 6.4 deg, slide 2.4 mm
+motions.json 4ef9d544d7bb2fe699e858a2ba3dff2532cdfa8fcd2c62e0e8767790eb21efb8, mount and arm 730.7 g, MuJoCo 3.3.7. Simulation only.
+walking, nominal: 0 of 59 tip over; the others lean at most 0.9 deg, trim 4.6 deg, slide 3.1 mm
+walking, floor 0.5: 0 of 59 tip over; the others lean at most 0.9 deg, trim 4.6 deg, slide 1.9 mm
+walking, arm 10 % heavier: 0 of 59 tip over; the others lean at most 1.1 deg, trim 5.0 deg, slide 2.5 mm
+walking, battery low: 0 of 59 tip over; the others lean at most 1.0 deg, trim 5.1 deg, slide 2.1 mm
+walking, mount gives way: 0 of 59 tip over; the others lean at most 0.9 deg, trim 4.7 deg, slide 3.2 mm
+walking, all together 1: 0 of 59 tip over; the others lean at most 4.4 deg, trim 5.4 deg, slide 2.5 mm
+walking, all together 2: 0 of 59 tip over; the others lean at most 2.7 deg, trim 4.7 deg, slide 1.3 mm
+walking, all together 3, half the twist: 0 of 59 tip over; the others lean at most 4.2 deg, trim 5.4 deg, slide 2.6 mm
+walking, all together 4, half the twist: 0 of 59 tip over; the others lean at most 2.7 deg, trim 5.2 deg, slide 2.1 mm
+study, nominal: 0 of 61 tip over; the others lean at most 1.6 deg, trim 5.6 deg, slide 1.0 mm
+study, floor 0.5: 0 of 61 tip over; the others lean at most 1.7 deg, trim 5.6 deg, slide 0.9 mm
+study, arm 10 % heavier: 0 of 61 tip over; the others lean at most 2.4 deg, trim 6.1 deg, slide 1.2 mm
+study, battery low: 0 of 61 tip over; the others lean at most 1.9 deg, trim 6.2 deg, slide 1.1 mm
+study, mount gives way: 0 of 61 tip over; the others lean at most 1.5 deg, trim 5.6 deg, slide 1.1 mm
+study, all together 1: 0 of 61 tip over; the others lean at most 2.5 deg, trim 6.3 deg, slide 1.4 mm
+study, all together 2: 0 of 61 tip over; the others lean at most 1.8 deg, trim 5.9 deg, slide 2.0 mm
+study, all together 3, half the twist: 0 of 61 tip over; the others lean at most 2.6 deg, trim 5.9 deg, slide 1.1 mm
+study, all together 4, half the twist: 0 of 61 tip over; the others lean at most 2.6 deg, trim 6.2 deg, slide 2.3 mm
