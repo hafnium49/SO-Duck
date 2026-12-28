@@ -117,8 +117,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 29133,
-      "sha256": "b078fa03cc261dad3822c4489afa268b3d70853793dd16744c1b3421acf5bb3b"
+      "bytes": 29541,
+      "sha256": "a063ae76fb9a1c89ff8756f1998ffe2dcf860515e2ee463b6e6623bab96720bd"
     },
     {
       "path": "DESIGN.md",
@@ -142,8 +142,8 @@
     },
     {
       "path": "MAINTENANCE.md",
-      "bytes": 37996,
-      "sha256": "3f62e6cdadff1723d5e9f47d3a5f12dd87bafccd165916d5a2521c22fa06fd57"
+      "bytes": 38069,
+      "sha256": "f93720f8099c2f928a4e713fddcce2bae0fc22b751fccfbfb808eac77b6b8dda"
     },
     {
       "path": "OWNER_TASKS.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 63963,
-      "sha256": "cd61ca91a49d94092497067951299c2eac0ddd11369585340e4d4a4c86bf6fab"
+      "bytes": 64269,
+      "sha256": "fd37b0890366f346036cb3900389d118de014a5d6885d14dda6176652c06deaa"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -197,8 +197,8 @@
     },
     {
       "path": "blueprint/bp_set.py",
-      "bytes": 23551,
-      "sha256": "8c386cfc777419117cc5a28d6891a787a5b598ec104af88fd3f202770d6aeed1"
+      "bytes": 23616,
+      "sha256": "37599fea0a737827d899176ece96c766c8374e03d74d5dd8d3fb8c74ba9f9824"
     },
     {
       "path": "blueprint/bp_sheets.py",
@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 59960,
-      "sha256": "7d11a8493f47932a792ca37153d076020ef0cc5f31e73757a6edb44b28c8e3c0"
+      "bytes": 60076,
+      "sha256": "d2e8e4ccb5a199d027f401ac659717fe64a70d86befa6d5b8b4f9961abde054c"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -2022,8 +2022,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 49932,
-      "sha256": "d7d239aec1da03bc000ddb8351cbac6db3367bf994db46d56b7f54ac70ec4b5d"
+      "bytes": 50140,
+      "sha256": "475ea4422bdb8a5061c96195711cab79a632ecb225d722e1a845399eb7bcecd2"
     },
     {
       "path": "robot/tests/by_the_clock.py",
@@ -3761,5 +3761,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124092704
+  "total_bytes": 124093880
 }
