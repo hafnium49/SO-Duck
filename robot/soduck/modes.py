@@ -68,6 +68,7 @@ Rules, each from the design:
   do nothing and say so.
 """
 
+import copy
 import math
 from dataclasses import dataclass, field, replace
 
@@ -291,6 +292,14 @@ class StoredSet:
             closed = (jaw_closed, jaw_closed)
             park_motion.jaw = park_motion.start_jaw = park_motion.end_jaw = closed
         self.targets = sorted(k[len("hub_to_"):] for k in self.library if k.startswith("hub_to_") and k != "hub_to_park")
+
+    def without(self, targets):
+        """This set without the reaches that tipped this robot (stage 4). Never the park, nor the pickup, which stage 6 measures."""
+        gone = {t for t in targets if t in self.targets and t != "pickup"}
+        kept = copy.copy(self)
+        kept.library = {k: m for k, m in self.library.items() if k not in {f"hub_to_{t}" for t in gone}}
+        kept.targets = [t for t in self.targets if t not in gone]
+        return kept
 
 
 class ModeMachine:

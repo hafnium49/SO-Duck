@@ -10,6 +10,7 @@ gives (gate()). Without that file stage 5 stops before anything moves. The polic
 in every live run (soduck/policy.py).
 """
 
+import contextlib
 import hashlib
 import itertools
 import json
@@ -35,7 +36,8 @@ from . import modes as modes_at
 from . import policy, watches
 from . import settle as settling
 from .drive import Drive, Unheard, what_to_do
-from .stage import ALL_SILENT, BUILDER, LEG_HELD, NOISE, OTHER_PAD, PLUGS, Step, Stop, learned_pad, spread
+from .files import stored
+from .stage import ALL_SILENT, BUILDER, LEG_HELD, NOISE, OTHER_PAD, PLUGS, Sheet, Step, Stop, learned_pad, spread
 from .stage_arm import ON_TARGET_DEG, drop_rows, held_deg, jog_all_ways, keep_loads, save_rows
 
 GATE = Path(__file__).resolve().parent / "data" / "walk_gate.json"
@@ -135,7 +137,7 @@ def live(rig, drive):
     except policy.Refused as why:
         raise Stop(str(why), POLICY_FILES.format((gate(rig) or {"policy_sha256": "not named yet"})["policy_sha256"][:12])) from None
     walker = upstream_rlwalk(rig.scripts)(str(rig.policy), duck_config_path=str(rig.config), action_scale=0.25, pid=[30, 0, 0], control_freq=50,
-                                          pitch_bias=0, serial_port=rig.port, soduck={"terminal": drive, "say": drive.say})
+                                          pitch_bias=0, serial_port=rig.port, soduck={"terminal": drive, "say": drive.say, "every_reach": rig.stage == 3})
     walker.hwi.record_electrical = True
     drive.controller, drive.once, drive.walker = walker.controller, walker.once, walker
     rig._bus = walker.hwi.bus
@@ -699,6 +701,43 @@ def hold_up(rig, sheet):
     unpark(drive)
 
 
+TIPS = re.compile("the trunk leaned by|a sole off the floor for|^fallen|the robot fell")
+LEAVE_OUT, SURE_OF_THE_REST = 8, 4      # (call) reaches of a stance that may go; and how many others stood well before one is taken for the weak one: a slipped horn or a turned IMU shows at the first
+
+
+def leave_out(rig, sheet, stance, names):
+    """The last run stopped at a reach that tipped the robot: whether to leave it out for good. No robot is built like the drawing, and with its horns
+    half a tooth off and its trunk 2 degrees from its place every second one tips at some reach, each time anew (spikes/walking). Returns the names left."""
+    file = rig.record / "tipped.json"
+    try:
+        last = json.loads(file.read_text(encoding="utf-8"))
+        where, name, what = last["stance"], last["reach"], last["what"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return names
+    settings = armprep.load_config(rig.config)
+    gone = stored_motions.left_out(settings, stance)
+    if where != stance or name not in names or len(gone) >= LEAVE_OUT:
+        return names
+    try:
+        rig.yes(f"The last run stopped at the reach \"{name}\": {what}. Shall the arm leave this one out for good? It then never goes there again, and the {len(names) - 1} others stay. "
+                "n: a sole stood outside its outline, something touched the robot, or you have mended something since: it is tried once more.", Sheet(rig.say))
+    except Stop:
+        file.unlink()
+        return names
+    kept = settings.get("left_out") if isinstance(settings.get("left_out"), dict) else {}
+    armprep.merge_config(rig.config, left_out=kept | {stance: sorted({*gone, name})})
+    file.unlink()
+    sheet.note(f"the {stance} stance's reaches left out", [*gone, name], ", ".join(sorted({*gone, name})))
+    return [t for t in names if t != name]
+
+
+def tipped(rig, drive, stance, name, what, well):
+    """Written down for the next run (leave_out), if the reach itself is to blame."""
+    if well >= SURE_OF_THE_REST and (TIPS.search(what) or drive.machine.mode == "fallen"):
+        with contextlib.suppress(OSError):
+            stored(rig.record / "tipped.json", json.dumps({"stance": stance, "reach": name, "what": what}))
+
+
 def play(rig, sheet, drive, stance, floor=False):
     """Every stored posture of one stance, from the hub and back."""
     names = [t for t in drive.machine.targets if t != "pickup"]
@@ -713,6 +752,7 @@ def play(rig, sheet, drive, stance, floor=False):
             arm.set_stance(q[:10])
             return -float(arm.balance(*arm.fk(q[10:], 0.0))[0])
         names.sort(key=margin)
+        names = leave_out(rig, sheet, stance, names)
     key = f"{stance}{' standing' if floor else ''} "
     upright, leaned, first = None, [], not any(key + n in rig.progress.parts(rig.stage) for n in names)
     board = None if rig.stage == 4 and stance == "study" and first else kept_board(rig)       # told once, by the first reaches that lean enough, and the same ever after
@@ -730,14 +770,19 @@ def play(rig, sheet, drive, stance, floor=False):
         if floor and upright is None:
             level_floor(sheet, drive, f"before {stance} {name}")
             drive.rows.clear()
-        drive.go(name)
-        sheet.reading(f"{stance} {name}: the arm off its target", drive.error_deg(), "deg", high=ON_TARGET_DEG, do=TOUCH)
-        legs_reading(sheet, drive, f"{stance} {name}: the legs off theirs")
-        keep_loads(rig, f"{stance} {name}", drive.rows)
-        drive.back()
-        rows = list(drive.rows)
-        asked_twice(sheet, rows, f"{stance} {name}")
-        upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}", drive.controller.arm, leaned, board, "study" if rig.stage == 4 else None, too_heavy(rig))
+        try:
+            drive.go(name)
+            sheet.reading(f"{stance} {name}: the arm off its target", drive.error_deg(), "deg", high=ON_TARGET_DEG, do=TOUCH)
+            legs_reading(sheet, drive, f"{stance} {name}: the legs off theirs")
+            keep_loads(rig, f"{stance} {name}", drive.rows)
+            drive.back()
+            rows = list(drive.rows)
+            asked_twice(sheet, rows, f"{stance} {name}")
+            upright = floor_check(sheet, rows, floor, upright, f"{stance} {name}", drive.controller.arm, leaned, board, "study" if rig.stage == 4 else None, too_heavy(rig))
+        except Stop as stop:
+            if floor:
+                tipped(rig, drive, stance, name, stop.what, sum(key + n in rig.progress.parts(rig.stage) for n in names))
+            raise
         if floor and board is None and leans(leaned, upright) >= BOARD_INFO:
             board = board_turn(leaned, upright)
             sheet.reading("the IMU's board reads as turned about the vertical by", abs(board), "deg", high=BOARD_DEG, do="The next time, set both soles flat into their outlines. "
@@ -838,7 +883,7 @@ def floor_check(sheet, rows, floor, upright, what, arm, leaned=None, board=None,
     else:
         sheet.reading(f"{what}: a sole off the floor for", longest * config.LOOP_S, "s", high=0.1, do=SOLES_FLAT)
     sheet.reading(f"{what}: the trunk leaned by", leaned_by, "deg", high=LEAN_DEG,
-                  do=SOLES_FLAT + ON_THE_BLOCKS + ". If a leg servo was replaced, see that its number is that of its joint: the left knee's in the right knee leans the robot like this. If it repeats at the same posture with both soles flat, start a session: the legs may bend more than their model", redo=redo)
+                  do=SOLES_FLAT + ON_THE_BLOCKS + ". If a leg servo was replaced, see that its number is that of its joint: the left knee's in the right knee leans the robot like this. If it repeats at the same posture with both soles flat, answer y when the next run asks whether to leave that reach out. If nothing is asked, start a session: the legs may bend more than their model", redo=redo)
     return upright
 
 

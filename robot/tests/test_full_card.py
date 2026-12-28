@@ -97,7 +97,7 @@ def test_the_record_and_the_command_say_the_same(tmp_path, write):
     progress, draft = stage.Progress(r.record, stage.program_digest()), Path.replace
 
     def full(self, target):
-        if self.name == "stages.new" and json.loads(self.read_text())["passed"]:
+        if self.name == "stages.json.new" and json.loads(self.read_text())["passed"]:
             raise OSError(errno.ENOSPC, "No space left on device", str(self))
         return draft(self, target)
 
