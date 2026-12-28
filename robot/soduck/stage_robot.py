@@ -180,6 +180,8 @@ def legs_home(drive):
     if drive.machine.mode != "park":
         return
     for attempt in (1, 2, 3):
+        if attempt > 1:
+            drive.ask("\n>>> A foot touches something. Clear what is under the feet, or set the robot on its stand anew, so that both hang free: the hold-down cord off first where it is on, the tail lifted first, and the cord on again. Then hands off: on Enter the legs move.")
         drive.linked()
         drive.lines.append("legs")
         for _ in range(round(10 * config.LOOP_HZ)):
@@ -191,7 +193,6 @@ def legs_home(drive):
                 raise Stop("the legs stand too far from their stance", "Set both feet into their outlines on the blocks anew, before the stop is released")
             if any("the legs hold where" in t or "deg off" in t for t in drive.heard):
                 break
-        drive.ask("\n>>> A foot touches something. Clear what is under the feet, or set the robot on its stand anew, so that both hang free: the hold-down cord off first where it is on, the tail lifted first, and the cord on again. Then hands off: on Enter the legs move.")
     raise Stop("the legs did not reach their stance", "See that nothing is under the feet, and that no foot switch sticks")
 
 
@@ -1963,11 +1964,12 @@ def pickups(rig, sheet):
         corrected = []
         rig.leave = "Take the cube out of the jaw, if it holds it."        # whatever stops from here on says so
         drive.stands(floor=True)
+        drive.linked()                           # the gamepad may have gone to sleep while the cube was set
         drive.lines.append("go pickup")
         for _ in range(round(PICKUP_S * config.LOOP_HZ)):
             drive.cycle()
             corrected += [t for t in drive.heard if t.startswith("pickup corrected")]
-            why = next((t for t in drive.heard if re.search("no checked|waiting|no stored|battery low", t)), None)
+            why = next((t for t in drive.heard if re.search("no checked|waiting|no stored|battery low|^link lost", t)), None)
             if why is not None:
                 raise Stop(f"the pickup did not start: {why}", what_to_do(why, "See that the jaw is empty and closed at the start"))
             if drive.resting() and np.allclose(drive.machine.hold[10:], hub[10:], atol=1e-4):     # at the hub it rests too
