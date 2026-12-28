@@ -50,7 +50,7 @@ item,count,name,group,part number or file,material,mass,place in the drawing,sou
 49,1,Speaker with its amplifier,Electronics in the body,"Marker, no size",,"15 g, assumed",approximate,WIRING.md; spikes/handoff/handoff.json
 50,1,5 V regulator,Electronics in the body,"Marker, no size",,"10 g, assumed",approximate,"CONVERSION.md, step 5"
 51,2,Foot switch,Electronics in the body,"Marker, no size",,Not given,approximate,WIRING.md; DESIGN.md section 4
-52,1,"Lever connectors of the stop and the arm's lead, and its fuse",Cables and the stop,"WAGO 221-612, 221-613, 221-413; 5 A blade fuse",,"45 g with their wires, estimated",approximate,"WIRING.md, The independent stop, step 5"
+52,1,"Lever connectors of the stop and the arm's lead, and the two fuses",Cables and the stop,"WAGO 221-612, -613, -413; blade fuses, 5 and 10 A",,"45 g with their wires, estimated",approximate,"WIRING.md, The independent stop, step 5"
 53,1,XT60 plug of the stop,Cables and the stop,"XT60, 12 AWG",,In the connectors' 45 g,approximate,"WIRING.md, The independent stop, step 6"
 54,1,Independent stop,Cables and the stop,Blue Sea Systems 7182,"Circuit breaker, 40 A, push to open",Not given; not carried by the robot,approximate,"WIRING.md, The independent stop and Purchase list"
 55,5,"Servo cable, 3-pin, 150 mm",Cables and the stop,26 AWG,,"9.6 g for all six at their least lengths, assumed","plugs computed, path schematic","WIRING.md, Purchase list; spikes/cables"
