@@ -1777,8 +1777,8 @@
     },
     {
       "path": "robot/OPERATOR.md",
-      "bytes": 61927,
-      "sha256": "b20a7e26b537d1d4939f54eccf55faff5b78178d191dd333721af10981876df0"
+      "bytes": 62067,
+      "sha256": "46af8edf579c175544e715139fec6606bad08d57de1cbc0036db2a166de87908"
     },
     {
       "path": "robot/README.md",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124415689
+  "total_bytes": 124415829
 }
