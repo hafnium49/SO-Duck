@@ -356,7 +356,7 @@ def subclass(upstream):
                 self.start_checks(self.controller.say)
                 self.controller.say(self.hours.status()[1])
                 due, message = self.hours.parts_status()
-                if due:
+                if due or "print the second plate" in message:
                     self.controller.say(message)
             self.i = 0
             self.walked_t = None                # the time of the last cycle the policy ran, for the hours walked

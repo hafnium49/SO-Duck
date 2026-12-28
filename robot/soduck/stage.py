@@ -80,18 +80,18 @@ SENT_TO = (("horn", re.compile("horn slips on the servo|horn that turns on its s
 def sent_to(stop, stage=5):
     """What the person of this stop may take apart or replace: keys of TOUCHED. The servos by their numbers in what the stop says, and both
     arm and legs where it sends to a servo's plugs or blames its torque without a number."""
-    out = {key for key, words in SENT_TO if words.search(stop.do)}
+    out, hips = {key for key, words in SENT_TO if words.search(stop.do)}, set()
     if stop.do.startswith(PLUGS) or re.search("(their|those servos') plugs", stop.do) or re.search("torque off by itself|no torque in servo", stop.what) or "it gets a new one" in stop.do:
         named = " ".join(re.findall(r"servos? \d+|\[[\d, ]+\]", stop.what))
         arm, legs = set(config.ARM_IDS.values()), set(config.LEG_IDS.values())
         ids = {int(i) for i in re.findall(r"\d+", named)} & (arm | legs) or arm | legs
         out -= {"arm"}                                   # PLUGS names the body for the servos inside it
         out |= ({"horn"} if ids & legs else set()) | ({"arm"} if ids & arm or ids & legs and (stop.do.startswith(PLUGS) or "its plugs home" in stop.do) else set()) | ({"lead"} if ids >= arm and not ids & legs else set())
-        inner = {config.ARM_IDS["shoulder_yaw"], config.LEG_IDS["left_hip_yaw"], config.LEG_IDS["right_hip_yaw"]}
-        out |= {"body"} if ids & inner and ids != arm | legs and ids != arm and "a new" in stop.do.lower() else set()                 # a new one of these goes in with the hips out, so with the foot switches unplugged
+        inner = {config.ARM_IDS["shoulder_yaw"], *(i for j, i in config.LEG_IDS.items() if j.endswith(("hip_yaw", "hip_roll")))}
+        hips = {"body"} if ids & inner and ids != arm | legs and ids != arm and "a new" in stop.do.lower() else set()                 # a new one of these goes in with the hips out, so with the foot switches unplugged
     if stage == 2:
         out &= {"arm"}                                   # the Duck is off, and the arm on its horn or not
-    return out
+    return out | hips
 
 
 OTHER_PAD = ("Switch the other gamepad on again, and this one off. Or keep this one: end here, and bash robot/stage.sh gamepad learns its controls, a few minutes with the robot on its stand. No stage comes again for it. "

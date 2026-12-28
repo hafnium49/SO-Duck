@@ -870,7 +870,7 @@ def test_half_a_character_does_not_end_the_hearing(tmp_path):
 
 
 # ------------------------------------------------------------------ one spare (MAINTENANCE.md, Spares worth keeping)
-@pytest.mark.parametrize("joint, before", [("left_knee", 31), ("right_hip_yaw", 1), ("forearm_pitch", 1)])
+@pytest.mark.parametrize("joint, before", [("left_knee", 31), ("right_hip_yaw", 1), ("left_hip_roll", 1), ("forearm_pitch", 1)])
 def test_a_spare_gets_its_number_and_its_middle_and_a_legs_nothing_else(tmp_path, joint, before):
     """No command could write a leg's number, so a leg servo that died was the end of the robot."""
     spare = SimServo(before, position=900, Homing_Offset=40, P_Coefficient=20, Return_Delay_Time=250)
@@ -886,7 +886,7 @@ def test_a_spare_gets_its_number_and_its_middle_and_a_legs_nothing_else(tmp_path
     stands = ft.rad_to_steps(library.load()[0]["study"].hub[config.STUDY_LEGS.index(joint)]) if leg else ft.CENTRE        # a leg's, as its joint is on the stand: the horn goes on there
     assert abs(spare.get("Present_Position") - stands) <= 3 and not spare.get("Torque_Enable")
     assert not leg or (spare.get("Max_Torque_Limit"), spare.get("Overload_Torque")) == limits
-    assert ("both soles in their outlines" in said[-1]) == leg and f"Write {want} on it" in said[-1] and ("Then stage 1" in said[-1]) == ("hip_yaw" in joint)
+    assert ("both soles in their outlines" in said[-1]) == leg and f"Write {want} on it" in said[-1] and ("Then stage 1" in said[-1]) == ("hip_" in joint)
 
 
 def test_a_legs_spare_that_was_a_grippers_gets_its_torque_back(tmp_path):
@@ -898,7 +898,7 @@ def test_a_legs_spare_that_was_a_grippers_gets_its_torque_back(tmp_path):
     assert [weak.get(n) for n in ("Max_Torque_Limit", "Torque_Limit", "Protection_Current", "Overload_Torque")] == [1000, 1000, 500, 80]
 
 
-@pytest.mark.parametrize("typed, code", [("n", 1), ("", 0)])
+@pytest.mark.parametrize("typed, code", [("n", 1), ("", 0), ("y", 0)])
 def test_a_servo_that_has_the_number_already_may_be_the_old_one(tmp_path, typed, code):
     old = SimServo(42, position=900)
     asked = []

@@ -388,16 +388,12 @@ def store_zeros(rig, moves, most=armprep.TOOTH_DEG / 2 + PAIR_DEG):
     return True
 
 
-def _teeth(degrees):
-    n = max(1, round(abs(degrees) / armprep.TOOTH_DEG)) if math.isfinite(degrees) else 1
-    return "a tooth" if n == 1 else f"{n} teeth"
-
-
 def one_zero(name, table, by, most):
     was = math.degrees(float(table.get(name, 0.0)))
     if not (math.isfinite(by) and (abs(was + by) <= most or abs(was + by) <= abs(was) or abs(by) <= SEATED_DEG)):         # one that hardly moves was let through before
-        raise Stop(f"{name}: its zero would be {was + by:+.1f} degrees from its servo's middle, and a horn on the right tooth leaves at most {most:.0f}", "First see that the trunk lies in its place: the belly down on the tape, 20 mm over the plate on each side. If it reads so again, its horn is " + _teeth(was + by) + " off: the stop pressed and the Duck "
-                   "switched off, take that horn off its shaft, turn the shaft by as much and put it on again, the leg with its sole in the outline all the while. If it reads worse then, it was the other way round (MAINTENANCE.md, Changing a servo)")
+        raise Stop(f"{name}: its zero would be {was + by:+.1f} degrees from its servo's middle, and a horn on the right tooth leaves at most {most:.0f}", "First see that the trunk lies in its place: the belly down on the tape, 20 mm over the plate on each side. If it reads so again, its horn is " + armprep.teeth(was + by) + " off" +
+                   (", or the part sits on its horn a quarter turn round" if abs(abs(was + by) - 90.0) < 12.0 else "") + ": take that servo out once more, bash robot/stage.sh prepare " + name +
+                   " turns it to its place on the stand (Enter at the question about its number), and the horn goes on there (MAINTENANCE.md, Changing a servo, step 4)")
     return round(math.radians(was + by), 5)
 
 

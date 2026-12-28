@@ -95,9 +95,10 @@ def test_the_parts_are_changed_after_their_hours(tmp_path, capsys):
     walk(hours, 40)
     due, message = hours.parts_status()
     assert due == ["mount", "shoulder"] and message.startswith("NEW PARTS DUE: the neck mount and shoulder part have walked 2.0 h. Change them")
-    assert "if the old mount cracks as you bend it, bash robot/stage.sh changed mount 1)" in message and message.endswith("bash robot/stage.sh changed mount, then bash robot/stage.sh changed shoulder")
+    assert message.endswith("bash robot/stage.sh changed mount, then bash robot/stage.sh changed shoulder. If the old mount cracks as you bend it, bash robot/stage.sh changed mount 1 instead of changed mount")
     hours.changed("shoulder")
     hours.changed("mount", 1)                                                   # the old one's bar cracked when it was bent hard
+    assert hours.changed("mount") == {"mount": 1.0} and hours.changed("mount", 2) == {"mount": 2.0} and hours.changed("mount", 1)       # the list typed after it gives it no second hour
     walk(hours, 3600 + 5)
     assert hours.parts_status()[0] == ["mount"]
     hours.changed("mount")
@@ -107,7 +108,7 @@ def test_the_parts_are_changed_after_their_hours(tmp_path, capsys):
     walk(hours, 3600 + 30)
     due, message = hours.parts_status()
     assert due == ["mount", "forearm", "shoulder"] and message.startswith("NEW PARTS DUE: the neck mount, forearm link and shoulder part have walked 2.0 h. Change them")
-    assert message.endswith("bash robot/stage.sh changed all")
+    assert message.endswith("bash robot/stage.sh changed all. If the old mount cracks as you bend it, bash robot/stage.sh changed all 1 instead of changed all")
     hours.save()
     assert cli.main(["hours", "--file", str(path)]) == 1 and "NEW PARTS DUE" in capsys.readouterr().out
     assert cli.main(["changed", "all", "--limit", "1", "--file", str(path)]) == 0

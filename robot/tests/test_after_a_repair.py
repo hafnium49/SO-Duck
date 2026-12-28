@@ -156,7 +156,7 @@ PLUGS = stage.PLUGS
     ("no IMU reading for 0.20 s", "Press the Pi's expansion board onto its header", ["body"])])
 def test_what_a_stop_sends_the_person_to(what, do, keys):
     assert sorted(stage.sent_to(stage.Stop(what, do))) == keys
-    assert stage.sent_to(stage.Stop(what, do), 2) <= {"arm"}
+    assert stage.sent_to(stage.Stop(what, do), 2) <= {"arm"} | ({"body"} if "[20]" in what else set())
 
 
 @pytest.mark.parametrize("key, first", [(k, v[0]) for k, v in stage.TOUCHED.items()])
@@ -934,17 +934,18 @@ def test_an_inspection_that_tightened_a_horn_s_screw_has_its_stage_come_again(tm
     assert (stage.not_brought_up(tmp_path) is None) == (passes == 5)
 
 
-@pytest.mark.parametrize("servo, asks", [(12, {"horn", "arm"}), (42, {"arm"}), (40, {"arm", "body"}), (10, {"horn", "arm", "body"}), (20, {"horn", "arm", "body"})])
+@pytest.mark.parametrize("servo, asks", [(12, {"horn", "arm"}), (42, {"arm"}), (40, {"arm", "body"}), (10, {"horn", "arm", "body"}), (20, {"horn", "arm", "body"}), (21, {"horn", "arm", "body"}), (13, {"horn", "arm"})])
 def test_a_servo_that_goes_in_with_the_hips_out_asks_for_stage_1_too(servo, asks):
     """The foot switches are unplugged for it, and only stage 1 looks at them."""
     for what, do in ((f"feedback stop: servos not answering: [{servo}]", stage.PLUGS), (f"servo {servo}: torque off by itself", "push its plugs home at both ends. If it comes again, it gets a new one")):
         assert stage.sent_to(stage.Stop(what, do), 5) == asks
+        assert stage.sent_to(stage.Stop(what, do), 2) == asks & {"arm", "body"}
     every = sorted(config.ARM_IDS.values())
     assert "body" not in stage.sent_to(stage.Stop(f"servos not answering: {every}", stage.PLUGS), 5)          # the fuse
 
 
-@pytest.mark.parametrize("off, teeth", [(-22.9, "2 teeth"), (71.6, "5 teeth"), (14.0, "a tooth")])
+@pytest.mark.parametrize("off, teeth", [(-22.9, "2 teeth"), (71.6, "5 teeth"), (14.0, "a tooth"), (-92.0, "6 teeth")])
 def test_a_leg_horn_on_a_wrong_tooth_is_told_by_how_many(off, teeth):
     with pytest.raises(stage.Stop) as stop:
         stage_robot.one_zero("left_knee", {}, off, 11.2)
-    assert f"its horn is {teeth} off" in stop.value.do and "Changing a servo" in stop.value.do
+    assert f"its horn is {teeth} off" in stop.value.do and ("a quarter turn round" in stop.value.do) == (off == -92.0) and "prepare left_knee turns it" in stop.value.do
