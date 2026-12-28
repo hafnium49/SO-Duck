@@ -77,7 +77,7 @@ first_contact() {  # on a PC that does not know the Duck: asks for its address o
     printf '\n>>> This PC does not know the Duck yet. Type its user name, an @ and its address, as you use them for ssh: '
     IFS= read -r at || at=
     [[ $at =~ ^[[:space:]]*(ssh[[:space:]]+)?([A-Za-z0-9._-]+@[A-Za-z0-9._-]+)[[:space:]]*$ ]] ||
-        stop "\"$at\" is not a user name and an address" "Run the same command again and type them with an @ between them, with the Japanese input off. The address is in your router's list of devices."
+        stop "\"$at\" is not a user name and an address" "Run the same command again and type them with an @ between them, with the Japanese input off. The address is in your router's list of devices. On a phone's hotspot type the Duck's own name in its place, with .local behind it."
     at=${BASH_REMATCH[2]}
     # one command, not a login: a login starts the seller's walking program. ssh itself asks whether it is the Duck, the first time
     known=(-o BatchMode=no -o PreferredAuthentications=publickey "${opts[@]}")
@@ -551,7 +551,7 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     same_program || echo "note: this PC has another version of the program than the Duck, which walks with the one that it was brought up with. Any stage from 3 on offers to change it, and says which stages then come again."
     sellers_program
     on_pi robot -m soduck hours || true
-    pause "Now that look at the neck mount, the stop still pressed, the other hand round the robot's body. If a crack shows or the lines above ask for an inspection or new parts, end here with Ctrl-C. So too if it was carried to another place since its last walk: the inspection first (MAINTENANCE.md, Taking it elsewhere).
+    pause "Now that look at the neck mount, the stop still pressed, the other hand round the robot's body. If a crack shows, something moves, it knocks, or the lines above ask for an inspection or new parts, end here with Ctrl-C: no walk, and no pickup either. So too if it was carried to another place since its last walk: the inspection first (MAINTENANCE.md, Taking it elsewhere). The Duck stays on then: bash robot/stage.sh off, before you open anything.
     Glasses on, no child or pet in the room, nobody who has not been told what to do (MAINTENANCE.md, Taking it elsewhere), the full bucket by the door. Smoke or hissing from the tail: everybody out, the door shut, 119.
     Then release the stop. The servos have power then, and stay limp until you hold A."          # the program looks for them once, as it starts
     printf '\nNext, hold A. If nothing happens, switch the gamepad on or change its batteries. The order of a walk, what the buttons do and what each message means: robot/OPERATOR.md. Ctrl-C here ends it, and the robot stays held.\n\n'

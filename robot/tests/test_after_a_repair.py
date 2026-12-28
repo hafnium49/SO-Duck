@@ -293,7 +293,7 @@ def test_an_inspection_asks_for_new_cells_and_a_new_lead_too(tmp_path, monkeypat
     hands = SimpleNamespace(ask=lambda text: (asked.append(text), "n" if "same cells" in text else "y")[1])
     command = ["inspected", "--file", str(tmp_path / "h.json")]
     assert cli.cmd_inspected(cli.parser().parse_args(command), said.append, hands) == 0
-    assert len(asked) == 5 and any("stage 3 has not passed" in t for t in said) and not stage.Progress(tmp_path, stage.program_digest()).asks(), said
+    assert len(asked) == 6 and any("stage 3 has not passed" in t for t in said) and not stage.Progress(tmp_path, stage.program_digest()).asks(), said
     assert cli.cmd_inspected(cli.parser().parse_args([*command, "--interval", "500"]), said.append, hands) == 2 and "20 hours at the most" in said[-1]
     assert cli.cmd_inspected(cli.parser().parse_args([*command, "--interval", "10"]), said.append, hands) == 0
 
@@ -885,7 +885,7 @@ def test_stage_2_asks_whether_stage_1_saw_the_new_mount(tmp_path, answer, goes_o
         assert stage.Progress(rig.record, stage.program_digest()).asks() == ["mount"]
 
 
-@pytest.mark.parametrize("typed, words, walks", [("y\nｙ\nY\ny\nyes\n", "every pass stands", True), ("y\n", "still to be answered", False), ("", "still to be answered", False)])
+@pytest.mark.parametrize("typed, words, walks", [("y\ny\nｙ\nY\ny\nyes\n", "every pass stands", True), ("y\ny\n", "still to be answered", False), ("", "Nothing is recorded", None)])
 def test_the_inspections_questions_at_a_real_terminal(tmp_path, monkeypatch, capsys, typed, words, walks):
     """With hands handed in by the test, a missing import went unseen: every inspection would have ended in a crash, and no walk after it."""
     from soduck import cli
@@ -896,7 +896,8 @@ def test_the_inspections_questions_at_a_real_terminal(tmp_path, monkeypatch, cap
         kept.set_passed(n, f"day {n}")
     code = cli.main(["inspected", "--file", str(tmp_path / "hours.json")])
     out = capsys.readouterr().out
-    assert code == (0 if walks else 1) and words in out and (stage.not_brought_up(tmp_path) is None) == walks, out
+    assert code == (0 if walks else 1) and words in out and (stage.not_brought_up(tmp_path) is None) == (walks is not False), out
+    assert (tmp_path / "hours.json").exists() == (walks is not None)
 
 
 def test_an_inspection_during_the_bring_up_blames_nothing(tmp_path, monkeypatch):
@@ -920,6 +921,20 @@ def test_an_inspection_after_a_fall_does_not_call_the_robot_ready(tmp_path, monk
     assert "the robot fell in a walk, and stage 2 has not been passed since" in said[-1], said
 
 
+def test_what_an_inspection_found_and_nobody_mended_keeps_the_robot_from_walking(tmp_path, monkeypatch):
+    """A loose neck screw, found away from home: five times "nothing was changed", and the program called the robot ready."""
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in range(1, 6):
+        kept.set_passed(n, f"day {n}")
+    said, command = [], cli.parser().parse_args(["inspected", "--file", str(tmp_path / "hours.json")])
+    assert cli.cmd_inspected(command, said.append, SimpleNamespace(ask=lambda text: "n")) == 0
+    assert "not recorded" in said[-1] and not (tmp_path / "hours.json").exists() and "is not mended" in stage.not_brought_up(tmp_path)
+    assert cli.cmd_inspected(command, said.append, SimpleNamespace(ask=lambda text: "y")) == 0
+    assert stage.not_brought_up(tmp_path) is None and (tmp_path / "hours.json").exists()
+
+
 @pytest.mark.parametrize("answers, passes, words", [("yyyyy", 5, "every pass stands"), ("nyy", 2, "stage 3 has not passed, or has been taken back"), ("yn?y", 1, "stage 2 has not passed, or has been taken back"), ("yyyyn", 0, "The arm comes off for stage 1")])
 def test_an_inspection_that_tightened_a_horn_s_screw_has_its_stage_come_again(tmp_path, monkeypatch, answers, passes, words):
     """The zero had moved, and it walked on: a hip's shows in nothing that is read later."""
@@ -928,7 +943,7 @@ def test_an_inspection_that_tightened_a_horn_s_screw_has_its_stage_come_again(tm
     kept = stage.Progress(tmp_path, stage.program_digest())
     for n in range(1, 6):
         kept.set_passed(n, f"day {n}")
-    said, left = [], iter(answers)
+    said, left = [], iter("y" + answers)
     hands = SimpleNamespace(ask=lambda text: next(left))
     assert cli.cmd_inspected(cli.parser().parse_args(["inspected", "--file", str(tmp_path / "hours.json")]), said.append, hands) == 0
     kept = stage.Progress(tmp_path, stage.program_digest())
