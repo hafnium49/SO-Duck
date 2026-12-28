@@ -62,7 +62,9 @@ def waiter(port):
 def plugs(port, chain, seventh, singles=None):
     """What a person plugs in at each prompt of prepare."""
     def act(text):
-        if "in one chain" in text:
+        if "nothing unplugged yet" in text:
+            port.servos = {}                         # the stop is pressed
+        elif "in one chain" in text:
             port.servos = {s.id: s for s in chain}
         elif "plug in only" in text:
             if singles is not None:
@@ -80,6 +82,136 @@ def run_prepare(tmp_path, port, act, *more):
     return code, said, person
 
 
+def test_a_stop_that_is_not_in_the_supplys_lead_ends_the_preparation(tmp_path):
+    """The supply's own plug fits the board too, and then all the rest looks the same: the stop would have stopped nothing."""
+    chain, seventh, port = [SimServo(i) for i in range(1, 7)], SimServo(1), Recorder([])
+    act = plugs(port, chain, seventh)
+    code, said, person = run_prepare(tmp_path, port, lambda text: None if "nothing unplugged yet" in text else act(text))
+    assert sum("nothing unplugged yet" in t for t in person.asked) == 2                     # Enter may have come before the stop
+    assert code == 1 and any("the stop is pressed, and servo 43 still answers" in t and "goes between the 7.5 V supply and the arm's board" in t for t in said), said[-4:]
+    assert not any("in one chain" in t for t in person.asked)
+
+
+@pytest.mark.parametrize("back", [True, False])
+def test_the_stops_trial_is_made_again_when_enter_came_early_or_the_board_was_out(tmp_path, back):
+    """With the board's USB cable out nobody answers either, and a stop that was in no lead passed for one that works."""
+    chain, seventh, port = [SimServo(i) for i in range(1, 7)], SimServo(1), Recorder([])
+    act, write, trials = plugs(port, chain, seventh), port.write, []
+
+    def gone(data):
+        raise OSError("device gone")
+
+    def hands(text):
+        if "nothing unplugged yet" not in text:
+            port.write = write
+            return act(text)
+        trials.append(1)
+        port.write = gone if len(trials) == 1 or not back else write
+        return None if len(trials) == 1 else act(text)
+    code, said, person = run_prepare(tmp_path, port, hands)
+    assert len(trials) == 2 and "USB cable" in [t for t in person.asked if "nothing unplugged yet" in t][1]
+    assert code == (0 if back else 1) and any("whether the stop cuts the supply is not known" in t for t in said) == (not back), said[-3:]
+    assert any("Release the stop, still nothing unplugged" in t for t in person.asked) == (not back)
+    trials[:] = []
+    port, chain, seventh = Recorder([]), [SimServo(i) for i in range(1, 7)], SimServo(1)
+    act = plugs(port, chain, seventh)
+    code, said, _ = run_prepare(tmp_path / "early", port, lambda text: trials.append(1) if "nothing unplugged yet" in text and not trials else act(text))
+    assert code == 0, said[-3:]
+
+
+@pytest.mark.parametrize("what, done", [("goes with its supply", True), ("the cable was out", True), ("the cable is broken", False), ("not in line", False), ("not in line, the cable out", False), ("pressed too late", True), ("slow", True), ("left pressed", True), ("left pressed for good", False), ("left pressed for good, the cable late", False)])
+def test_a_board_that_goes_away_with_its_supply_and_a_cable_that_was_out(what, done):
+    """Each opening of the port is its own: one that broke stays broken. A board that lives off the servos' supply would have ended every preparation."""
+    here, slow = {"supply": True, "cable": True}, []
+
+    def opened():
+        port = SimPort([SimServo(43)])
+        write, was = port.write, here["cable"] and (here["supply"] or what not in goes)
+        if what == "slow" and here["supply"] and len(asked) == 3 and len(slow) < 3:             # the PC takes its time to find it again
+            slow.append(1)
+            was = False
+        if not was:
+            raise OSError("no such device")
+
+        def through(data):
+            nonlocal was
+            was = was and here["cable"] and (here["supply"] or what not in goes)
+            if not was:
+                raise OSError("device gone")
+            port.servos[43].mute = not here["supply"]
+            return write(data)
+        port.write = through
+        return Bus(port)
+    goes, asked = ("goes with its supply", "slow", "pressed too late", "left pressed", "left pressed for good"), []
+    held = {"bus": opened()}
+
+    class Lazy:
+        def __getattr__(self, name):
+            return getattr(held["bus"], name)
+
+    def ask(text):
+        asked.append(text)
+        if "Press the stop and leave" in text:
+            here["supply"] = what.startswith("not in line")
+            here["cable"] = {"the cable was out": len(asked) > 1, "the cable is broken": False, "not in line, the cable out": False, "left pressed for good, the cable late": False}.get(what, True)
+        elif "Release the stop" in text:
+            here["supply"], here["cable"] = not what.startswith("left pressed"), what != "the cable is broken"
+        elif "Nothing came back" in text:
+            here["supply"] = not what.startswith("left pressed for good")
+        elif "Press the stop again" in text:
+            here["supply"] = what.startswith("not in line") or what == "pressed too late" and "It is back" in text
+    from types import SimpleNamespace
+    trial = lambda: armprep.cuts_the_supply(Lazy(), [43], SimpleNamespace(ask=ask), lambda s: None, lambda: held.update(bus=opened()))  # noqa: E731
+    if done:
+        trial()
+        assert not here["supply"]                                                    # the next prompt takes the servo off with the stop pressed
+    else:
+        with pytest.raises(armprep.Refused, match={"the cable is broken": "USB cable home", "left pressed for good": "USB cable home", "left pressed for good, the cable late": "the servo does not answer"}.get(what, "still answers")):
+            trial()
+    assert len(asked) == {"goes with its supply": 4, "slow": 4, "the cable is broken": 4, "not in line, the cable out": 5, "pressed too late": 5, "left pressed": 5, "left pressed for good": 4, "left pressed for good, the cable late": 4}.get(what, 2), asked
+
+
+def test_a_servo_that_something_holds_is_not_called_one_that_forgets_its_settings(tmp_path):
+    """It was to have its plugs pushed home, and then to be thrown away."""
+    chain, seventh, port = [SimServo(i) for i in range(1, 7)], SimServo(1, position=600), Recorder([])
+    real = seventh.step
+
+    def step(dt):
+        if seventh.true_position < 1200:
+            return real(dt)
+        seventh.true_position = 1200
+        seventh.set("Present_Position", 1200)
+    seventh.step = step
+    code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, seventh))
+    assert code == 1 and "take everything off its shaft" in " ".join(said) and not any("does not keep its settings" in t for t in said) and "another servo takes its place" in " ".join(said), said[-3:]
+
+
+def test_a_servo_goes_to_its_middle_slowly_and_one_that_something_holds_lets_go(tmp_path):
+    """In an arm that nobody had taken apart a link swung round at 300 degrees a second."""
+    class Watched(Recorder):
+        def step(self, dt):
+            before = {i: s.true_position for i, s in self.servos.items()}
+            super().step(dt)
+            fastest.append(max((abs(s.true_position - before[i]) * 360 / ft.STEPS_PER_TURN / dt for i, s in self.servos.items() if i in before and abs(before[i] - ft.CENTRE) > 250), default=0.0))      # beyond the little both ways
+    fastest, port = [], Watched([])
+    chain = [SimServo(i, position=100 if i % 2 else 4000) for i in range(1, 7)]
+    code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, SimServo(1, position=3900)))
+    assert code == 0 and 30 < max(fastest) < 90, (said[-3:], max(fastest))
+    port = Watched([SimServo(43, position=1000)])
+    turned = []
+    real = port.step
+    port.step = lambda dt: (turned.append(1), None if len(turned) > 40 else real(dt))[1]                    # held after 0.8 s
+    with pytest.raises(armprep.Refused, match="degrees behind as it turns"):
+        armprep.turn_to(Bus(port), 43, ft.CENTRE, waiter(port))
+    assert not port.servos[43].get("Torque_Enable")
+    fastest[:], port = [], Watched([SimServo(43, position=0)])                                              # at the turn's end, read once from its other side
+    bus, seen = Bus(port), []
+    read = bus.read_register
+    bus.read_register = lambda i, name: 4095 if name == "Present_Position" and not seen and not seen.append(1) else read(i, name)
+    with pytest.raises(armprep.Refused, match="degrees behind as it turns"):
+        armprep.turn_to(bus, 43, ft.CENTRE, waiter(port))
+
+
 def test_prepare_takes_the_seventh_alone_and_then_the_followers_six_in_one_chain(tmp_path):
     chain = [SimServo(i, position=1500 + 100 * i, Max_Temperature_Limit=80, Overload_Torque=25, Unloading_Condition=0,
                       Homing_Offset=5 * i) for i in range(1, 7)]
@@ -87,7 +219,7 @@ def test_prepare_takes_the_seventh_alone_and_then_the_followers_six_in_one_chain
     port = Recorder([])
     code, said, person = run_prepare(tmp_path, port, plugs(port, chain, seventh))
     assert code == 0, said
-    assert ["seventh" in t for t in person.asked if "plug" in t.lower()] == [True, False]   # two plug-ins for seven servos, a supply lead turned round meets one
+    assert ["seventh" in t for t in person.asked if "plug" in t.lower() and "nothing unplugged yet" not in t] == [True, False]   # two plug-ins for seven servos, a supply lead turned round meets one
     got = {s.id: s for s in chain + [seventh]}
     assert set(got) == set(config.ARM_IDS.values()) and chain[0].id == 40 and chain[3].id == 44 and seventh.id == 43
     limits = armprep.torque_limits()
@@ -867,7 +999,7 @@ def test_the_servo_board_is_found_by_its_usb_chip(monkeypatch):
             bus.find_port(ports)
     said = []
     monkeypatch.setattr(bus, "find_port", lambda: (_ for _ in ()).throw(ValueError("no servo board is plugged in")))
-    assert cli.cmd_prepare(cli.parser().parse_args(["prepare"]), say=said.append) == 1 and said == ["STOP: no servo board is plugged in"]
+    assert cli.cmd_prepare(cli.parser().parse_args(["prepare"]), say=said.append) == 1 and said[0].startswith("STOP: no servo board is plugged in") and "with its supply on" in said[0]
 
 
 @pytest.mark.parametrize("line, means", [("ｙ\n", "y"), (" Ｎ \n", "N"), ("ん\n", "n"), ("はい\n", "y"), ("いいえ\n", "n"), ("１５．８\n", "15.8"), ("\n", ""), ("no\n", "no")])

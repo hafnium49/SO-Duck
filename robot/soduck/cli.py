@@ -132,7 +132,7 @@ def cmd_setup(args, bus=None, say=print, settle_s=2.0, wait=time.sleep):
     if not args.write:
         say("nothing written (add --write)")
         return 0
-    return 0 if armprep.prepare_one(bus, args.id, joint, args.dir, say, wait, settle_s, before=before, wiggle=False) else 1
+    return _prepared(lambda: armprep.prepare_one(bus, args.id, joint, args.dir, say, wait, settle_s, before=before, wiggle=False), say)
 
 
 def _prepared(work, say):
@@ -160,7 +160,8 @@ def cmd_prepare(args, bus=None, say=print, hands=None, wait=time.sleep):
         try:
             args.port = find_port()
         except ValueError as exc:
-            say(f"STOP: {exc}")
+            say(f"STOP: {exc}" + (". If its cable is in, the board may show itself only with its supply on: the stop pressed, only the new seventh servo plugged in, nothing on its shaft and no wire end or tool "
+                                  "under the board, put the supply's mains plug in, release the stop, then run it again" if "no servo board" in str(exc) else ""))
             return 1
 
     class Lazy:                                 # the port is opened after the first plug-in, not before
@@ -433,6 +434,20 @@ def cmd_status(args, bus=None, say=print):
     for line in servotools.status_lines(rows, summary):
         say(line)
     return 0 if not summary["missing"] and not summary["old_head_ids"] else 1
+
+
+def cmd_holds(args, bus=None, say=print):
+    """4 where a servo has torque: asked before the Pi goes off (stage.sh), for nothing watches the robot then, and it falls as its power goes. 0 else, also where none can be asked."""
+    try:
+        holds = [i for i, on in (bus or _bus(args.port)).read_each(list(config.ALL_IDS.values()), "Torque_Enable").items() if on]
+    except OSError:                                      # with it BusError's PortError, and pyserial's own
+        return 0
+    except Exception as exc:
+        say(f"the servos were not asked ({type(exc).__name__}: {exc})")
+        return 0
+    if holds:
+        say(f"these servos hold: {', '.join(map(str, holds))}")
+    return 4 if holds else 0
 
 
 def cmd_on(args, bus=None, say=print, wait=time.sleep):
@@ -776,7 +791,7 @@ def parser():
     s.add_argument("--scripts", default=str(HOME / "so_duck" / "runtime" / "scripts"), help="the fork's scripts folder")
     s.add_argument("--seller", default=str(RUNTIME), help="the seller's copy of the runtime")
     s.add_argument("--again", action="store_true", help="every step, also those that have passed")
-    for name in ("status", "on", "off"):
+    for name in ("status", "holds", "on", "off"):
         s = sub.add_parser(name)
         s.add_argument("--port", required=True)
         s.add_argument("--servos", choices=("legs", "arm", "all"), default="all")
@@ -822,5 +837,5 @@ def main(argv=None):
         identify(args.seconds)
         return 0
     return {"check": cmd_check, "dump": cmd_dump, "setup": cmd_setup, "prepare": cmd_prepare, "legs": cmd_legs,
-            "offsets": cmd_offsets, "limits": cmd_limits, "figures": cmd_figures, "run": cmd_run, "stage": cmd_stage, "status": cmd_status, "on": cmd_on,
+            "offsets": cmd_offsets, "limits": cmd_limits, "figures": cmd_figures, "run": cmd_run, "stage": cmd_stage, "status": cmd_status, "holds": cmd_holds, "on": cmd_on,
             "off": cmd_off, "step": cmd_step, "hours": cmd_hours, "inspected": cmd_inspected, "asked": cmd_asked, "changed": cmd_changed, "gamepad": cmd_gamepad}[args.command](args)

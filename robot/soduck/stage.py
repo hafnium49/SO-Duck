@@ -67,7 +67,7 @@ UPRIGHT = ("{} stopped with the robot on the floor, or on its way there. Set it 
 SAME = " y: nothing was changed. n: something was, or nobody knows: the stages that measure it come again."
 TOUCHED = {
     "horn": (3, "Since stage 3 measured them, are the legs' servos and horns as they were: no servo replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
-    "arm": (2, "Since stage 2 measured it, has the arm not been taken off the robot, not for a look either, and are its servos and horns as they were: none replaced or taken out, no horn loose, and no screw in one tightened?" + SAME),
+    "arm": (2, "Since stage 2 measured it, did the arm stay on the robot all the time, and are its servos and horns as they were: none replaced or taken out, no horn loose, and no screw in one tightened? y: it stayed on and nothing was changed. n: it was off, even for a short look, or something was changed, or nobody knows: the stages that measure it come again."),
     "lead": (3, "Since stage 3 measured it, is the arm's lead as it was: no wire, plug or fuse holder of it made anew?" + SAME),
     "cells": (3, "Since stage 3 measured it, is the battery as it was: the same cells, the same holder and protection board?" + SAME),
     "body": (1, "Since stage 1 measured it, is the inside of the body as it was: the IMU not moved, no plug of a foot switch pulled, nothing there replaced? The Pi's board or a USB plug pressed home does not count. An IMU's board that was loose, or a foot switch's plug that was out or half out, does: n." + SAME),
@@ -541,6 +541,7 @@ class Rig:
 
 
 # ------------------------------------------------------------------ the run
+LIES = "Press the stop where the robot lies, one hand on the arm, for it lets go. Fold the arm onto the roof before you lift the robot."
 ARM_DOWN = "Lower the arm by hand onto the roof before you let go of it, no finger between two links."
 AT_STOP = {                                 # what to do with the robot itself when a stage stops half way
     1: "The robot is safe as it stands: its servos have no power.",
@@ -655,7 +656,7 @@ def spread(asked, ids, least=30):
 
 def by_evidence(stop, drive, servos, progress):
     """What to do, where the readings before the stop speak against what its words alone suggest. None: they do not, or they do not settle it."""
-    rows = list(drive.rows) if drive is not None and drive.controller is not None else []
+    rows = (getattr(drive, "before_look", None) or list(drive.rows)) if drive is not None and drive.controller is not None else []
     named = [int(i) for i in re.findall(r"servo (\d+)|\[([\d, ]+)\]", stop.what) for i in re.findall(r"\d+", " ".join(i))]
     if not servos or len(set(named)) != 1 or named[0] not in servos:
         return None
@@ -713,6 +714,11 @@ def computer_now(rig):
             "up_s": text("/proc/uptime").split(" ")[0], "card_free_mb": disk.free // 1_000_000, "system": text("/etc/os-release").split("\n")[0], "machine": platform.release(),
             "python": sys.version.split(" ")[0], "calibration_sha256": hashlib.sha256(calibration.read_bytes()).hexdigest() if calibration.is_file() else None,
             "kernel": kernel[-40:]}
+
+
+def load_up(config):
+    from .armprep import load_config
+    return load_config(config).get("stage_3_up") or (0.0, 0.0, 1.0)
 
 
 def heard_from_none(rig, stage):
@@ -822,7 +828,7 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     except BusError as exc:
         stop = Stop(f"the servos: {exc}", "Check the servo leads' plugs with the power off")
     except (KeyboardInterrupt, EOFError):
-        stop = Stop(BY_HAND, "What the line above says, first" if stage > 1 else "Nothing needs to be done first")
+        stop = Stop(BY_HAND, "First do what the paragraph above the word STOP says" if stage > 1 else "Nothing needs to be done first")
     except Exception as exc:                # a fault of this program is a STOP too, never a pass
         text = traceback.format_exc()
         full = isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EROFS, errno.EDQUOT)       # or one that the system has made read-only
@@ -843,6 +849,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     try:
         if rig.held is not None:
             rig.held.stand_still()          # a walk is not cut off in mid-stride
+            if stop is not None and stage > 2:           # the stop is pressed as it tips over, or its arm is held back as it lands: it lies a moment later, and a y would clear it of that
+                rig.held.look_on(load_up(rig.config), 3.0 if stop.what == "no servo answers" else 1.0)
     except (Exception, KeyboardInterrupt) as exc:
         say(f"the walk was not brought to a stand ({type(exc).__name__}: {exc})")
     try:
@@ -893,7 +901,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         stop.do = "Press the stop and leave it pressed, the other hand on the arm: if it held itself, it drops"
     if held or stage == 1:
         first_that = stage in (2, 3)                     # a weight in the jaw comes off before the arm is lowered; the cube can wait
-        say("\n" + " ".join(t for t in (rig.leave if first_that else "", AT_STOP[stage], "" if first_that else rig.leave) if t))
+        lies = stage == 3 and stop is not None and stop.do.startswith(FELL)               # it went over with its stand
+        say("\n" + " ".join(t for t in (rig.leave if first_that else "", LIES if lies else AT_STOP[stage], "" if first_that else rig.leave) if t))
     if stop is not None and stage > 1:
         kept(say, lambda: progress.ask(*sent_to(stop, stage)))
     first = next((n for n in range(1, stage) if not progress.passed(n)), stage)

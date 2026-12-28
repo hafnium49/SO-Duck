@@ -280,7 +280,7 @@ def test_a_typed_line_starts_no_free_control_while_the_arm_moves():
     assert run.c.machine.mode == "moving"
     for line in ("free", "move 0 0 30 25"):
         run.go(line, seconds=0.1)
-        assert run.said[-1] == "free control waits until the arm is at rest: stop, or wait, then again"
+        assert run.said[-1] == "free control waits until the arm is at rest: press B, or wait, then again"
     assert run.c.machine.mode == "moving" and run.c.machine.arm_mode == "stored" and not run.c.repeat
 
 
@@ -293,7 +293,7 @@ def test_a_typed_jog_does_not_wait_for_a_motion_and_then_start_by_itself():
     run.go("unpark", seconds=1)
     assert run.c.machine.mode == "moving"
     run.go("move 0 0 -30 500", seconds=0.1)
-    assert "free control waits until the arm is at rest: stop, or wait, then again" in run.said and not run.c.repeat
+    assert "free control waits until the arm is at rest: press B, or wait, then again" in run.said and not run.c.repeat
     run.go(seconds=20)
     assert run.c.machine.mode == "arm" and np.allclose(run.c.machine.hold, run.c.machine.hub)
 
@@ -346,7 +346,7 @@ def test_a_line_typed_in_the_middle_of_a_jog_lets_the_arm_brake(line):
     faster = np.abs(np.diff(goals, n=2, axis=0)).max() / 0.02 ** 2
     assert faster <= math.radians(60.0) * 1.01, math.degrees(faster)
     assert m.mode == "arm" and m.arm_mode == "stored" and not run.c.repeat, run.said[-5:]
-    assert ("the arm still moves: stop, or wait, then again" in run.said) == (line == "go 13")
+    assert ("the arm still moves: press B, or wait, then again" in run.said) == (line == "go 13")
 
 
 def test_a_typed_jog_that_a_low_battery_refuses_does_not_start_later():
@@ -437,7 +437,7 @@ def test_a_typed_line_starts_no_free_control_while_a_motion_waits_for_the_jaw():
     run.go("go 13", seconds=0.06)
     assert run.c.machine.mode == "arm" and run.c.machine.pending is not None
     run.go("free", seconds=0.04)
-    assert "free control waits until the arm is at rest: stop, or wait, then again" in run.said
+    assert "free control waits until the arm is at rest: press B, or wait, then again" in run.said
     assert run.c.machine.arm_mode == "stored" and run.c.machine.pending is not None
 
 
@@ -449,7 +449,7 @@ def test_a_typed_jog_does_not_wait_behind_a_park_that_waits_for_the_jaw():
     run.go("park", seconds=0.06)
     assert m.mode == "arm" and m.parking and m.pending is None
     run.go("move 0 30 0 500", seconds=0.04)
-    assert "free control waits until the arm is at rest: stop, or wait, then again" in run.said and not run.c.repeat
+    assert "free control waits until the arm is at rest: press B, or wait, then again" in run.said and not run.c.repeat
 
 
 def test_free_control_waits_until_the_correction_is_out():

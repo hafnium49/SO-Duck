@@ -131,7 +131,8 @@ TYPED = {"prepare": "", "1": "\n\ny\n", "2": "\n", "3": "\ny\n", "4": "\ny\n", "
 SLIPS = {"1": "Back to level", "2": "wrist_flex: take hold", "3": "Let the weight hang", "4": "Set it down on the floor", "5": "The robot is to walk", "6": "Pickup 3 of 5"}
 
 
-NOT_ALWAYS = {"The gamepad's link is lost"}               # only if it falls asleep
+NOT_ALWAYS = {"The gamepad's link is lost",               # only if it falls asleep
+              "press the stop and leave it pressed"}        # only if it was not pressed as stage 2 began
 
 
 def readings(room, stage):

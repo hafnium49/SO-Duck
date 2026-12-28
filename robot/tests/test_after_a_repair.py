@@ -13,7 +13,7 @@ from test_stage_arm import bench, only
 from test_stage_robot import cleared, duck, in_a_walk, leg, servo, tail, take
 
 
-@pytest.mark.parametrize("question, first", [("no crack and no white line", 1), ("stay still under the nail", 1), ("without a knock or a click", 1), ("Are both whole", 2)])
+@pytest.mark.parametrize("question, first", [("no crack and no white line", 1), ("stay still under the nail", 1), ("free of any knock or click", 1), ("Are both whole", 2)])
 def test_a_part_that_cracked_takes_the_stages_back_that_its_change_undoes(tmp_path, question, first):
     """The same command, with a yes, gave PASS on the arm just put back on."""
     rig, _ = duck(tmp_path, 5)
@@ -446,7 +446,7 @@ def test_an_arm_servo_that_dies_in_stage_2_is_asked_for_in_stage_2(tmp_path, ans
     kept.set_steps(2, ["set_up", "settings"])
     kept.ask("arm")
     real, asked = rig.hands.answer, []
-    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "has the arm not been taken off the robot" in text else real(text)
+    rig.hands.answer = lambda text: (asked.append(text), answer)[1] if "did the arm stay on the robot all the time" in text else real(text)
     stage.run(2, only("set_up", "settings"), rig)
     assert len(asked) == 1 and any("passed before" in t for t in rig.said) is (answer == "y")
 

@@ -10,7 +10,7 @@ from soduck import gamepad as gp
 from soduck import stage, stage_arm, stage_pi, stage_robot
 from test_soles import stage_5
 from stage_rig import switch
-from test_stage_arm import Swing, at, bench, config, stopped, stops_short
+from test_stage_arm import Swing, at, bench, config, stopped, stops_short, the_stop_is_in_line  # noqa: F401  (a fixture)
 from test_stage_pi import pi
 from test_stage_robot import STAGE_3, duck, take, when
 

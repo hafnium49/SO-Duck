@@ -5,7 +5,7 @@ description: Learn from recent SO-Duck work and save it, by bringing HANDOFF.md,
 
 # Lessons and handoff
 
-The result is one pull request, taken there by the [ship skill](../so-duck-ship/SKILL.md). It is not a progress report: those are not kept in this repository.
+The result is one pull request, taken there by the [ship skill](../so-duck-ship/SKILL.md). It is not a progress report: one of those is written only when the owner asks for it, into `docs/`, and tells of its own period.
 
 1. **Find what happened.** `python scripts/state.py --check` names what has landed and is not in the handoff. Read those pull requests with their reviews and later commits. Commits pushed to a branch after it landed count too.
 2. **Look for what went wrong or cost time,** not for what was done. For each: what was the fault, what let it through, and what would have shown it earlier? A fix that came after a merge is the best place to start.

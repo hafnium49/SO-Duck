@@ -645,7 +645,7 @@ def test_a_robot_whose_leg_servo_goes_silent_in_stride_steps_on_until_a_is_press
         out = m.cycle([gp.Intent("walk", (0.0, 0.2, 0.0, True))], st)            # whatever the stick asks
         said += out.messages
         assert out.walk == STEP_ON and not out.paused
-    assert sum("Take hold of its body" in s for s in said) == 1
+    assert sum("Take hold of the robot, then press B" in s for s in said) == 1
     out = m.cycle([STICK, gp.Intent("pause")], st)
     assert m.paused and out.walk == (0.0, 0.0, 0.0, False) and not out.paused    # a stand first, as after any stop
     for _ in range(round(2 * HOLD_AFTER_S * config.LOOP_HZ)):
@@ -1009,7 +1009,7 @@ def test_one_missed_reading_of_another_servo_does_not_end_the_steps(tmp_path):
 
 
 def test_the_end_of_the_steps_is_told(tmp_path):
-    for then, words in ((lambda k: ["left_knee", "right_knee"] if k >= 60 else ["left_knee"], "stops now: hold it"), (lambda k: [] if k >= 60 else ["left_knee"], "answers again")):
+    for then, words in ((lambda k: ["left_knee", "right_knee"] if k >= 60 else ["left_knee"], "it stops walking now"), (lambda k: [] if k >= 60 else ["left_knee"], "answers again")):
         c, port, _ = controller(tmp_path, rocking)
         said, tell = [], c._tell
         c._tell = lambda text, *shake: (said.append(text), tell(text, *shake))
