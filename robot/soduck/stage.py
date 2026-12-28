@@ -81,7 +81,11 @@ def sent_to(stop, stage=5):
     """What the person of this stop may take apart or replace: keys of TOUCHED. The servos by their numbers in what the stop says, and both
     arm and legs where it sends to a servo's plugs or blames its torque without a number."""
     out, hips = {key for key, words in SENT_TO if words.search(stop.do)}, set()
-    if stop.do.startswith(PLUGS) or re.search("(their|those servos') plugs", stop.do) or re.search("torque off by itself|no torque in servo", stop.what) or "it gets a new one" in stop.do:
+    if joint := re.search(r"stage\.sh prepare \w+_(hip_yaw|hip_roll|hip_pitch|knee|ankle)", stop.do):      # taken out once more
+        hip = joint[1] in ("hip_yaw", "hip_roll")
+        out |= {"horn"} | ({"arm"} if "hip" in joint[1] else set())
+        hips = {"body"} if hip else set()
+    if stop.do.startswith(PLUGS) or re.search(r"(their|those servos'|that servo's) plugs|the plugs of servo \d+", stop.do) or re.search("torque off by itself|no torque in servo", stop.what) or "it gets a new one" in stop.do:
         named = " ".join(re.findall(r"servos? \d+|\[[\d, ]+\]", stop.what))
         arm, legs = set(config.ARM_IDS.values()), set(config.LEG_IDS.values())
         ids = {int(i) for i in re.findall(r"\d+", named)} & (arm | legs) or arm | legs
@@ -174,6 +178,9 @@ def program_digest(folder=None):
     return f"{program.hexdigest()[:16]}-{gate.hexdigest()[:8]}"
 
 
+UNMENDED = ("something that the last inspection found is not mended", "Mend it, then bash robot/stage.sh inspected (MAINTENANCE.md, Inspection)")
+
+
 def place(where):
     return "The walking program" if where == WALK else f"Stage {where}"
 
@@ -186,7 +193,7 @@ def not_brought_up(record):
     if kept.floor() is not None:
         return f"{place(kept.floor()).lower()} stopped with the robot on the floor. Run stage 5: it asks whether the robot fell, and says what comes next"
     if kept.data.get("unmended"):
-        return "something that the last inspection found is not mended. Mend it, then bash robot/stage.sh inspected (MAINTENANCE.md, Inspection)"
+        return f"{UNMENDED[0]}. {UNMENDED[1]}"
     missing = [n for n in range(1, 6) if not kept.passed(n)]
     if missing:
         return (f"stage {missing[0]} passed with another version of the program or its motions. Run it again, and those after it to stage 5 (BRINGUP.md)" if str(missing[0]) in kept.data["passed"] else
@@ -724,6 +731,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
                 stands = stage > 2 and not again and not sent and progress.passed(stage)       # a later stage stopped there, and nothing fell: this one's pass is as good as before
         if stage > 2 and progress.fell() is not None:
             raise Stop(f"{progress.where_it_fell()}, and stage 2 has not been passed since", FELL)
+        if stage > 3 and progress.data.get("unmended"):      # a repair needs the stages before
+            raise Stop(*UNMENDED)
         if stage == 2 and "offsets" in done:                 # the PC does not know what happened to the arm since: it would go on with the zeros of before
             progress.ask("arm")
         stands = stands or stage > 2 and not again and not sent and progress.asks() and progress.passed(stage)
@@ -859,6 +868,8 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
         then = f" Then take stage {first} again, and those after it."
     elif stage > 2 and re.search("expansion board|IMU's board has come loose, and press|plug at the Pi", stop.do):
         then = " If the Pi, its board, the IMU or a foot switch's plug was touched for it, take stage 1 before the arm goes back on, and then stages 2 and 3. If only the arm came off, stages 2 and 3." + goes_on
+    elif "stage.sh prepare" in stop.do:
+        then = " Then the stages that this command names at its end, and this one after them."
     elif stage > 2 and "nside the body" in stop.do:
         then = " If the arm came off for it, take stages 2 and 3 first." + goes_on
     else:

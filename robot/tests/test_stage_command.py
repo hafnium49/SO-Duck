@@ -669,6 +669,14 @@ def test_the_ducks_computer_is_looked_at_before_it_is_taken_apart(desk):
     assert code == 0 and "the plan expects" not in out and (desk.pi / "down").exists(), out
 
 
+@pytest.mark.parametrize("breaks", ["#!/bin/bash\nexit 127\n", "#!/bin/bash\nexit 124\n", "#!/bin/bash\necho Traceback >&2\nexit 1\n"])
+def test_a_look_that_fails_is_said_and_the_duck_goes_off_all_the_same(desk, breaks):
+    """Silence there read as: all is well."""
+    write(desk.pi / "bin" / "timeout", breaks)
+    code, out = desk("off", "\n")
+    assert code == 0 and "could not be looked at" in out and "the plan expects" not in out and (desk.pi / "down").exists(), out
+
+
 def test_a_walk_is_one_command_and_takes_the_program_that_passed(brought_up):
     code, out = brought_up("walk", "\n\n")
     assert code == 0 and "release the stop." in out and "STOP" not in out, out

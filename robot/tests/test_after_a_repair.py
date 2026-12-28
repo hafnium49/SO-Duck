@@ -155,6 +155,11 @@ PLUGS = stage.PLUGS
     ("walking 20: a sole off the floor for: 0.12 s (at most 0.1 wanted)", "The next time, set both soles flat", []),
     ("the floor slopes by: 3.90 deg", stage_robot.SAME_SLOPE, ["arm", "body"]), ("the left foot's switch open for: 4.00 s", stage_robot.SWITCH_OPEN, ["arm", "body"]),
     ("standing: cycles in which an answer had to be asked for twice: 80 of 500", stage.NOISE, ["arm"]),
+    ("left_hip_yaw: its zero would be +22.0 degrees", "take that servo out once more, bash robot/stage.sh prepare left_hip_yaw turns it", ["arm", "body", "horn"]),
+    ("left_hip_pitch: its zero would be +22.0 degrees", "take that servo out once more, bash robot/stage.sh prepare left_hip_pitch turns it", ["arm", "horn"]),
+    ("right_knee: its zero would be +22.0 degrees", "take that servo out once more, bash robot/stage.sh prepare right_knee turns it", ["horn"]),
+    ("the servos' voltage readings agree within (the furthest is 20): 1.00 V", "The Duck switched off, press home the plugs of servo 20 and of the one before it", ["arm", "horn"]),
+    ("forward: servo 12, or one behind it, reads lower", "press that servo's plugs home and those of the one before it", ["arm", "horn"]),
     ("no IMU reading for 0.20 s", "Press the Pi's expansion board onto its header", ["body"])])
 def test_what_a_stop_sends_the_person_to(what, do, keys):
     assert sorted(stage.sent_to(stage.Stop(what, do))) == keys
@@ -933,6 +938,39 @@ def test_what_an_inspection_found_and_nobody_mended_keeps_the_robot_from_walking
     assert "not recorded" in said[-1] and not (tmp_path / "hours.json").exists() and "is not mended" in stage.not_brought_up(tmp_path)
     assert cli.cmd_inspected(command, said.append, SimpleNamespace(ask=lambda text: "y")) == 0
     assert stage.not_brought_up(tmp_path) is None and (tmp_path / "hours.json").exists()
+
+
+def test_a_fault_that_waits_is_not_forgotten_by_an_answer_that_records_nothing(tmp_path, monkeypatch):
+    from soduck import cli
+    monkeypatch.setattr(stage, "RECORD", tmp_path)
+    kept = stage.Progress(tmp_path, stage.program_digest())
+    for n in range(1, 6):
+        kept.set_passed(n, f"day {n}")
+    kept.withdraw(1)                                     # stage 1 was begun again: the question still comes
+    said, parser = [], cli.parser()
+    yes, no = (SimpleNamespace(ask=lambda text, a=a: a) for a in "yn")
+    file = ["--file", str(tmp_path / "hours.json")]
+    assert cli.cmd_inspected(parser.parse_args(["inspected", *file]), said.append, no) == 0
+    for wrong in ("0", "-1", "nan"):
+        assert cli.cmd_inspected(parser.parse_args(["inspected", f"--interval={wrong}", *file]), said.append, yes) == 2
+    (tmp_path / "hours.json").write_text("{")
+    assert cli.cmd_inspected(parser.parse_args(["inspected", *file]), said.append, yes) == 2             # the count cannot be read: nothing is recorded
+    assert stage.Progress(tmp_path, "x").data["unmended"]
+    (tmp_path / "hours.json").unlink()
+    assert cli.cmd_inspected(parser.parse_args(["inspected", *file]), said.append, yes) == 0
+    assert not stage.Progress(tmp_path, "x").data.get("unmended")
+
+
+@pytest.mark.parametrize("number, stops", [(3, False), (4, True), (5, True), (6, True)])
+def test_no_stage_on_the_floor_goes_on_with_what_an_inspection_left_open(tmp_path, number, stops):
+    rig, _ = duck(tmp_path, number)
+    kept = stage.Progress(rig.record, stage.program_digest())
+    kept.data["unmended"] = True
+    kept.save()
+    taken = []
+    code = stage.run(number, [stage.Step("one", "one", lambda rig, sheet: taken.append(1))], rig)
+    assert code == stops and bool(taken) != stops and any("is not mended" in t for t in rig.said) == stops, rig.said[-4:]
+    assert stage.Progress(rig.record, "x").data["unmended"]                          # only the inspection's own answer takes it away
 
 
 @pytest.mark.parametrize("answers, passes, words", [("yyyyy", 5, "every pass stands"), ("nyy", 2, "stage 3 has not passed, or has been taken back"), ("yn?y", 1, "stage 2 has not passed, or has been taken back"), ("yyyyn", 0, "The arm comes off for stage 1")])

@@ -1,7 +1,7 @@
 """What the Duck's computer is, before anything is taken apart: `bash robot/stage.sh off` sends this to the Pi's own Python, once, while the program of this
 repository is not on it. It reads, writes nothing, touches neither the servos nor the program that runs, and ends within some seconds.
 
-It prints one line of facts, and a line that begins with "- " for each thing that stage 1 takes for granted and does not find. Exit status 0: all found.
+It prints one line of facts, and a line that begins with "- " for each thing that stage 1 takes for granted and does not find. Exit status 0: all found, 3: something differs.
 Nothing private is printed: no names, addresses or networks."""
 import json
 import os
@@ -76,12 +76,12 @@ def look():
     facts.append("%.1f GB free on the card" % (free / 1000))
     expect(free >= ROOM_MB, "only %d MB are free on its card" % free)
     expect(os.access(HOME, os.W_OK), "its card cannot be written")
-    sudo = answer("sudo", "-n", "true")
+    sudo = answer("timeout", "5", "sudo", "-n", "true")          # subprocess may not end another user's program
     facts.append("sudo without a password: " + ("yes" if sudo is not None and sudo[0] == 0 else "no, so the restart and the switching off are done by hand, and the card's copy is of the home folder"))
     print("   " + ", ".join(facts))
     for words in other:
         print("- " + words)
-    return 1 if other else 0
+    return 3 if other else 0
 
 
 if __name__ == "__main__":
