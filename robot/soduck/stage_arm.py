@@ -178,8 +178,9 @@ def arm_drive(rig):
         if math.radians(config.JAW_SHUT_DEG - 3) <= jaw <= math.radians(config.JAW_CLOSED_DEG) and (here[10:] >= low).all() and (here[10:] <= high).all() and checked(arm, way, legs):
             break
         if not limp:                                     # it holds itself where no checked way begins
-            rig.live = False
+            rig.live = True                              # to one who leaves here it is said what drops
             rig.hands.ask("\n>>> Hold the arm with one hand: it goes limp at the stop. Press the stop, then release it, its yellow lever in.\n    Keep holding the arm, and press Enter.")
+            rig.live = False
     else:
         raise Stop("no checked way from where the arm stands to its start", "Stand the arm upright, the jaw closed")
     first = Drive(rig)

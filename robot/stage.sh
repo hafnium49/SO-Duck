@@ -182,6 +182,7 @@ EOF
 
 send_program() {
     local make=$own/upstream part f
+    missing='' save_it=''                                # looked for again: the files can have been saved since the first look
     policy_files
     end_what_runs
     if [[ ! -d $make ]]; then
@@ -206,6 +207,12 @@ send_program() {
     if [[ -n $lost && $what == [3-6] ]]; then
         printf '\n>>> The program or the stored motions on this PC are not those that the Duck was brought up with (its stages %s).\n    With the new ones those stages come again. Take the new ones if a session mended something for you, or if you want what is new and have the evenings. After a repair n is the shorter way: with the new ones no step counts that passed before it.\n' "$lost"
         yes_or_no "Take the new ones? n goes on with those on the Duck." || { remote <<<'for f in policy.onnx policy.contract.json policy.cleared.json; do [[ -s ~/so_duck/$f || ! -s ~/so_duck.new/$f ]] || cp ~/so_duck.new/$f ~/so_duck/; done; rm -rf ~/so_duck.new'; echo "It goes on with those on the Duck."; return 0; }
+    fi
+    if [[ -n $missing && $what == 1 ]]; then             # a new card holds no policy to go on with, and stage 1 needs none
+        code=0
+        remote <<<'[[ -s ~/so_duck/policy.onnx ]] || exit 9' || code=$?
+        ((code != 255)) || stop "the connection to the Duck was lost"
+        ((code != 9)) || missing=''
     fi
     if [[ -n $missing ]]; then
         [[ $what == 1 || -z $lost ]] && remote <<<'[[ -s ~/so_duck/policy.onnx && -f ~/so_duck/robot/soduck/stage.py ]] && rm -rf ~/so_duck.new' ||
@@ -614,7 +621,10 @@ walk() {  # the program that stage 5 passed with, as it is on the Duck: a newer 
     arm_to_duck
     why=$(remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import handover; print(handover.not_brought_up() or str())"') || why=""
     if [[ $why == *"stage.sh walk asks"* ]]; then        # a stop, a repair or a new servo left a question open. With y to all of it the passes stand
-        on_pi robot -m soduck asked || stop "what was changed is still to be answered"
+        code=0
+        on_pi robot -m soduck asked || code=$?
+        asks_kept                                        # an answer can take passes back, and stage 2 goes by this PC's copy
+        ((code == 0)) || stop "what was changed is still to be answered"
         why=$(remote <<<'cd ~/so_duck/robot && PYTHONPATH=~/so_duck/robot:~/so_duck_lib ~/.virtualenvs/open-duck-mini-runtime/bin/python -c "from soduck import handover; print(handover.not_brought_up() or str())"') || why=""
     fi
     [[ -z $why ]] || stop "not walking: $why" "The stop stays pressed. Do what it says, then run it again."          # before anything more is done by hand; the program itself looks too

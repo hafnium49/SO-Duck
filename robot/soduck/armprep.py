@@ -85,7 +85,7 @@ class Refused(RuntimeError):
 
 # ------------------------------------------------------------------ what a hand does
 # With a Japanese keyboard's input method on, y and n come as ｙ and ん, and digits in full width.
-KANA = {"ん": "n", "んn": "n", "の": "no", "いえs": "yes", "いぇs": "yes", "はい": "y", "いいえ": "n"}
+KANA = {"あ": "a", "ん": "n", "んn": "n", "の": "no", "いえs": "yes", "いぇs": "yes", "はい": "y", "いいえ": "n"}
 
 
 def typed(line):
@@ -371,7 +371,7 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
             raise Refused(f"{joint} is not as the table: see above. Press the stop, push every servo's plug home at both ends, then run the same command again; what was done stays done. Twice at the same servo: it does not keep its settings, and another one takes its place")
         done.append(joint)
         if not last:
-            while hands.ask(f"Write {config.ARM_IDS[joint]} on the servo that just turned ({joint}). Then press Enter. If you did not see which it was, type a and Enter: it turns once more.").strip().lower() == "a":
+            while hands.ask(f"Write {config.ARM_IDS[joint]} on the servo that just turned ({joint}). Then press Enter. If you did not see which it was, type a and Enter: it turns once more.").strip():
                 wait(1.0)                                # the eyes back on the servos
                 turn_again(bus, config.ARM_IDS[joint], wait)
         else:

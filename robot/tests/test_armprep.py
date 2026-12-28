@@ -104,7 +104,8 @@ def test_prepare_takes_the_seventh_alone_and_then_the_followers_six_in_one_chain
     assert len(list(tmp_path.glob("*_dump_*.json"))) == 7 and len(list(tmp_path.glob("*_after_*.json"))) == 7
 
 
-def test_a_servo_that_nobody_saw_turn_turns_once_more(tmp_path):
+@pytest.mark.parametrize("typed", ["a", "あ", "aa"])
+def test_a_servo_that_nobody_saw_turn_turns_once_more(tmp_path, typed):
     """Six alike lie on the table, and one shaft turns for some seconds while the person reads the screen: a guess builds two of them into each other's joints."""
     chain, port, turned = [SimServo(i) for i in range(1, 7)], Recorder([]), []
     act = plugs(port, chain, SimServo(1))
@@ -115,7 +116,7 @@ def test_a_servo_that_nobody_saw_turn_turns_once_more(tmp_path):
             assert "If you did not see which it was, type a" in text
             turned.append(len(port.together))
             port.together.clear()
-            return "a"
+            return typed
         if len(turned) == 2 and "Write 42" in text:
             turned.append(set(port.together))
         return None
