@@ -152,6 +152,7 @@ def posture_of(rows, gaps):
 def of_servo(i, rows, at_stop):
     """The servo that a stop names, up to the stop: whether it let go, was held, hung or only missed an answer shows here."""
     config_of, k = {**{v: ("leg_goal", n) for n, v in enumerate(config.LEG_IDS[j] for j in config.STUDY_LEGS)}, **{v: ("arm_goal", n) for n, v in enumerate(config.ARM_IDS[j] for j in config.ARM)}}, str(i)
+    rows = rows[:next((n for n, r in enumerate(rows) if r.get("stopped")), len(rows)) + 1]            # after the stop the program looks on for a second or three
     out, end = [f"\nServo {i} ({JOINTS.get(i, '?')}), which the stop names:"], rows[-1]["t"]
 
     def get(r, key):

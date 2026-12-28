@@ -68,7 +68,7 @@ IDLE_V = 0.5                            # (call) the servos' own voltage reading
 NO_WARMTH = "If the room is that cold, let the robot stand in a warm one for an hour. If it is not, servo {} does not read its own warmth, and nothing would stop it from burning: " + BUILDER
 COLD_C = 5                                             # (call) no lived-in room is colder, and a sensor that broke off reads 0
 STAND_OUT = ("Hold the angle gauge against the stand, set to zero on its board: the post's wide side reads 90 degrees and the plate under the belly level, "
-             "both within 0.3 from side to side, and the plate never nose up. Put card under the low side. The trunk lies 20 mm over the plate on each side. ")
+             "both within 0.3 from side to side, and the plate never nose up. Put card under the low side. The trunk lies with its sides 20 mm past the plate's edges, the same left and right. ")
 PLATE_MID = "Seen from above the plate lies 14 mm from each block, in front and behind, within 1 mm: a beam that points askew moves both legs. "
 SET_DOWN = "Lift the robot off, the tail first. " + STAND_OUT + "Set it down so, both feet in anew. "
 SET_DOWN_TIED = "Take the hold-down cord off and lift the robot off, the tail first. " + STAND_OUT + "Set it down so, both feet in anew, and the cord on again. "
@@ -409,7 +409,7 @@ def store_zeros(rig, moves, most=armprep.TOOTH_DEG / 2 + PAIR_DEG):
 def one_zero(name, table, by, most):
     was = math.degrees(float(table.get(name, 0.0)))
     if not (math.isfinite(by) and (abs(was + by) <= most or abs(was + by) <= abs(was) or abs(by) <= SEATED_DEG)):         # one that hardly moves was let through before
-        raise Stop(f"{name}: its zero would be {was + by:+.1f} degrees from its servo's middle, and a horn on the right tooth leaves at most {most:.0f}", "First see that the trunk lies in its place: the belly down on the tape, 20 mm over the plate on each side. If it reads so again, its horn is " + armprep.teeth(was + by) + " off" +
+        raise Stop(f"{name}: its zero would be {was + by:+.1f} degrees from its servo's middle, and a horn on the right tooth leaves at most {most:.0f}", "First see that the trunk lies in its place: the belly down on the tape, its sides 20 mm past the plate's edges, the same left and right. If it reads so again, its horn is " + armprep.teeth(was + by) + " off" +
                    (", or the part sits on its horn a quarter turn round" if abs(abs(was + by) - 90.0) < 12.0 else "") + ": take that servo out once more, bash robot/stage.sh prepare " + name +
                    " turns it to its place on the stand (Enter at the question about its number), and the horn goes on there (MAINTENANCE.md, Changing a servo, step 4)")
     return round(math.radians(was + by), 5)
@@ -430,14 +430,14 @@ def trim(rig, off, was):
     alike = (off[:5] + TWINS * off[5:]) / 2
     if not np.abs(alike).max() <= ALIKE_DEG:             # horns leave 7.2 in one leg, and hardly so much in both. Stored, a trunk 5 mm too high was two crooked knees
         rig.say(f"   both legs stand {np.abs(alike).max():.1f} degrees off alike at the {config.STUDY_LEGS[int(np.abs(alike).argmax())].split('_', 1)[1].replace('_', ' ')}: the trunk lies off its place. "
-                "The belly has to lie down on the plate's tape, 20 mm over the plate on each side, and the tail on the shelf")
+                "The belly has to lie down on the plate's tape, the trunk's sides 20 mm past the plate's edges, left and right alike, and the tail on the shelf")
         return False
     unset = "" if any(leg_table(armprep.load_config(rig.config)).values()) else ", and this Duck's configuration has no zeros against that"
     for _ in range(4):
         typed = armprep.typed(rig.hold_ask(
             f"\n>>> The legs read otherwise than the stand makes them, twice over: {', '.join(wide)}. A horn goes onto its shaft by teeth of {armprep.TOOTH_DEG:.0f} degrees, so a sound joint may sit up to half of that off{unset}. "
             "All ten zeros can be set from the stand, the sound ones too: most of them come out within 2 degrees and nearly all within 4. See first that all of this is so:\n"
-            "    - the belly lies down on the plate's tape, 20 mm over the plate on each side, within 2\n"
+            "    - the belly lies down on the plate's tape, its sides 20 mm past the plate's edges, left and right alike, within 2 mm\n"
             "    - the plate is 14 mm from each block, in front and behind\n"
             "    - each sole was inside its outline both times\n"
             "    - each leg has every screw tight and no bent part\n"

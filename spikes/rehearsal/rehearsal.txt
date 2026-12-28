@@ -1,4 +1,4 @@
-The bring-up rehearsed on the simulated bus, program 99fd93f. Nothing here is hardware.
+The bring-up rehearsed on the simulated bus, program bb825a4a. Nothing here is hardware.
 
 prepare: PASS: the seven servos are prepared. Next: CONVERSION.md.
 stage 1: PASS: stage 1. Every reading was inside its limit, after an end by hand at "Back to level".
@@ -8,11 +8,11 @@ stage 1: PASS: stage 1. Every reading was inside its limit, after an end by hand
     nearest to its limit: the program notices the lost gamepad after 0.60 of 1.2 s
 stage 2: PASS: stage 2. Every reading was inside its limit, after an end by hand at "wrist_flex: take hold".
     82 readings held against a limit; 50 prompts end with Enter, 0 without; 23 minutes on the robot's clock; torque left on: none
-    nearest to its limit: forearm_pitch: rests off its goal by 3.38 of 5.36 deg
+    nearest to its limit: forearm_pitch: rests off its goal by 3.43 of 5.36 deg
     nearest to its limit: the warmest servo after a minute's hold 30.00 of 55 C
     nearest to its limit: wrist_flex: rests off its goal by 1.23 of 2.44 deg
 stage 3: PASS: stage 3. Every reading was inside its limit, after an end by hand at "Let the weight hang".
-    395 readings held against a limit; 15 prompts end with Enter, 5 without; 35 minutes on the robot's clock; torque left on: none
+    453 readings held against a limit; 15 prompts end with Enter, 5 without; 35 minutes on the robot's clock; torque left on: none
     nearest to its limit: the latest arm joint (shoulder_pitch) beyond the middle one 70.16 of 80 ms
     nearest to its limit: so a walk needs a battery of 7.00 of 8.1 V
     nearest to its limit: walking posture: the arm off its target 0.30 of 1 deg
