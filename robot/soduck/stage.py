@@ -525,8 +525,10 @@ AT_STOP = {                                 # what to do with the robot itself w
     1: "The robot is safe as it stands: its servos have no power.",
     2: "If the arm holds itself, support it with one hand, then press the stop. " + ARM_DOWN,
     3: "The stand holds the body. If anything holds itself, support the arm with one hand, then press the stop. " + ARM_DOWN,
-    **dict.fromkeys((4, 5, 6), "If it stands by itself, first lift it onto its stand with both hands, its legs stiff as they are. Then hold the robot by its body with one hand and press the stop with the "
-                               "other: the arm drops. If it leans, or a leg has let go, press the stop where it is, and fold the arm onto the roof before you lift it."),
+    **dict.fromkeys((4, 5, 6), "If it stands on the floor with its legs stiff, a lean of some 15 degrees to its left after a walk included: bring the stand to a metre beside it if it is further off, and lay the "
+                               "stop on the floor between the two. Then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, onto its stand. With the arm stretched out it "
+                               "hangs nose down. On the stand hold it by its body with one hand and press the stop with the other: the arm drops. If it lies, leans further, or a leg has let go, do not lift it: "
+                               "press the stop where it is, one hand at its body if it still stands, and fold the arm onto the roof before you lift it."),
 }
 
 
@@ -662,7 +664,7 @@ def by_evidence(stop, drive, servos, progress):
         k, seen = ARM_PLACE[i], [r for r in seen[-config.LOOP_HZ // 2:] if r.get("arm_goal") is not None and r.get("present") is not None]
         apart = min((abs(float(r["arm_goal"][k]) - float(r["present"][len(config.LEG_IDS) + k])) for r in seen), default=0.0)
         if apart > math.radians(3.0) and max(abs(r["load"][i]) for r in seen) < 0.5 * min(limit, 1000 * settle.DUTY_PER_RAD_P * (now["P_Coefficient"] or 0) * apart):
-            return ("See that nothing touches the arm. But that servo hardly pushed, so more likely nothing held it: hold the robot by its body with one hand and press the stop with the other: the arm drops. The stop starts the servo anew. "
+            return ("See that nothing touches the arm. But that servo hardly pushed, so more likely nothing held it. The stop, pressed as said above, starts the servo anew. "
                     "If it stays behind once more, it gets a new one, prepared first, off the robot (MAINTENANCE.md, Changing a servo)")
     return None
 
@@ -857,8 +859,11 @@ def run(stage, steps, rig, again=False, now=lambda: time.strftime("%Y-%m-%d %H:%
     if stop is None:
         say(f"\nPASS: {called}. Every reading was inside its limit.")
         return 0
+    if stop.what == BY_HAND and stage > 1 and not held:      # at a prompt before the servos take hold
+        stop.do = "Press the stop and leave it pressed: no servo holds anything"
     if held or stage == 1:
-        say(f"\n{AT_STOP[stage]}" + (f" {rig.leave}" if rig.leave else ""))
+        first_that = stage in (2, 3)                     # a weight in the jaw comes off before the arm is lowered; the cube can wait
+        say("\n" + " ".join(t for t in (rig.leave if first_that else "", AT_STOP[stage], "" if first_that else rig.leave) if t))
     if stop is not None and stage > 1:
         kept(say, lambda: progress.ask(*sent_to(stop, stage)))
     first = next((n for n in range(1, stage) if not progress.passed(n)), stage)
