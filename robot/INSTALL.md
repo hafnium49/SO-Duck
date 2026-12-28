@@ -7,7 +7,7 @@ No SO-Duck has been built, and none of this has been done on a Pi. It is what st
 ## What is installed, and what is left alone
 
 - **Left alone:** the seller's copy of the walking program, its policy files and the IMU's calibration file. Going back to the old robot means starting that copy again ([below](#going-back-to-the-sellers-program)).
-- **Added to, never taken from:** `~/duck_config.json`, which both programs read. The bring-up adds keys of its own (`stage_1`, `arm_signs`, `arm_offsets`, `saturation`, `soles_untwist_deg`, `soles_alike_deg`, `hips_alike_deg`, `left_out`) and changes none of the seller's but one: the zero of a leg joint whose servo or horn was changed, if you say yes to it in stage 3. The file as it was is kept beside it as `duck_config.json.before_arm` before the first key goes in.
+- **Added to, never taken from:** `~/duck_config.json`, which both programs read. The bring-up adds keys of its own (`stage_1`, `arm_signs`, `arm_offsets`, `saturation`, `soles_untwist_deg`, `soles_alike_deg`, `hips_alike_deg`, `left_out`) and changes none of the seller's but one: the zero of a leg joint whose servo or horn was changed, or all ten where the legs read apart, if you say yes to it in stage 3. The file as it was is kept beside it as `duck_config.json.before_arm` before the first key goes in.
 - **Copied first:** the SD card, whole, before the first change (DESIGN 7.12). Where the Duck's user may not read the whole card, its home folder and the lists of what is installed.
 - **Installed beside it:**
   - this repository's `robot/` folder, as the Python package `soduck`;
@@ -138,7 +138,10 @@ The stages need nothing typed here. For anything else on the Pi, `python3` in th
 ## Going back to the seller's program
 
 1. On the PC, one command (`<the Duck>` as [above](#a-second-network)): `ssh -t <the Duck> 'cd ~/so_duck/robot && python3 -m soduck.boot on'`. It puts the login files back as they were.
-2. Leave `~/duck_config.json` as it is: the seller's program ignores the added keys. Its copy from before the arm, `duck_config.json.before_arm`, holds the legs' old zeros, and those are wrong for a leg whose servo or horn was changed since.
-3. `ssh -t <the Duck> 'sudo reboot'`, the robot on its stand: the seller's program starts by itself.
+2. The legs' zeros. The seller's program ignores the added keys of `~/duck_config.json`, but it walks with the zeros in it.
+   - No leg servo or horn was changed since stage 1: the file from before the arm goes back, `ssh -t <the Duck> 'cp ~/duck_config.json ~/duck_config.json.so-duck && cp ~/duck_config.json.before_arm ~/duck_config.json'`.
+   - One was changed: leave the file as it is. The old one is wrong for that leg.
+3. Only if the IMU's board was changed since stage 1: the new board's calibration goes to the seller's program too, which would otherwise lean by the old one's: `ssh -t <the Duck> 'for o in ~/Open_Duck_Mini_Runtime/scripts/imu_calib_data.pkl ~/Open_Duck_Mini_Runtime/imu_calib_data.pkl; do if [ -s $o ]; then cp $o $o.old-board; cp ~/so_duck/runtime/scripts/imu_calib_data.pkl $o; fi; done'`.
+4. **Not on the stand:** its blocks and its cord are for the robot with the arm, and the seller's program moves the legs and the head at once. The gamepad off. `ssh -t <the Duck> 'sudo reboot'`, then hold the Duck by its body, its soles on the floor, your fingers away from the hips, the knees and the neck. After a minute or two the legs and the head go to their standing pose and hold. If a joint goes anywhere else, the power switch off, and look at its horn's line. If all is right, the Duck is as it was: the gamepad on, and it walks as before.
 
 The seller's copy of the program was never changed. With the arm fitted, the old program must not run: it drives servos 30 to 33, which no longer exist, and it knows nothing of the arm. Going back is for a Duck with its head refitted.
