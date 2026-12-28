@@ -61,7 +61,7 @@ def test_a_loose_joint_in_the_legs_own_feed_is_seen_in_a_walk():
     judge(fed(6.6, 6.7))                                 # a battery that sags is another matter
     with pytest.raises(stage.Stop, match="the legs' servos read lower than the arm's by") as stop:
         judge(fed(6.1, 7.4))
-    assert "two tails" in stop.value.do
+    assert "10 A fuse" in stop.value.do
 
 
 def test_a_joint_that_trails_as_worn_gears_do_is_said():
