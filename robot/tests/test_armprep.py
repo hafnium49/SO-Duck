@@ -104,6 +104,27 @@ def test_prepare_takes_the_seventh_alone_and_then_the_followers_six_in_one_chain
     assert len(list(tmp_path.glob("*_dump_*.json"))) == 7 and len(list(tmp_path.glob("*_after_*.json"))) == 7
 
 
+@pytest.mark.parametrize("typed", ["a", "あ", "aa"])
+def test_a_servo_that_nobody_saw_turn_turns_once_more(tmp_path, typed):
+    """Six alike lie on the table, and one shaft turns for some seconds while the person reads the screen: a guess builds two of them into each other's joints."""
+    chain, port, turned = [SimServo(i) for i in range(1, 7)], Recorder([]), []
+    act = plugs(port, chain, SimServo(1))
+
+    def person(text):
+        act(text)
+        if "Write 42 on the servo" in text and len(turned) < 2:
+            assert "If you did not see which it was, type a" in text
+            turned.append(len(port.together))
+            port.together.clear()
+            return typed
+        if len(turned) == 2 and "Write 42" in text:
+            turned.append(set(port.together))
+        return None
+    code, said, _ = run_prepare(tmp_path, port, person)
+    assert code == 0 and turned[2] >= {(42,)} and turned[2] <= {(), (42,)}, turned
+    assert all(s.get("Torque_Enable") == 0 and s.get("Present_Position") == ft.CENTRE for s in chain)
+
+
 def test_prepare_goes_on_after_it_stopped_half_way(tmp_path):
     chain = [SimServo(i) for i in (40, 41, 3, 4, 5, 6)]
     seventh = SimServo(1)

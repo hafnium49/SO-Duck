@@ -18,15 +18,15 @@ TURNS_RAD_S = 0.2                    # 11 degrees a second
 TRIPS = re.compile(r"^(servo \d+: |something holds servo |feedback stop: |fallen: |battery critical|the battery reads|supply below|pickup stopped|IMU not working|no servo answers|the servo board's USB|another gamepad, |the .* reads \d+ C: let the legs cool)")
 WHAT_TO_DO = (                              # the first that matches the message
     (r"servo board's USB", USB_CABLE),
-    (r"let the legs cool", "Hold the robot by its body, support the arm and press the stop. Then ten minutes on its stand with the power off: nothing is wrong, the legs warm as they walk"),
+    (r"let the legs cool", "The stop pressed as said above, ten minutes on its stand with the power off: nothing is wrong, the legs warm as they walk"),
     (r"too hot", "Let it cool for ten minutes with the power off. If the same joint alone gets hot again, turn it by hand, the stop pressed: one that goes harder than its neighbours rubs somewhere: see that no cable or print touches it"),
-    (r"keep it until the arm is on its pad|goes back to its hub", "The arm goes no further, for the stage has ended: hold the robot by its body, support the arm and press the stop. Then see whether something held "
+    (r"keep it until the arm is on its pad|goes back to its hub", "The arm goes no further, for the stage has ended. The stop pressed as said above, see whether something held "
      "that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
-    (r"stands \d+ deg off its goal|leg stands far off", "Hold the robot by its body and press the stop. Then see whether something held that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
+    (r"stands \d+ deg off its goal|leg stands far off", "The stop pressed as said above, see whether something held that leg, or whether its horn slips on the servo: tighten the horn's screw (MAINTENANCE.md)"),
     (r"^something holds servo", "If something of yours is caught there, press the stop. Then see what held that joint, a cable, a block or the stand: it has to turn freely by hand, the stop pressed"),
     (r"^neither foot switch", "Set the robot on both feet. If it stands on them, a foot switch or its plug is at fault: stage 1 names it"),
     (r"feet are off their place", LEG_HELD),
-    (r"torque off by itself.*Take hold|no torque in servo [12]\d", "Hold the robot by its body, support the arm and press the stop. Then clear what blocked that servo and let it cool for ten minutes"),
+    (r"torque off by itself.*Take hold|no torque in servo [12]\d", "Hold the robot by its body with one hand and press the stop with the other: the arm drops. Then clear what blocked that servo and let it cool for ten minutes"),
     (r"no torque in servo|torque off by itself", "If the robot stands, hold it by its body. Support the arm, press the stop, then clear what blocked that servo and let it cool for ten minutes"),
     (r"no servo answers", ALL_SILENT),
     (r"d(id|oes) not answer|servos not answering|not read from", PLUGS),

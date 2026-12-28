@@ -85,7 +85,7 @@ class Refused(RuntimeError):
 
 # ------------------------------------------------------------------ what a hand does
 # With a Japanese keyboard's input method on, y and n come as ｙ and ん, and digits in full width.
-KANA = {"ん": "n", "んn": "n", "の": "no", "いえs": "yes", "いぇs": "yes", "はい": "y", "いいえ": "n"}
+KANA = {"あ": "a", "ん": "n", "んn": "n", "の": "no", "いえs": "yes", "いぇs": "yes", "はい": "y", "いいえ": "n"}
 
 
 def typed(line):
@@ -225,6 +225,15 @@ def prepare_one(bus, servo_id, joint, directory, say=print, wait=time.sleep, set
     return ok
 
 
+def turn_again(bus, servo_id, wait=time.sleep):
+    """Once more a little both ways, for a person who looked at the screen."""
+    bus.write_register(servo_id, "Torque_Enable", 1)
+    for offset in (WIGGLE_DEG, -WIGGLE_DEG, 0.0):
+        bus.write_register(servo_id, "Goal_Position", ft.rad_to_steps(math.radians(offset)))
+        wait(0.6)
+    bus.write_register(servo_id, "Torque_Enable", 0)
+
+
 def chain_of(found):
     """{joint: ID answering} when `found` is the follower's six, each once, on its old or its new ID; else None."""
     chain = {}
@@ -333,8 +342,8 @@ def _alone(bus, joint, found):
     if rate is not None:
         raise Refused(f"a servo answers at {rate} baud, and this robot's bus runs at 1000000: it was set up for something else. Start a session on this repository, and show it this line")
     if not found:
-        raise Refused("no servo answers. See that the stop is released, the supply is on and the one servo's plug is home at both ends, "
-                      "then run the same command again. Two servos on one ID look like none too: leave only one plugged in")
+        raise Refused("no servo answers. Press the stop, push the one servo's plug home at both ends, and see that the supply is on. "
+                      "Then run the same command again. Two servos on one ID look like none too: leave only one plugged in")
     if len(found) != 1:
         raise Refused(f"one servo wanted, {len(found)} IDs answer: {found}. Two servos on one ID also look like none or "
                       "a wrong one: leave only one plugged in")
@@ -359,20 +368,23 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
         firmware[joint] = before["Firmware_Major_Version"], before["Firmware_Minor_Version"]
         say(f"filed before writing anything: {file_registers(directory, servo_id, before)}")
         if not prepare_one(bus, servo_id, joint, directory, say, wait, before=before):
-            raise Refused(f"{joint} is not as the table: see above. Push every servo's plug home at both ends, then run the same command again; what was done stays done. Twice at the same servo: it does not keep its settings, and another one takes its place")
+            raise Refused(f"{joint} is not as the table: see above. Press the stop, push every servo's plug home at both ends, then run the same command again; what was done stays done. Twice at the same servo: it does not keep its settings, and another one takes its place")
         done.append(joint)
         if not last:
-            hands.ask(f"Write {config.ARM_IDS[joint]} on the servo that just turned ({joint}). Then press Enter.")
+            while hands.ask(f"Write {config.ARM_IDS[joint]} on the servo that just turned ({joint}). Then press Enter. If you did not see which it was, type a and Enter: it turns once more.").strip():
+                wait(1.0)                                # the eyes back on the servos
+                turn_again(bus, config.ARM_IDS[joint], wait)
         else:
             say(f"Write {config.ARM_IDS[joint]} on the servo that just turned ({joint}).")
 
     # the new one first, alone: a supply lead with + and - turned round then ends one servo, not seven
-    hands.ask("Servos out of any arm, nothing on their shafts, the stop between the supply and the board pressed: plug in only the new "
+    hands.ask("Servos out of any arm, nothing on their shafts. On each one's label or bag stands STS3215 with 7.4 V, and C001 if it names a type: C044 and C046 are too weak. "
+              "The board on dry wood or card, no wire end, screw or tool under or beside it. The stop between the supply and the board pressed: plug in only the new "
               "seventh servo, the one that was in no arm, so that a fault in the supply's lead meets one servo and not seven. Then put the supply's mains plug in "
               "and release the stop, then press Enter. It is the first power through your own wiring: if the servo or the board gets hot, smells or smokes, press the stop and pull the mains plug.")
     found = scan(bus) if reconnect is None else scan(reconnect())
     if not found:                               # mostly the stop, still pressed: that is no reason to begin again
-        hands.ask("The servo does not answer. Release the stop, see that the supply is on and that the plug is home at both ends, then press Enter.")
+        hands.ask("The servo does not answer. Press the stop, push the plug home at both ends, and see that the supply is on. Then release the stop and press Enter.")
         found = scan(bus) if reconnect is None else scan(reconnect())
     servo_id = _alone(bus, NEW_JOINT, found)
     if servo_id in FOLLOWER_IDS.values() and servo_id != 1:      # a new one answers on 1. Taken here, two would end as the seventh
@@ -380,10 +392,10 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     _supply(bus, [servo_id])
     _kind(bus, [servo_id], hands)
     one(NEW_JOINT, servo_id, last=True)
-    hands.ask("Press the stop, take that servo off, and plug the follower's six servos in one chain into the board. Release the stop, then press Enter.")
+    hands.ask("Press the stop, take that servo off, and plug the follower's six servos in one chain into the board. Lay them in a row, their shafts up, a flag of tape on each shaft: one after the other turns, and you write its number on it. Release the stop, then press Enter.")
     found = scan(bus) if reconnect is None else scan(reconnect())
     if not found:                               # seven servos one by one would be a poor way to find the stop still pressed
-        hands.ask("No servo answers. Release the stop, see that the supply is on and that each plug of the chain is home, then press Enter.")
+        hands.ask("No servo answers. Press the stop, push each plug of the chain home, and see that the supply is on. Then release the stop and press Enter.")
         found = scan(bus) if reconnect is None else scan(reconnect())
     chain = chain_of(found)
     if chain:

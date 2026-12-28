@@ -1063,6 +1063,91 @@ def test_a_command_that_ends_before_its_end_says_so(brought_up, what):
     assert code != 0 and "STOP: the command did not get to its end" in out, out
 
 
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+@pytest.mark.parametrize("what, half", [("1", ""), ("3", ""), ("4", ""), ("3", "contract")])
+def test_after_a_repair_too_the_duck_keeps_its_own_policy_until_the_new_one_is_here(brought_up, tmp_path, what, half):
+    """A repair takes the passes back that the question goes by: nothing was asked, stage 3 stopped at every try, and stage 1 threw the Duck's only policy away. A reviewer found it."""
+    import hashlib
+    shas = [hashlib.sha256(text).hexdigest() for text in (b"the first policy", b"the second policy")]
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": shas[1]}))
+    write(brought_up.pc / ".so-duck/policy.onnx", "the first policy")
+    write(brought_up.pc / ".so-duck/policy.found", shas[0] + "\n")
+    if half:                                             # its contract is still to come
+        write(brought_up.pc / "Downloads/new.onnx", "the second policy")
+    shutil.copytree(ROBOT / "soduck", brought_up.home / "so_duck/robot/soduck", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    code, out = brought_up(what, "\n\nn\nn\nn\n", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
+    assert code == 0 and "It goes on with the program and the policy that are on the Duck." in out, out
+    assert (brought_up.home / "so_duck/policy.onnx").read_text() == "as stage 5 passed with it" and not (brought_up.home / "so_duck.new").exists()
+
+
+@pytest.mark.parametrize("settled", [True, False])
+def test_a_walk_asks_what_is_open_and_goes_on_if_nothing_was_changed(brought_up, settled):
+    write(brought_up.pi / "open", "")
+    write(brought_up.home / ".virtualenvs/open-duck-mini-runtime/bin/python", VENV.replace("case $* in\n", """case $* in
+    *not_brought_up*) if [[ -e $PI/open ]]; then echo "bash robot/stage.sh walk asks, and says which"; else """ + ("" if settled else 'echo "stage 3 has not passed";') + """ :; fi;;
+    *"-m soduck asked"*) echo "a question"; rm "$PI/open"; echo '{"saved": 7}' > ~/so_duck_record/stages.json;;
+""", 1))
+    code, out = brought_up("walk", "\n\n")
+    assert "a question" in out and (brought_up.pi / "walked").exists() == settled and (code == 0) == settled, out
+    assert settled or "STOP: not walking: stage 3 has not passed" in out
+    assert json.loads((brought_up.pc / "so-duck-record/stages/stages.json").read_text())["saved"] == 7       # stage 2 goes by this copy, with the Duck switched off
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+@pytest.mark.parametrize("answer", ["n", "y"])
+def test_a_newer_version_whose_policy_is_not_here_yet_leaves_the_duck_its_own(brought_up, tmp_path, answer):
+    """The page says that n keeps what is on the Duck. The command stopped before it asked: a robot that only needed new cells stood still until the files came."""
+    import hashlib
+    shas = [hashlib.sha256(text).hexdigest() for text in (b"the first policy", b"the second policy")]
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": shas[1]}))
+    write(brought_up.pc / ".so-duck/policy.onnx", "the first policy")
+    write(brought_up.pc / ".so-duck/policy.found", shas[0] + "\n")
+    write(brought_up.home / "so_duck/robot/soduck/stage.py", "")
+    write(brought_up.home / ".virtualenvs/open-duck-mini-runtime/bin/python", VENV)
+    for _ in range(2):                                   # and at the second try too
+        code, out = brought_up("3", f"\n{answer}\nn\n", "other-program", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
+        assert "the Duck can go on with its own" in out, out
+        if answer == "n":
+            assert code == 0 and "It goes on with those on the Duck" in out and "--policy" in (brought_up.pi / "asked").read_text(), out
+        else:
+            assert code == 1 and "STOP: the walking policy's file is not on this PC" in out and "answer n" in out, out
+        assert (brought_up.home / "so_duck/policy.onnx").read_text() == "as stage 5 passed with it"
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+def test_the_policy_saved_while_the_command_waits_is_found(brought_up, tmp_path):
+    """It said what was missing, the file was put there, and after the Enter it stopped for want of it."""
+    import hashlib
+    shas = [hashlib.sha256(text).hexdigest() for text in (b"the first policy", b"the second policy")]
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": shas[1]}))
+    write(brought_up.pc / ".so-duck/policy.onnx", "the first policy")
+    write(brought_up.pc / ".so-duck/policy.found", shas[0] + "\n")
+    write(brought_up.home / "so_duck/robot/soduck/stage.py", "")
+    write(brought_up.home / ".virtualenvs/open-duck-mini-runtime/bin/python", VENV)
+    contract = json.dumps({"policy_sha256": shas[1]})
+    write(brought_up.pi / "bin" / "touch", f"""#!/bin/bash
+printf 'the second policy' > '{as_bash_has_it(brought_up.pc)}/new.onnx'; printf '%s' '{contract}' > '{as_bash_has_it(brought_up.pc)}/new.contract.json'
+exec /bin/touch "$@"
+""")
+    code, out = brought_up("3", "\ny\nn\n", "other-program", SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
+    assert "not on this PC" in out and "STOP" not in out and code == 0, out
+    assert (brought_up.home / "so_duck/policy.onnx").read_text() == "the second policy"
+
+
+@pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
+def test_stage_1_on_a_new_card_waits_for_no_policy(desk, tmp_path):
+    """Stage 1 does without it. With a newer version pulled and a card written anew it stopped for want of the file."""
+    import hashlib
+    shas = [hashlib.sha256(text).hexdigest() for text in (b"the first policy", b"the second policy")]
+    write(tmp_path / "walk_gate.json", json.dumps({"policy_sha256": shas[1]}))
+    write(desk.pc / ".so-duck/policy.onnx", "the first policy")
+    write(desk.pc / ".so-duck/policy.found", shas[0] + "\n")
+    write(desk.home / ".virtualenvs/open-duck-mini-runtime/bin/python", VENV)
+    code, out = desk("1", "\n" * 12, SODUCK_GATE=as_bash_has_it(tmp_path / "walk_gate.json"))
+    assert "note: the walking policy's file is not on this PC" in out and "STOP: the walking policy" not in out, out
+    assert (desk.pi / "asked").exists() and "--policy" not in (desk.pi / "asked").read_text(), out
+
+
 def test_a_walk_takes_stage_2s_findings_to_the_duck(brought_up):
     write(brought_up.pc / "so-duck-record/arm/stage2/for_the_duck.json", '{"passed": null}')
     code, out = brought_up("walk", "\n\n\n")
@@ -1088,11 +1173,12 @@ def test_the_zeros_come_back_onto_an_older_card_with_passes_too(desk, theirs):
 @pytest.mark.skipif(WINDOWS, reason="the stand-in Duck has no Python there")
 def test_stage_1_on_a_new_card_keeps_its_steps_when_the_connection_was_lost(desk):
     """Its count began at 1 while the PC had seen 80: after a lost connection the new card looked like an old copy, and the steps were gone."""
-    write(desk.pc / "so-duck-record/stages/stages.json", '{"saved": 80, "unmended": true}')
+    write(desk.pc / "so-duck-record/stages/stages.json", '{"saved": 80, "unmended": true, "look": true, "floor": 5}')
     code, out = desk("1", "\n\nn\n")
     own = desk.home / "so_duck_record/stages.json"
     assert code == 0 and json.loads(own.read_text())["saved"] >= 80 and "older copy" not in out, out
-    assert json.loads(own.read_text())["unmended"]                                      # what an inspection found is in the robot, not on its card
+    kept = json.loads(own.read_text())
+    assert kept["unmended"] and kept["look"] and kept["floor"] == 5                     # what an inspection found is in the robot, not on its card. So is a fall: the power cut in it can have damaged the card
     kept = stage.Progress(own.parent, stage.program_digest())
     kept.save()
     assert json.loads(own.read_text())["saved"] == 81

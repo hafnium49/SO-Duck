@@ -948,7 +948,7 @@ def voltage(rig, sheet):
     which it was lowered into, the gears' friction holds up to half of the load, and the motors may draw next to nothing."""
     drive = hub_at(rig, sheet, "study")
     jaw_closed(drive)                                    # closed it still stands 16 mm open: a thread is not held between the tips
-    rig.leave = "Take the weight and its thread off the jaw."      # whatever stops from here on says so
+    rig.leave = "One hand under the arm, take the weight and its thread off the jaw with the other."      # whatever stops from here on says so
     rig.ask("Tie the thread with the 100 g weight round the fixed jaw, just behind its tip, so that the weight hangs 15 to 20 cm below it, and wind up what is over: longer, it lies on the table at the end or catches on the robot on the way. A turn of tape over the knot. The arm stands still meanwhile.")
     rig.ask("Let the weight hang. Hands clear: on Enter the arm goes to its heaviest posture, by itself.")
     try:
@@ -1140,8 +1140,8 @@ SAME_SHEET = "The sheet is stage 4's, or another whose two 100 mm bars are 100 m
 TEMPLATE = "Open the mat on a level floor with a metre free all round it, lay the thin board on its middle, and tape the A3 floor template onto the board by its corners. "
 FIRST_STAND = ("The first stand under the policy is on the board on the play mat, as in stage 4: a fall there lands on foam. Open the mat on a level floor with a metre free all round it, and lay the thin board on its middle. Press on each corner of the board: if it rocks on a seam of the mat, move it. ")
 BARE_FLOOR = ("The robot stays on its stand for this. The walks are on a hard, level, bare floor with two metres clear, for on the mat the robot falls as it walks. Choose the place and measure it: lay the thin board on that floor and the angle gauge on the board. "
-              "Set the gauge to zero, then turn it end for end: it shows twice the slope now, and that may be 2 degrees at most, along the walk and across it. Mark the place with tape, clear of the play mat and 1.5 m from its middle at most: the stop's lead is 2 m long. A fall there most likely cracks the neck mount, so have the second printed one at hand. ")
-BEHIND = {("x", 1): "Walk along behind it.", ("x", -1): "It comes towards you: first move the PC and the leads aside, two metres behind you are clear too. Stand well back at the start, and step back before it.",
+              "Set the gauge to zero, then turn it end for end: it shows twice the slope now, and that may be 2 degrees at most, along the walk and across it. Mark the place with tape, on the stand's side of the play mat, clear of it and 1.5 m from its middle at most: the stop's lead is 2 m long. A fall there most likely cracks the neck mount, so have the second printed one at hand. ")
+BEHIND = {("x", 1): "Walk along behind it.", ("x", -1): "It comes towards you: see that the PC and the leads lie aside, and two metres behind you are clear too. Stand at its right rear corner and not straight behind it, your arm stretched out to the cord, and go back beside it in small steps.",
           ("y", 1): "Go along to that side with it, so that you stay behind it.", ("y", -1): "Go along to that side with it, so that you stay behind it.",
           ("yaw", 1): "Go round with it, so that you stay behind it and the cord does not wind round the arm.",
           ("yaw", -1): "Go round with it, so that you stay behind it and the cord does not wind round the arm."}
@@ -1321,7 +1321,7 @@ def mount_look(rig, sheet):
     whole(1, "Hold the body with one hand and rock the mount gently from side to side with the other, at the servo that it holds. It may give a little, like a spring. Does it do so without a knock or a click?",
             "The robot does not walk on: a neck screw's hole has worn, a screw has come loose, or a bracket has cracked. Look at the four neck screws and at the brackets with their screws (MAINTENANCE.md, Inside the body)")
     whole(2, "Now the two other parts that a walk tires. The forearm link: from the front and above, the short wall between the two arms of its fork, at the round end on the elbow servo's horn; from the front and below, "
-            "the lower arm's inner side and the foot of its cable clip; from behind and below, where that arm leaves the round end; and from the right into the round end's holes. Then the two inner corners where these arms meet the servo's holder, the lower one while a thumb pushes the end of the lower arm towards the servo, which opens a crack there. The shoulder part: from above and behind, the flat top of its upper round end, round the screws into the shoulder yaw servo's horn. Are both whole, with no crack, no white line and no broken paint line?", "The robot does not walk on: that part is changed for a new one (hollow/BUILD.md, Changing the forearm link and the shoulder part), and the second plate is printed again")
+            "the inner side of the fork's arm without the cable clip, and its corner with the web between the arms; from behind and below, where that arm leaves the round end; and from the right into the round end's holes. Then the two inner corners where these arms meet the servo's holder, the one of that same arm while a thumb pushes the arm's end towards the servo, which opens a crack there. The shoulder part: from above and behind, the flat top of its upper round end, round the screws into the shoulder yaw servo's horn. Are both whole, with no crack, no white line and no broken paint line?", "The robot does not walk on: that part is changed for a new one (hollow/BUILD.md, Changing the forearm link and the shoulder part), and the second plate is printed again")
     (rig.folder / WALKED).unlink(missing_ok=True)
 
 
@@ -1727,9 +1727,9 @@ def steps_of(rows):
 def walk_it(rig, drive, command, k, sign):
     """One command from the gamepad: the cycles walked on it, or None if the soles read too far off for any walk."""
     where = f"The robot is to walk {command['say']}: see that it has {ROOM[command['axis']]}. If it has not, " + (
-        "the stop goes to the place that has it first, then the robot, lifted as before, soles flat. " if getattr(rig, "walk_told", False) else
-        "first lay the stop beside a place that has it. Then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it down there, soles flat. ") + BEHIND[command['axis'], sign] + " "
-    walk = f"walk it {command['say']} for {command['seconds']:g} seconds, then let the stick go."
+        "the stop goes to the place that has it first, and the PC to its right, out of the walk's way, then the robot, lifted as before, soles flat. " if getattr(rig, "walk_told", False) else
+        "first lay the stop beside a place that has it, and the PC to its right, out of the walk's way. Then lift the robot by its sides, high up and close behind the arm, thumbs over the roof's edge, and set it down there, soles flat. ") + BEHIND[command['axis'], sign] + " "
+    walk = f"walk it {command['say']} for about {command['seconds']:g} seconds. Let the stick go when the gamepad shakes, after a metre, or when you have counted to {command['seconds'] + 3:g}, whichever comes first. If that was too soon, push it again: the seconds add up. If it still steps two seconds after you let go, take it by its body and press the stop."
     if getattr(rig, "walk_told", False):                 # the whole of it was said before the first walk
         rig.ask(where + f"The rest as before: bent down, the cord in a loose bow, the stop in that hand. After Enter press A on the gamepad and let it go, count to four, then {walk} If it goes another way, or steps on its spot, let the stick go and take it by its body, then press the stop.")
     else:
@@ -1759,6 +1759,8 @@ def one_walk(rig, sheet, drive, command, k, sign):
         walked = walk_it(rig, drive, command, k, sign)
         if walked is None:
             soles_judged(sheet, f"{command['say']}: before it", drive.controller.raw, drive.controller.floor)
+    drive.controller.shake()                             # nobody bent down behind the robot reads the PC. Before any reading can stop the stage with the stick still pushed
+    rig.say("\n>>> Let the stick go.")
     sheet.reading(f"{command['say']}: walked", walked * config.LOOP_S, "s", low=0.95 * command["seconds"], do="Press A and let it go, count to four while the robot stands, and only then push the stick, for the whole time")
     # a policy stands still on a command that is too small for it, or treads on the spot, and nothing else here would tell that from a walk
     told, further = on_command_rows(drive.rows, drive.controller, command), "Push the stick further over. If it does not walk all the same: " + BUILDER
@@ -1771,7 +1773,6 @@ def one_walk(rig, sheet, drive, command, k, sign):
                   do="One axis of the IMU's gyro reads nothing: the program would not see a fall about it. Run stage 1 again. " + BUILDER)
     if k == 2:
         sheet.reading(f"{command['say']}: turned that way by", sign * did["turned_deg"], "deg", low=TURNED_DEG_S * command["seconds"], do=further)
-    rig.say("\n>>> Let the stick go.")
     zero, still = None, False
     for _ in range(round(20 * config.LOOP_HZ)):
         row = drive.cycle()
@@ -1801,7 +1802,7 @@ def on_both_soles(rows, seconds=2.0):
 
 
 def stood_still(sheet, data, say, stopped, trembles=False):
-    sheet.reading(f"{say}: stands still after", stopped, "s", high=data["stop_s_max"], do="Hold the robot by its body, then press the stop. " + (TREMBLES if trembles else "If it stepped on with the sticks let go, a stick rests off its middle: "
+    sheet.reading(f"{say}: stands still after", stopped, "s", high=data["stop_s_max"], do=(TREMBLES if trembles else "If it stepped on with the sticks let go, a stick rests off its middle: "
                   "move it to its end and let it spring back a few times, and if it repeats, take another gamepad, whose controls bash robot/stage.sh gamepad learns"))
 
 
@@ -1831,6 +1832,7 @@ def walks(rig, sheet):
         stood_still(sheet, data, say, stopped, trembles)
         judge_walk(rig, sheet, rows, say)
         if k < 2:                                        # nothing on the robot sees how far it goes: one that steps on its spot reads like one that walks
+            rig.say("   The legs hold it now: the cord, the stop and the gamepad may lie on the floor beside it while you type")
             rig.yes(f"Did it go {say.split(',')[0]}, by the length of its foot at least?", sheet, "Push the stick further over. If it steps on its spot all the same: " + BUILDER)
         soles_since(rig, sheet, drive, say, soles)
         rig.progress.add_part(rig.stage, "walk " + say)
@@ -1946,7 +1948,8 @@ def pickups(rig, sheet):
         save_rows(rig, drive, f"pickup_{n}.jsonl")
         asked_twice(sheet, rows, f"pickup {n}")
         floor_check(sheet, rows, True, None, f"pickup {n}", drive.controller.arm, board=kept_board(rig), heavy=too_heavy(rig))
-        rig.yes("Is the cube in the gripper, and did the arm touch nothing but the cube on its way?", sheet, "Keep the record")
+        rig.yes("Is the cube in the gripper?", sheet, ON_THE_CUBE)
+        rig.yes("Did the arm touch nothing but the cube on its way?", sheet, "If it touched a cable, the tether or something that lay there, move that out of its way. If it touched the robot itself, the board or the floor, pick up nothing more: keep the record, start a session on this repository and say what it touched")
         rig.ask("Take hold of the cube. The jaw opens on Enter.")
         jaw_open(drive, 0.5)
         rig.ask("Take the cube away and your hand out of the jaw: the jaw closes on Enter.")

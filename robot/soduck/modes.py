@@ -1079,7 +1079,7 @@ class ModeMachine:
             self._steps_on += 1
             if not self.stepping_on:
                 self._say(out, "a leg servo does not answer: the robot steps on slowly, and may fall when it stops. "
-                          "Take hold of its body, then press A", True)
+                          "Take hold of its body, then press B", True)
             self.stepping_on = self._silent_said = True
             out.walk, out.paused = STEP_ON, self._policy_off(status)
             return out
@@ -1410,8 +1410,12 @@ class ModeMachine:
                 self._say(out, f"selected {self.targets[self.selected]}")
             if "go" in kinds and self.targets:
                 if not _near(status.at, self.hub):
-                    if self._back_to_hub(status, out):
-                        self._say(out, "back to the hub first: press A again there")
+                    pickup = self.library.get("hub_to_pickup")
+                    stopped = self._on_stopped(status)
+                    with_it = pickup is not None and (_near(status.at, pickup.postures[-1]) or stopped is not None and _jaw_held(*stopped))
+                    if self._back_to_hub(status, out):     # from a pickup nobody wants the next one: the second A would ask for it
+                        self._say(out, "back to the hub with what the jaw holds: hands away until it stands there" if with_it else
+                                  "back to the hub first: press A again there")
                 elif self.dropped is not None:   # said at the hub, before anything moves to a target
                     self._say(out, f"{self.dropped} is not stored at the {self.stance} stance: {self.targets[self.selected]} "
                                    "is selected now; press A again to go there", True)
