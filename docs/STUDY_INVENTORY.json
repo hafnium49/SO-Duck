@@ -117,8 +117,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 26575,
-      "sha256": "7d26dfc235b44fce0ce67b6c0f5db27faf5928c916060d43889c836dddbd751c"
+      "bytes": 28550,
+      "sha256": "1a9da7f21070d0e905b8994027a8cc6d056055c9690a41a769594df8faaa9922"
     },
     {
       "path": "DESIGN.md",
@@ -167,8 +167,8 @@
     },
     {
       "path": "WIRING.md",
-      "bytes": 62230,
-      "sha256": "7522c8e5ddf3ad6c1cd30d2a5bbcc880bd9565b4adc250b3ffe5ca1893379c47"
+      "bytes": 62534,
+      "sha256": "f51e1726d3ec14b67dd621a6f48f930873a79d55b7a2d7f74d281e5389749b71"
     },
     {
       "path": "archives/MANIFEST.json",
@@ -847,8 +847,8 @@
     },
     {
       "path": "hollow/BUILD.md",
-      "bytes": 59316,
-      "sha256": "691ae476a10f79a2f04d4c9d9975fdc7e46084efb3c2fedd58338549bd79bcc0"
+      "bytes": 59500,
+      "sha256": "992501fa84b0cbf7a0114eb8aafbdab122296a49b6aec901eadd06cd0ba74295"
     },
     {
       "path": "hollow/FABRICATION.md",
@@ -1982,8 +1982,8 @@
     },
     {
       "path": "robot/soduck/stage.py",
-      "bytes": 52987,
-      "sha256": "6816a251f09ae48b1c79bbae0929c2dc1a604780589551c0789fed282a99ebd5"
+      "bytes": 52961,
+      "sha256": "31f144af17987b12cd61241bb1c77b307a55bf76aeff7f2cda816cb673e6e367"
     },
     {
       "path": "robot/soduck/stage_arm.py",
@@ -2022,8 +2022,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 48941,
-      "sha256": "eb5c040fe2ab877a79ff731115910f2808a7923d356c4406cc7384b2d1b2f3c8"
+      "bytes": 49030,
+      "sha256": "fac9fb25639c51dae89776f67afb4935e9b41e1f4682a1d8ef254257f8c05a81"
     },
     {
       "path": "robot/tests/by_the_clock.py",
@@ -3741,5 +3741,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124032924
+  "total_bytes": 124035450
 }
