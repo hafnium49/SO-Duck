@@ -3448,7 +3448,7 @@
     {
       "path": "spikes/walking/play_reach.txt",
       "bytes": 2164,
-      "sha256": "f2b282e8bb848e28eb68de1e4367a0842a977d01128dd89c2b5ffce0393f51fa"
+      "sha256": "3d784b4654dbab6983208f2e894724099a1b1155776b57695d7557b184636d7b"
     },
     {
       "path": "spikes/walking/program.py",
@@ -3463,7 +3463,7 @@
     {
       "path": "spikes/walking/reach.txt",
       "bytes": 2009,
-      "sha256": "53f36a4ce88f2affe5f39302e61e2d725c21a41d4e99c5d07c3b2807291710af"
+      "sha256": "e55e5a1d71f27955d01a1e7eefd40a301cfb67c8f4f4f9bf26fb6b5cc0ea3ee4"
     },
     {
       "path": "spikes/walking/report.py",
@@ -3478,7 +3478,7 @@
     {
       "path": "spikes/walking/set_down.txt",
       "bytes": 2098,
-      "sha256": "c8aca4326fc02fddbae8ff8ad186ceee0a07134200aa3ee8467d53f5b8f668a3"
+      "sha256": "bccc3bb5f71210eea4938a8994c09e0fe54080f1db04b6106e1cf46b07840db7"
     },
     {
       "path": "spikes/walking/sim.py",
