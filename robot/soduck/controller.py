@@ -650,7 +650,7 @@ class Controller:
                 np.abs(np.mean(list(self.hub_seen)[-5:], 0) - self.upright.reference[0]).max() > HUB_STILL:
             self.upright.forget()        # it leaves the hub just as something has moved it
         self.hub_seen.clear()
-        return self.upright.update(self.legs, target, seen if self.open_n == 0 else None)
+        return self.upright.update(self.legs, target, None if lifted or self.open_n else seen)
 
     def _take_upright(self, seen, target):
         """How it stands at the hub, once that is sure: while it stood still, or else as the middle of its swing."""

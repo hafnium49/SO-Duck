@@ -959,6 +959,24 @@ def test_the_program_leans_against_it_on_a_reach_and_stands_as_before_at_the_hub
     assert np.allclose(run.c.machine.hold, STUDY.hub) and np.degrees(np.abs(run.c.upright.off)).max() < 0.01, run.said
 
 
+def test_a_swing_is_damped_before_upright_is_known_and_no_lean_is_leant_against():
+    """A reach asked for at once after a walk: upright takes seconds to settle, and with 1 degree of play the robot rocked until it fell."""
+    run, t = Run(), [0.0]
+    imu_of(run, tips=lambda: 2.0 + 1.5 * math.sin(2 * math.pi * 0.8 * t[0]))        # 2 degrees of it stay: that may be the floor
+    run.go("start", seconds=0.5)
+    run.go("go 13", seconds=1.0)
+    swing, leans = [], []
+    for _ in range(round(5.0 / config.LOOP_S)):
+        run.go(seconds=config.LOOP_S)
+        t[0] += config.LOOP_S
+        swing.append(math.sin(2 * math.pi * 0.8 * t[0]))
+        leans.append(np.degrees(run.c.upright.lean + run.c.upright.swing)[0])
+    assert run.c.upright.reference is None and run.c.machine.mode == "moving", run.said
+    swing, leans = np.array(swing[100:]), np.array(leans[100:])
+    assert np.corrcoef(swing, leans)[0, 1] > 0.8 and np.ptp(leans) > 0.8           # the legs lean it back as it swings ahead
+    assert abs(leans.mean()) < 0.1
+
+
 def test_an_imu_whose_board_stands_crooked_moves_no_leg():
     """Target 27 has the trunk 55 degrees over. What the board is off by at the hub it is off by there."""
     run = Run()
