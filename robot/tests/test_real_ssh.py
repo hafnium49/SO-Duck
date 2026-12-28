@@ -34,7 +34,7 @@ exec {real} -F none -o ProxyCommand="$way" -o UserKnownHostsFile={folder}/known 
     -o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes -o IdentityAgent=none -i {folder}/key "${{args[@]}}"
 """
 FORCED = """#!/bin/bash
-export PI={pi} HOME={pi}/home PATH={pi}/bin:$PATH FAULT=$(cat {pi}/fault) SODUCK_BOOT_WATCH=1 SODUCK_BOOT_WAIT=1
+export PI={pi} HOME={pi}/home PATH={pi}/bin:{python}:$PATH FAULT=$(cat {pi}/fault) SODUCK_BOOT_WATCH=1 SODUCK_BOOT_WAIT=1
 cd "$HOME"
 case $SSH_ORIGINAL_COMMAND in *sftp*) exec {sftp} -d "$HOME";; esac
 exec bash -c "$SSH_ORIGINAL_COMMAND"
@@ -47,7 +47,7 @@ def real(desk, tmp_path):  # noqa: F811
     folder.mkdir(mode=0o700)
     for name in ("host", "key"):
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "a test", "-f", folder / name], check=True)
-    write(folder / "forced", FORCED.format(pi=desk.pi, sftp=SFTP))
+    write(folder / "forced", FORCED.format(pi=desk.pi, sftp=SFTP, python=Path(sys.executable).parent))
     (folder / "sshd_config").write_text(f"""HostKey {folder}/host
 AuthorizedKeysFile {folder}/key.pub
 ForceCommand {folder}/forced
