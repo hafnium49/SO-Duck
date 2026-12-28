@@ -15,7 +15,7 @@ if __name__ == "__main__":
 import numpy as np
 
 from soduck import arm as armlib
-from soduck import config, controller, library, modes, settle
+from soduck import config, controller, library, modes, settle, simbus
 from soduck import feetech as ft
 from soduck import gamepad as gp
 from soduck.config import LOOP_S
@@ -42,6 +42,7 @@ class Watch:
     def __init__(self, run):
         self.run, self.on, self.was = run, {}, None
         self.excused = set()             # servos that a fault of ours let go or moves by itself
+        self.limp = set()                # ... or that came back without their torque: with it on again, they have to stay where they hang
         self.off_asked = -9.0            # when a shutdown was last asked for
         self.known, self.hold = None, None
         self.quiet_since = 0.0
@@ -55,7 +56,7 @@ class Watch:
         run, servos = self.run, self.run.port.servos
         m = run.c.machine
         on = {i: bool(s.get("Torque_Enable")) for i, s in servos.items()}
-        lost = [i for i in on if self.on.get(i) and not on[i] and i not in self.excused]
+        lost = [i for i in on if self.on.get(i) and not on[i] and i not in self.excused | self.limp]
         if lost and not (run.t - self.off_asked < 1.0 and not run.c.powered):
             raise Broken(f"servos {lost} lost their torque")
         at = {i: s.true_position * 360 / 4096 for i, s in servos.items()}
@@ -81,11 +82,12 @@ class Watch:
                 self.stands = hold.copy()
             elif np.degrees(np.abs(hold - self.stands)[10:]).max() > 8.0:
                 raise Broken(f"{self.rest[0]}, and the arm goes on")
-        # a flat battery with the arm off its pad is never left without a word
-        if len(run.said) != self.said:
-            self.said, self.quiet_since = len(run.said), run.t
-        if m.mode == "arm" and run.c.powered and run.c.battery.level == "critical" and run.t - self.quiet_since > 30.0:
-            raise Broken("a flat battery, the arm off its pad and at rest, and nothing said for 30 s")
+        # a flat battery is told, whatever else is wrong and said
+        if any("battery" in t for t in run.said[self.said:]) or not run.c.powered or run.c.battery.level != "critical" or m.mode in ("idle", "moving"):
+            self.quiet_since = run.t
+        self.said = len(run.said)
+        if run.t - self.quiet_since > 30.0:
+            raise Broken(f"a flat battery in {m.mode}, and no word of it for 30 s")
 
 
 class Story:
@@ -673,9 +675,34 @@ class Walks(Story):
 
 class LoosePlug:
     """And once in each story a plug of a servo chain has no contact: every servo behind it is silent and without power, and comes back
-    limp, with the settings that it keeps."""
+    limp, with the settings that it keeps. The arm falls without its torque; and in every other story a goal alone switches a servo on."""
     CHAINS = ([config.LEG_IDS[n] for n in config.LEGS_LEFT], [config.LEG_IDS[n] for n in config.LEGS_RIGHT], [*ARM_IDS, JAW])
     out = None
+
+    def __init__(self, seed, *more):
+        super().__init__(seed, *more)
+        self.lights = ["on"] if seed % 2 else []
+        for i in ARM_IDS:
+            self.falls(self.run.port.servos[i])
+
+    @staticmethod
+    def falls(servo):
+        step = servo.step
+
+        def stepped(dt):
+            step(dt)
+            load = servo.external_nm(servo)
+            if not servo.get("Torque_Enable") and abs(load) > 0.15:
+                servo.true_position += math.copysign(60.0 * dt * 4096 / 360, load)
+                servo.set("Present_Position", round(servo.true_position) % 4096)
+        servo.step = stepped
+
+    def tell(self):
+        was, simbus.GOAL = simbus.GOAL, self.lights
+        try:
+            return super().tell()
+        finally:
+            simbus.GOAL = was
 
     def fault(self):
         r, servos, run = self.random, self.run.port.servos, self.run
@@ -686,7 +713,8 @@ class LoosePlug:
         seconds, said = r.choice([0.02, 0.06, 0.2, 1.0, 4.0, None]), len(run.said)
         self.note(f"the plug before servo {behind[0]} is out {'for good' if seconds is None else f'for {seconds} s'}")
         self.was_held = True                             # a hand may be asked for at the end
-        self.watch.excused.update(behind)
+        self.watch.limp.update(behind)
+        self.watch.excused.update(set(behind) - set(ARM_IDS))
         for i in behind:
             servos[i].power_cycle()
             servos[i].mute = True

@@ -94,6 +94,7 @@ class HWI:
     fixture = None
 
     def __init__(self, duck_config=None, usb_port="/dev/ttyACM0", bus=None, offsets=None, arm_offsets=None, arm_signs=None):
+        self.no_goals = set()
         if bus is None:
             raw = getattr(duck_config, "json_config", None)
             # Use the same raw mapping as the standalone program, including singular legacy offsets.
@@ -314,7 +315,7 @@ class HWI:
         goals = {config.ARM_IDS[name]: self._arm_steps(name, a) for name, a in zip(config.ARM, angles)}
         if jaw is not None:
             goals[config.ARM_IDS[config.JAW]] = self._arm_steps(config.JAW, jaw)
-        self.bus.sync_write("Goal_Position", goals)
+        self.bus.sync_write("Goal_Position", {i: g for i, g in goals.items() if i not in self.no_goals})
 
     def set_legs(self, legs):
         """Goals for the ten legs in the study's order (left five, then right five), as the stored motions give them."""
