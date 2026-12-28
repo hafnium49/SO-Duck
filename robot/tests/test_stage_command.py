@@ -673,7 +673,7 @@ def test_the_ducks_computer_is_looked_at_before_it_is_taken_apart(desk):
     """The first contact comes while the head is still on; what stage 1 takes for granted was read only once the body was closed again."""
     code, out = desk("off", "\n")
     assert code == 0 and "differs from what the plan expects" in out and "- upstream's program is not in ~/Open_Duck_Mini_Runtime" in out, out
-    assert out.index("show it these lines") < out.index("The legs stay stiff then") < out.index("until the power switch is off") < out.index("Switch the power off now, one hand on the robot's body") and (desk.pi / "down").exists()
+    assert out.index("show it these lines") < out.index("The legs stay stiff") < out.index("wait for the line that says to switch the power off") < out.index("Switch the power off now, one hand on the robot's body") and (desk.pi / "down").exists()
     assert "BEST_WALK_ONNX_2.onnx is not beside" not in out and "imu_calib_data.pkl is not" not in out         # these two it has
     (desk.pi / "down").unlink()
     write(desk.home / "so_duck/robot/soduck/__init__.py", "")
