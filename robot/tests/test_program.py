@@ -248,7 +248,7 @@ def test_nobody_is_sent_back_to_the_gripper_in_the_three_seconds_before_a_park()
     run(m, st, [gp.Intent("park")], cycles=50, jaw_follows=False)
     st.jaw = 0.0
     said = [t for _ in range(120) for t in run(m, st, jaw_follows=False).messages]
-    assert said == ["the jaw is free: hands away, the arm sets off in three seconds"] and m.mode == "arm" and m.parking, said
+    assert said == ["hands away: the jaw is free, the arm moves in three seconds"] and m.mode == "arm" and m.parking, said
 
 
 @pytest.mark.parametrize("asked", ["go", "park"])
@@ -289,7 +289,7 @@ def test_a_press_in_the_three_seconds_before_a_park_is_not_told_that_the_arm_mov
     run(m, st, [gp.Intent("park")], cycles=50, jaw_follows=False)
     st.jaw = 0.0
     run(m, st, cycles=50, jaw_follows=False)
-    assert run(m, st, [gp.Intent("go")], jaw_follows=False).messages == ["the jaw is free: hands away, the arm sets off in three seconds"]
+    assert run(m, st, [gp.Intent("go")], jaw_follows=False).messages == ["hands away: the jaw is free, the arm moves in three seconds"]
 
 
 def test_a_wait_that_was_ended_does_not_slow_the_next_start():
@@ -678,7 +678,7 @@ def test_a_pickup_without_a_checked_way_back_is_a_dead_end_once_it_has_grasped()
     held = run(m, st, [gp.Intent("stop")], cycles=100) and st.present.copy()
     assert m.mode == "arm" and not np.allclose(held, pickup.postures[-1])
     out = run(m, st, [gp.Intent("go")])
-    assert "no checked way back from pickup with the jaw held: jog back, or support the arm by hand and use the stop" in out.messages and np.allclose(st.present, held)
+    assert "no checked way back from pickup with the jaw held: jog back, or hold the body, press the stop: the arm drops" in out.messages and np.allclose(st.present, held)
     assert m._stuck()
 
 
@@ -1266,13 +1266,13 @@ def test_a_fall_stops_the_policy_holds_everything_and_lowers_the_arms_limits(jaw
     accel[0] = 9.81 * np.array([math.sin(tilt), 0.0, math.cos(tilt)])
     step = cycle(n=20)
     assert c.machine.mode == "fallen" and not step.policy
-    assert any(text.startswith("fallen: holding where it is") for text in said)
+    assert any(text.startswith("fallen: press the stop now") for text in said)
     assert all(port.servos[config.ARM_IDS[n]].get("Torque_Limit") == ctl.FALL_TORQUE_LIMIT for n in config.ARM)
     assert port.servos[46].get("Torque_Limit") == min(ctl.FALL_TORQUE_LIMIT, jaw_limit)
     assert port.servos[20].get("Torque_Enable") == 1 and port.servos[42].get("Torque_Enable") == 1
     goals = {i: s.get("Goal_Position") for i, s in port.servos.items()}
     step = cycle("walk", "park", n=10)
-    assert c.machine.mode == "fallen" and not step.policy and "fallen: nothing moves until the stop and a restart" in said
+    assert c.machine.mode == "fallen" and not step.policy and "fallen: press the stop. Nothing moves until a restart" in said
     assert {i: s.get("Goal_Position") for i, s in port.servos.items()} == goals    # nothing moved
     accel[0] = np.array([0.0, 0.0, 9.81])                                           # set upright again: still fallen
     cycle("start", n=5)

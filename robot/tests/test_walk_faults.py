@@ -529,7 +529,7 @@ def test_the_a_that_was_asked_for_does_not_start_the_walk_again(walks, wait_s, w
     assert c.machine.paused
     steps = run(100, "pause")
     assert any(speed(s) > 0 for s in steps) == walks_on
-    assert any("press A again" in t for t in run.said) == (not walks_on)
+    assert any("Hands off, A again walks on" in t for t in run.said) == (not walks_on)
 
 
 # ------------------------------------------------------------------ a plug that comes and goes
@@ -588,7 +588,7 @@ def test_the_end_of_the_steps_is_told_when_the_link_or_a_park_ends_them(walks, h
     if how == "link":
         c.pad, c.pad_seen = types.SimpleNamespace(latest=None), True
     run(200, *(["park"] if how == "park" else []), mute=("left_knee",), stick=False)
-    assert any("hold it by its body" in t for t in run.said) and not c.machine.stepping_on
+    assert any("hold the robot by its body: it stops" in t for t in run.said) and not c.machine.stepping_on
     if how == "park":                                    # a leg that is not read never reads as standing still
         run(200, mute=("left_knee",))                    # a gamepad says "walk" in every cycle, whatever its stick does
         assert sum("the park waits for it" in t for t in run.said) == 1
