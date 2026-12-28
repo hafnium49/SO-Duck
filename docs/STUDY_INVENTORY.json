@@ -2227,8 +2227,8 @@
     },
     {
       "path": "robot/tests/test_real_ssh.py",
-      "bytes": 10786,
-      "sha256": "074f0193a47f597ae101b85e5d9816baa5f530e0c8f925751149c66c9ef1d9a7"
+      "bytes": 10884,
+      "sha256": "e1de3d479379395d989cdd9169c8f28440c7167108e94a0070c6649440e7b723"
     },
     {
       "path": "robot/tests/test_same_command_again.py",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124387498
+  "total_bytes": 124387596
 }
