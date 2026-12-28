@@ -5,11 +5,11 @@ The Ducks that walk: the first 24.
 | Stage 3 | Both soles off alike, the middle of 400 Ducks | 19 in 20 within | Falls, sound but for the zeros | With every other fault at once | Ducks that fell | Where |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | sets the zeros and takes out the soles' twist | 1.0 deg | 2.9 deg | 0 in 480 | 0 in 480 | 0 in 24 | nowhere |
-| takes out what both soles read alike as well | 0.6 deg | 1.5 deg | 0 in 480 | 1 in 480 | 1 in 24 | all, left 1 |
+| takes out what both soles read alike as well | 0.6 deg | 1.5 deg | 0 in 480 | 0 in 480 | 0 in 24 | nowhere |
 
 The Ducks that walk: the 24 of 400 whose soles both read furthest nose down without the last step.
 
 | Stage 3 | Both soles off alike, the middle of 400 Ducks | 19 in 20 within | Falls, sound but for the zeros | With every other fault at once | Ducks that fell | Where |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | sets the zeros and takes out the soles' twist | 1.0 deg | 2.9 deg | 6 in 480 | 17 in 480 | 13 in 24 | forward, right 11, forward 5, forward, left 3, forward, turn right 2, all, left 1, forward, turn left 1 |
-| takes out what both soles read alike as well | 0.6 deg | 1.5 deg | 0 in 480 | 2 in 480 | 1 in 24 | left, turn left 1, all, left 1 |
+| takes out what both soles read alike as well | 0.6 deg | 1.5 deg | 0 in 480 | 3 in 480 | 2 in 24 | all, left 2, left, turn left 1 |
