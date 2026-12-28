@@ -1058,6 +1058,7 @@ def test_a_robot_that_goes_over_with_its_stand_has_fallen(tmp_path, stopped):
     assert take(rig, 3, "soles", "study") == 1
     last, record = rig.verdict(3)
     assert stage.Progress(rig.record, stage.program_digest()).fell() == 3 and "After any fall" in record["do"], record
+    assert "where the robot lies" in "\n".join(rig.said[-6:]) and "The stand holds the body" not in "\n".join(rig.said), rig.said[-6:]
 
 
 def test_a_robot_that_rolls_onto_one_foot_as_it_reaches_is_no_turned_board(tmp_path):

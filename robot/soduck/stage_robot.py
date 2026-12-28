@@ -1363,7 +1363,7 @@ def on_its_stand(rig, drive, how):
             last = drive.run(0.5)
         crooked = lies in ("y", "yes") and not sits(rig, last)
         if crooked:
-            again = "It leans otherwise than it sat on its stand in stage 3, or a hand still moves it: hands off, and the stand onto a level place if the floor slopes. "
+            again = "It leans otherwise than it sat on its stand in stage 3, or a hand still moves it: hands off. If the floor slopes, lift the robot off first, then put the stand on a level place. "
             continue
         if carried and lies in ("y", "yes") and all(row.get("feet") == [False, False] for row in last):
             rig.on_floor = None

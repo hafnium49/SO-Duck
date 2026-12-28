@@ -111,11 +111,58 @@ def test_the_stops_trial_is_made_again_when_enter_came_early_or_the_board_was_ou
     code, said, person = run_prepare(tmp_path, port, hands)
     assert len(trials) == 2 and "USB cable" in [t for t in person.asked if "nothing unplugged yet" in t][1]
     assert code == (0 if back else 1) and any("whether the stop cuts the supply is not known" in t for t in said) == (not back), said[-3:]
+    assert any("Release the stop, still nothing unplugged" in t for t in person.asked) == (not back)
     trials[:] = []
     port, chain, seventh = Recorder([]), [SimServo(i) for i in range(1, 7)], SimServo(1)
     act = plugs(port, chain, seventh)
     code, said, _ = run_prepare(tmp_path / "early", port, lambda text: trials.append(1) if "nothing unplugged yet" in text and not trials else act(text))
     assert code == 0, said[-3:]
+
+
+@pytest.mark.parametrize("what, done", [("goes with its supply", True), ("the cable was out", True), ("the cable is broken", False), ("not in line", False)])
+def test_a_board_that_goes_away_with_its_supply_and_a_cable_that_was_out(what, done):
+    """Each opening of the port is its own: one that broke stays broken. A board that lives off the servos' supply would have ended every preparation."""
+    here = {"supply": True, "cable": True}
+
+    def opened():
+        port = SimPort([SimServo(43)])
+        write, was = port.write, here["cable"] and (here["supply"] or what != "goes with its supply")
+        if not was:
+            raise OSError("no such device")
+
+        def through(data):
+            nonlocal was
+            was = was and here["cable"] and (here["supply"] or what != "goes with its supply")
+            if not was:
+                raise OSError("device gone")
+            port.servos[43].mute = not here["supply"]
+            return write(data)
+        port.write = through
+        return Bus(port)
+    held, asked = {"bus": opened()}, []
+
+    class Lazy:
+        def __getattr__(self, name):
+            return getattr(held["bus"], name)
+
+    def ask(text):
+        asked.append(text)
+        if "Press the stop and leave" in text:
+            here["supply"] = what == "not in line"
+            here["cable"] = {"the cable was out": len(asked) > 1, "the cable is broken": False}.get(what, True)
+        elif "Release the stop" in text:
+            here["supply"] = True
+        elif "Press it again" in text:
+            here["supply"] = False
+    from types import SimpleNamespace
+    trial = lambda: armprep.cuts_the_supply(Lazy(), [43], SimpleNamespace(ask=ask), lambda s: None, lambda: held.update(bus=opened()))  # noqa: E731
+    if done:
+        trial()
+        assert not here["supply"]                                                    # the next prompt takes the servo off with the stop pressed
+    else:
+        with pytest.raises(armprep.Refused, match="still answers" if what == "not in line" else "USB cable home"):
+            trial()
+    assert len(asked) == {"goes with its supply": 4, "the cable is broken": 3}.get(what, 2), asked
 
 
 def test_a_servo_that_something_holds_is_not_called_one_that_forgets_its_settings(tmp_path):
@@ -130,7 +177,7 @@ def test_a_servo_that_something_holds_is_not_called_one_that_forgets_its_setting
         seventh.set("Present_Position", 1200)
     seventh.step = step
     code, said, _ = run_prepare(tmp_path, port, plugs(port, chain, seventh))
-    assert code == 1 and "take everything off its shaft" in " ".join(said) and not any("does not keep its settings" in t for t in said), said[-3:]
+    assert code == 1 and "take everything off its shaft" in " ".join(said) and not any("does not keep its settings" in t for t in said) and "another servo takes its place" in " ".join(said), said[-3:]
 
 
 def test_a_servo_goes_to_its_middle_slowly_and_one_that_something_holds_lets_go(tmp_path):

@@ -1832,8 +1832,8 @@
     },
     {
       "path": "robot/soduck/armprep.py",
-      "bytes": 58717,
-      "sha256": "de323281c28552854e1b16a7d756b01c3e53197cf30f4200fe75b13e92b86039"
+      "bytes": 59531,
+      "sha256": "e963ad65541c918435961bbf354201c63e36ce52a57aee70fc2747633ee0b25b"
     },
     {
       "path": "robot/soduck/bench.py",
@@ -1992,13 +1992,13 @@
     },
     {
       "path": "robot/soduck/stage.py",
-      "bytes": 58821,
-      "sha256": "b65652bc638fa09fe9471d78b8efd3fda1545a90f64911f0e2e0db1d314c02c0"
+      "bytes": 59096,
+      "sha256": "eaf975557cda3b9cf6e0c4ec85e0179dad538151dfdb3e02d60470beeb1e943a"
     },
     {
       "path": "robot/soduck/stage_arm.py",
-      "bytes": 32927,
-      "sha256": "9d231fe2eb39ee404e2da0bf07c45d80728854103b63c199bd711b418326312e"
+      "bytes": 32983,
+      "sha256": "c077858030217240db0cdad5101b1591187ca0ac69a82d52314524211cb97353"
     },
     {
       "path": "robot/soduck/stage_pi.py",
@@ -2007,8 +2007,8 @@
     },
     {
       "path": "robot/soduck/stage_robot.py",
-      "bytes": 154083,
-      "sha256": "2c96d0038bfb5c087728042bca2157b60ae322dd32dfcf12fd4d257cb95bd48a"
+      "bytes": 154113,
+      "sha256": "c96f5fe14b11d18eecd42d3febf98d8a933d35b677da66668ba3dd75dd9ded72"
     },
     {
       "path": "robot/soduck/support.py",
@@ -2092,8 +2092,8 @@
     },
     {
       "path": "robot/tests/test_armprep.py",
-      "bytes": 58598,
-      "sha256": "5c5e10160866b1bdc3b1de311fe81e800d07190c047b1fa6062bc0d850a2a16b"
+      "bytes": 60927,
+      "sha256": "669580c03ff11ebd5b56f3d85f3bffa8fdbf9d49f573dcea39ccaba1223c2da8"
     },
     {
       "path": "robot/tests/test_boot.py",
@@ -2277,8 +2277,8 @@
     },
     {
       "path": "robot/tests/test_stage_robot.py",
-      "bytes": 141291,
-      "sha256": "c549bbc330c4734b1a293fbb5121f7c9edaca55333ca6676fb58b482e1ddc2b0"
+      "bytes": 141426,
+      "sha256": "c6d6c116575ff31828bfab45bae7772741176f7bb8f6a5d8613f2297a78a1d35"
     },
     {
       "path": "robot/tests/test_stages.py",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124367628
+  "total_bytes": 124371267
 }

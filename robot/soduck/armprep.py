@@ -239,21 +239,38 @@ def turn_to(bus, servo_id, goal, wait=time.sleep):
         wait(config.LOOP_S)
         if k % 5 == 0 and (short := abs(bus.read_register(servo_id, "Present_Position") - asked) * 360 / ft.STEPS_PER_TURN) > LAGS_DEG:
             bus.write_register(servo_id, "Torque_Enable", 0)
-            raise Refused(f"servo {servo_id} stays {short:.0f} degrees behind as it turns: something hangs on its shaft or holds it. Press the stop, take everything off its shaft, then run the same command again; "
-                          "what was done stays done")
+            raise Refused(f"servo {servo_id} stays {short:.0f} degrees behind as it turns: something hangs on its shaft or holds it. Press the stop, take everything off its shaft, then run the same command again; what was done stays done. "
+                          "If nothing was on it and it says so again, turn the shaft by hand with the stop pressed: one that binds, slips or runs free is broken, and another servo takes its place")
 
 
-def cuts_the_supply(bus, ids, hands, wait):
-    """Before anything heavier than a bare servo moves: a stop that is not in the supply's lead stops nothing, and all the rest looks the same."""
+def cuts_the_supply(bus, ids, hands, wait, reconnect=None):
+    """Before anything heavier than a bare servo moves: a stop that is not in the supply's lead stops nothing, and all the rest looks the same.
+    Some boards go away from the PC with their supply. Those come back with it, and one whose USB cable is out does not."""
+    still = []
     for again in ("", "It was not to be told. Push the USB cable of the arm's board home, and press the stop until it stays down. "):
         hands.ask(f"{again}Press the stop and leave it pressed, nothing unplugged yet, then press Enter: it is tried now whether it cuts the supply.")
         wait(1.0)
+        if still is None:
+            _anew(reconnect)
         still = heard(bus, ids)
         if still == []:
             return
     if still:
         raise Refused(NOT_IN_LINE.format(", ".join(map(str, still))))
-    raise Refused("the arm's board does not answer with the stop pressed, so whether the stop cuts the supply is not known. Push the board's USB cable home at both ends, then run the same command again")
+    hands.ask("Release the stop, still nothing unplugged, then press Enter: it is seen whether the board comes back with its supply.")
+    wait(1.0)
+    _anew(reconnect)
+    if heard(bus, ids) != list(ids):
+        raise Refused("the arm's board does not answer, so whether the stop cuts the supply is not known. Push the board's USB cable home at both ends, then run the same command again")
+    hands.ask("It does, and the stop works. Press it again and leave it pressed, then press Enter.")
+
+
+def _anew(reconnect):
+    try:
+        if reconnect is not None:
+            reconnect()
+    except (BusError, OSError):
+        pass
 
 
 def heard(bus, ids):
@@ -432,7 +449,7 @@ def prepare(bus, directory, hands, say=print, wait=time.sleep, reconnect=None):
     _supply(bus, [servo_id])
     _kind(bus, [servo_id], hands)
     one(NEW_JOINT, servo_id, last=True)
-    cuts_the_supply(bus, [config.ARM_IDS[NEW_JOINT]], hands, wait)
+    cuts_the_supply(bus, [config.ARM_IDS[NEW_JOINT]], hands, wait, reconnect)
     hands.ask("Take that servo off, the stop still pressed, and plug the follower's six servos in one chain into the board. Lay them in a row, their shafts up, a flag of tape on each shaft: one after the other turns, and you write its number on it. Release the stop, then press Enter.")
     found = scan(bus) if reconnect is None else scan(reconnect())
     if not found:                               # seven servos one by one would be a poor way to find the stop still pressed
