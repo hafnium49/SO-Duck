@@ -643,7 +643,7 @@ class Controller:
         if lifted:
             self.upright.forget()
         at_rest = np.abs(self.upright.lean + self.upright.swing).max() < settling.UPRIGHT_REST
-        if at_hub and at_rest:           # nothing is leant against here: a hand may hold it, and it is this stand that counts
+        if at_hub and (at_rest or self.upright.reference is None):    # nothing is leant against here: a hand may hold it, and it is this stand that counts
             self._take_upright(seen, target)
             return self.upright.update(self.legs, target, None)
         if self.hub_seen and not self.rocks and self.upright.reference is not None and \
