@@ -2192,8 +2192,8 @@
     },
     {
       "path": "robot/tests/test_read_record.py",
-      "bytes": 26974,
-      "sha256": "f5df951e943ccd3c6cc88d6b609937f2c5e0aa561afd7ab35c856706e7c32c7c"
+      "bytes": 26969,
+      "sha256": "cf15d5676a8eab1a1a69acb036b281a399bb4a02beaa5f8e98552c6816c59133"
     },
     {
       "path": "robot/tests/test_real_imu.py",
@@ -3781,5 +3781,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124196989
+  "total_bytes": 124196984
 }

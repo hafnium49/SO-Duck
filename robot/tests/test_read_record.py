@@ -271,7 +271,7 @@ def test_a_joint_that_is_held_against_its_servo_keeps_its_advice(tmp_path):
     stop = stage.Stop("servo 44 (wrist_flex): 9.0 deg behind its target", "See that nothing touches the arm")
     for load, told in ((-280, None), (-60, "hardly pushed")):
         do = stage.by_evidence(stop, cycles(44, [load] * 60, 9.0), servos, progress)
-        assert do is None if told is None else told in do and "hold the robot by its body" in do and "arm" in stage.sent_to(stage.Stop(stop.what, do), 3)
+        assert do is None if told is None else told in do and "pressed as said above" in do and "arm" in stage.sent_to(stage.Stop(stop.what, do), 3)
     # Lowered onto something, the sag's correction and the lag cancel: the servo stands near its goal as sent, and a sound one pushes little
     assert stage.by_evidence(stop, cycles(44, [-60] * 60, 1.5), servos, progress) is None
     sagging = cycles(44, [-60] * 60, 9.0)
