@@ -146,6 +146,7 @@ UPRIGHT_FADE = math.radians(3.0)                       # rad/s: how fast it is g
 UPRIGHT_SPEED = math.radians(10.0)                     # rad/s: and how fast it changes at most. A swing of 2 degrees, once in 2 s, asks 6
 UPRIGHT_JUMP = math.radians(1.5)                       # (call) rad: further from one reading to the next, 75 deg/s, is one bad reading of the gyro and not the trunk
 JUMP_BACK, JUMP_S = math.radians(1.0), 2.0             # rad, s: then nothing changes until the departure is back so near to where it was, or for so long
+GAP = 10                                               # cycles: a reading after no more than these without one is still held against the last
 LEANT_JOINT = math.radians(6.0)                        # (call) rad: no leg joint is moved further for it. Near walking target 28, 3 degrees to a side would ask 12 of a knee
 
 
@@ -160,6 +161,7 @@ class Upright:
         self.reference, self.lean, self.off = None, np.zeros(2), np.zeros(10)
         self.at, self.moves, self.heavy = None, None, 0.0
         self.slow, self.swing = None, np.zeros(2)     # the departure without its quick part, and what is leant against that part
+        self.gap = 0                                  # cycles without a reading
         self.last, self.jumped, self.jumped_s = None, None, 0.0      # the departure a cycle ago; the one before a bad reading, and since when
 
     def stands(self, seen, target, pull=guard.G):
@@ -211,6 +213,7 @@ class Upright:
             self.lean = self.lean * max(0.0, 1.0 - UPRIGHT_FADE * self.dt / size) if size > 1e-9 else np.zeros(2)
         elif seen is not None:
             away = self.away(np.asarray(seen, float), up_in_trunk(self.arm, target))
+            self.gap = 0
             if not self._bad(away):
                 self.slow = away if self.slow is None else self.slow + self.dt / (SWING_S + self.dt) * (away - self.slow)
                 self.lean = np.clip(self.lean - UPRIGHT_GAIN * self.dt * away, -UPRIGHT_BOUND, UPRIGHT_BOUND)
@@ -218,7 +221,9 @@ class Upright:
                 step = self.lean + self.swing - was
                 self.swing += was + step * min(1.0, UPRIGHT_SPEED * self.dt / max(np.linalg.norm(step), 1e-9)) - (self.lean + self.swing)
         else:
-            self.last = None                             # after a gap nothing tells a jump
+            self.gap += 1
+            if self.gap > GAP:                           # after a long one nothing tells a jump
+                self.last = None
         lean = self.lean + self.swing
         if not lean.any():
             self.off = np.zeros(10)

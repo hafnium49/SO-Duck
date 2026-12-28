@@ -1034,7 +1034,7 @@ def test_just_after_a_hand_has_let_go_nothing_is_known_and_nothing_leant():
     assert run.c.machine.mode == "arm" and true_lean(run) < 0.2, run.said
 
 
-@pytest.mark.parametrize("after", (1.5, 4.0))
+@pytest.mark.parametrize("after", (1.5, 5.0))
 def test_a_bad_reading_as_it_starts_does_not_become_its_upright(after):
     run, bad = Run(), [0.0]
     imu_of(run)
@@ -1067,12 +1067,48 @@ def test_what_is_leant_against_stays_at_the_hub_and_does_not_add_up():
     assert math.degrees(math.acos(min(1.0, up @ settle.up_in_trunk(ARM, STUDY.hub[:10])))) < 0.3
 
 
-def test_a_trunk_that_never_stands_still_has_the_middle_of_its_swing_as_upright():
+@pytest.mark.parametrize("size", (0.6, 1.5))
+@pytest.mark.parametrize("period", (1.6, 1.8, 2.0, 2.2, 2.4, 2.7))
+def test_a_trunk_that_never_stands_still_has_the_middle_of_its_swing_as_upright(size, period):
+    """With means over 2.2 s that had to agree within 0.06 degrees, only a swing of 2.2 s ever got one."""
     run = Run()
-    imu_of(run, tips=lambda: 1.0 * math.sin(2 * math.pi * run.t / 2.2))            # nothing damps this one: it is not the legs that make it
-    run.go("start", seconds=8.0)
+    imu_of(run, tips=lambda: size * math.sin(2 * math.pi * run.t / period))        # nothing damps this one: it is not the legs that make it
+    run.go("start", seconds=9.0)
+    assert run.c.upright.reference is not None
     read, _ = run.c.upright.reference
-    assert math.degrees(math.acos(min(1.0, read @ settle.up_in_trunk(ARM, STUDY.hub[:10])))) < 0.4
+    assert math.degrees(math.acos(min(1.0, read @ settle.up_in_trunk(ARM, STUDY.hub[:10])))) < 0.3 * size
+
+
+@pytest.mark.parametrize("held, wait", ((2.0, 0.0), (2.0, 0.4), (0.9, 0.2), (0.9, 0.6)))
+def test_a_reach_typed_as_a_hand_lets_go_leans_against_nothing_wrong(held, wait):
+    run, tips = Run(), [held]
+    imu_of(run, tips=lambda: tips[0])
+    run.go("start", seconds=4.0)
+    for i in range(10):
+        tips[0] = held * (1 - (i + 1) / 10)
+        run.go(seconds=0.02)
+    run.go(seconds=wait)
+    run.go("go 13", seconds=22.0)
+    assert run.c.machine.mode == "arm" and true_lean(run) < 0.2, run.said
+
+
+def test_a_bad_reading_after_a_missing_one_is_bad_too():
+    run, wrong = Run(), []
+    imu_of(run)
+    plain = run.c.imu
+
+    def read():
+        out = plain()
+        return wrong.pop(0)(out) if wrong else out
+    run.c.imu = read
+    run.go("start", seconds=5.0)
+    run.go("go 13", seconds=22.0)
+    was, worst = run.c.upright.off.copy(), 0.0
+    wrong[:] = [lambda out: None, lambda out: out + np.r_[np.zeros(3), 3.0, 0.0, 0.0]]
+    for _ in range(round(3.0 / config.LOOP_S)):
+        run.go(seconds=config.LOOP_S)
+        worst = max(worst, np.degrees(np.abs(run.c.upright.off - was)).max())
+    assert worst < 0.8, (worst, run.said)
 
 
 @pytest.mark.parametrize("target", ("13", "27"))
