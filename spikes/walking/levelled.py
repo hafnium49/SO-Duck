@@ -26,13 +26,13 @@ from together import so_duck
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "stand"))
 from stand import legs_for, tilted  # noqa: E402
 
-ANKLES = [config.STUDY_LEGS.index(f"{side}_ankle") for side in ("left", "right")]
+ANKLES, HIPS = ([config.STUDY_LEGS.index(f"{side}_{joint}") for side in ("left", "right")] for joint in ("ankle", "hip_roll"))
 ROBOTS = {"sound": sim.Robot(accel_bias=0.0), "every other fault": trials.WORST["all together 1"]}
 HORN, LEAN, MM, BOARD, READ = 7.2, 2.0, 2.0, 2.0, 0.3
 
 
 def duck(n):
-    """By how much the ten joints read too far (deg) after stage 3: as it was, and with both ankles levelled. sim.py counts a joint's own error the other way round."""
+    """By how much the ten joints read too far (deg) after stage 3: as it was, and with both ankles and both hips levelled. sim.py counts a joint's own error the other way round."""
     rng, arm, hub, twins = np.random.default_rng(n), armlib.load_arm(), stage_robot.hub_legs(), stage_robot.TWINS
     horn = rng.uniform(-HORN, HORN, 10)
     roll, pitch, yaw = rng.uniform(-LEAN, LEAN, 3)
@@ -43,13 +43,17 @@ def duck(n):
     common = stage_robot.TRUNK_SHARE * alike
     left = horn - (off - np.concatenate([common, twins * common]))
     off = place + left + rng.uniform(-READ, READ, 10)
-    twist = stage_robot.twist_of(off) / 2
-    left[ANKLES] -= twist, -twist
     board = rng.uniform(-BOARD, BOARD, 2)
     v = tilted(roll + board[0], pitch + board[1])[:3, :3].T @ (0.0, 0.0, 9.81)
-    level = left.copy()
-    level[ANKLES] -= stage_robot.alike_of(off, v)
-    return left, level
+    ankles, hips = stage_robot.alike_of(off, v)
+    out = []
+    for step in (False, True):
+        by = np.zeros(10)
+        by[ANKLES], by[HIPS] = (ankles, hips) if step else (0.0, 0.0)
+        twist = stage_robot.twist_of(off - by) / 2
+        by[ANKLES] += twist, -twist
+        out.append(left - by)
+    return out
 
 
 def soles(left):

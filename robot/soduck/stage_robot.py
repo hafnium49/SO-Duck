@@ -303,6 +303,15 @@ def stage_3s_twist(rig):
     return twist_of(stage_3s_legs(rig))
 
 
+def levelled(rig, off):
+    """The legs' readings off the hub (deg) as they are once both_alike has moved the zeros. Toes that turn in make of two hips off alike a twist
+    between the soles, a third of it, which is gone then."""
+    saved, off = armprep.load_config(rig.config), np.array(off, dtype=float)
+    for key, joint in ((hwi_at.ALIKE, "ankle"), (hwi_at.SIDEWAYS, "hip_roll")):
+        off[[config.STUDY_LEGS.index(f"{side}_{joint}") for side in ("left", "right")]] -= float(saved.get(key, 0.0))
+    return off
+
+
 def idle_volts(rig, sheet):
     """Each servo's own reading of the supply while nothing draws current, so that all stand at one voltage. Stage 2 held the arm's
     seven against a regulated supply; here the legs' are held against them, and later readings are taken from these."""
@@ -591,7 +600,7 @@ def soles_and_level(rig, sheet):
     pressed = twist_of(off)
     flat = "Clean both blocks and soles, and push both soles flat onto them"
     level = (0.0, 0.0, 1.0)
-    other = max(abs(pressed - stage_3s_twist(rig)), abs(alike_of(off, level) - alike_of(stage_3s_legs(rig), level)), key=lambda d: (not math.isfinite(d), d))
+    other = max(abs(pressed - stage_3s_twist(rig)), *np.abs(np.subtract(alike_of(off, level), alike_of(stage_3s_legs(rig), level))), key=lambda d: (not math.isfinite(d), d))
     if not other <= SEATED_DEG:      # a foot not quite down, one time in ten, or both heels alike: once more, as every other reading of the soles
         rig.ask(f"The soles read {other:.1f} degrees otherwise than a moment ago. Press each heel and each toe down onto its block, one after the other, then lay a hand across both feet, and keep it there for the Enter.")
         sheet.note("the soles' twist before it was read once more", round(pressed, 2), f"{pressed:.2f} deg")
@@ -609,30 +618,35 @@ def soles_and_level(rig, sheet):
     sheet.reading("the trunk leans on the stand by", lean(v, (0.0, 0.0, 1.0)), "deg", high=LEVEL_DEG,
                   do="See that the belly lies on the stand's plate and the tail on the shelf, and the stand as the gauge asks. If it stays, the IMU reads so, or its board sits tilted in the body: " + BUILDER)
     both_alike(rig, sheet, off, v)
+    keep_untwist(rig, twist_of(levelled(rig, off)) / 2)
     armprep.merge_config(rig.config, stage_3_up=[round(float(a), 3) for a in v])         # on a floor that slopes the other way than the IMU's board the two would hide each other
 
 
 def alike_of(off, v):
-    """How far both soles read nose up alike (deg) on level blocks: hip, knee and ankle add up to it, wherever the trunk stands on the plate.
-    Once by a trunk that lies level, once by the accelerometer. The one takes the trunk's lean along, the other the lean of the IMU's
-    board: neither is known apart, so the middle of the two."""
-    arm, legs = armlib.load_arm(), hub_legs() + np.radians(off)
-    return float(np.mean([armlib.soles_off(arm, legs, up) for up in ((0.0, 0.0, 1.0), v)]))
+    """How far both soles read off level alike on level blocks (deg): nose up, which hip, knee and ankle add up to, and sideways, which is the
+    hips' roll alone, wherever the trunk stands on the plate. Once by a trunk that lies level, once by the accelerometer. The one takes the
+    trunk's lean along, the other the lean of the IMU's board: neither is known apart, so the middle of the two."""
+    arm, legs, ups = armlib.load_arm(), hub_legs() + np.radians(off), ((0.0, 0.0, 1.0), v)
+    rolled = legs + math.radians(1.0) * np.array([n.endswith("hip_roll") for n in config.STUDY_LEGS])
+    sideways = [armlib.floor_off(arm, legs, up)[1] / (armlib.floor_off(arm, rolled, up)[1] - armlib.floor_off(arm, legs, up)[1]) for up in ups]
+    return float(np.mean([armlib.soles_off(arm, legs, up) for up in ups])), float(np.mean(sideways))
 
 
 def both_alike(rig, sheet, off, v):
-    """Zeros that are off alike in both legs, out of the ankles: no comparison of the legs shows them. With both ankles 2.5 deg off
+    """Zeros that are off alike in both legs, out of the ankles and the hips' roll: no comparison of the legs shows them. With both ankles 2.5 deg off
     one way, and play and friction in the gears, robots with every other fault as well fell in one walk of eight (spikes/walking/together.py). Which of the three joints is off does not show, and
-    need not: hip or knee off, and the ankle against it, walks as a sound leg does."""
+    need not: hip or knee off, and the ankle against it, walks as a sound leg does. Sideways it is the hips' alone, and each degree there takes 4 mm
+    from what a far reach has to stand on."""
     alike = alike_of(off, v)
-    sheet.reading("both soles nose up or down alike by", abs(alike), "deg", high=hwi_at.ALIKE_MOST_DEG,
-                  do="Hold the gauge to the plate and to both blocks. If they are level, both legs' zeros are off alike. " + BUILDER, redo="zeros")
-    if abs(alike) <= hwi_at.ALIKE_MOST_DEG:
-        alike = round(alike, 2) + 0.0
-        was = armprep.load_config(rig.config).get(hwi_at.ALIKE, 0.0)
-        armprep.merge_config(rig.config, **{hwi_at.ALIKE: alike})
-        rig.held.controller.hwi.level_soles(alike - was)               # the program runs already, with the value of before; no servo has torque
-        sheet.note("both ankles' zeros moved alike", alike, f"{alike:+.2f} deg")
+    do = "Hold the gauge to the plate and to both blocks. If they are level, both legs' zeros are off alike. " + BUILDER
+    for how, by in zip(("nose up or down", "sideways"), alike):
+        sheet.reading(f"both soles {how} alike by", abs(by), "deg", high=hwi_at.ALIKE_MOST_DEG, do=do, redo="zeros")
+    if max(map(abs, alike)) <= hwi_at.ALIKE_MOST_DEG:              # not a number was stopped above
+        alike, saved = [round(by, 2) + 0.0 for by in alike], armprep.load_config(rig.config)
+        was = [saved.get(key, 0.0) for key in (hwi_at.ALIKE, hwi_at.SIDEWAYS)]
+        armprep.merge_config(rig.config, **dict(zip((hwi_at.ALIKE, hwi_at.SIDEWAYS), alike)))
+        rig.held.controller.hwi.level_soles(*np.subtract(alike, was).tolist())               # the program runs already, with the values of before; no servo has torque
+        sheet.note("the zeros of both ankles, and of both hips' roll, moved alike", alike, f"{alike[0]:+.2f} and {alike[1]:+.2f} deg")
 
 
 def too_heavy(rig):
@@ -1531,7 +1545,7 @@ def read_soles(drive, seconds=6.0):
 def soles_since(rig, sheet, drive, when, soles):
     """The soles as they were just read against stage 3's, and the correction kept. A horn that slips in a walk or a reach leaves the
     policy walking, on a zero that is no longer true. A foot on the cord reads like a slip, so that is looked at once more."""
-    was = stage_3s_twist(rig)
+    was = twist_of(levelled(rig, stage_3s_legs(rig)))
     changed, floor_was = np.subtract(*soles) - was, None
     if not (abs(changed) <= SOLES_DEG and modes_at.soles_level(soles) and modes_at.floor_level(drive.controller.floor)):
         floor_was = drive.controller.floor
