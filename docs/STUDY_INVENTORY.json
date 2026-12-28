@@ -3198,7 +3198,7 @@
     {
       "path": "spikes/rehearsal/rehearsal.txt",
       "bytes": 3244,
-      "sha256": "495425a8a7b65777b124b199ac0d15c6278cec2c705640c81fdc4d90c33989e6"
+      "sha256": "a825d2019dd2c9b55945072fc18bfcc870d7fbe58cf46001907d9659c588f80b"
     },
     {
       "path": "spikes/rehearsal/rehearse.py",
@@ -3218,7 +3218,7 @@
     {
       "path": "spikes/rehearsal/sound.json",
       "bytes": 60149,
-      "sha256": "e94d9f5af869c73c3a8f492aadc849379bc43ecd0b58c9181e8e2f8c01f9f229"
+      "sha256": "58171a3745cf5ae81ea575bf13c9020b4b59c20b9ec67c3be598246e2ee8b44e"
     },
     {
       "path": "spikes/rehearsal/windows_pc.sh",
