@@ -1782,8 +1782,8 @@
     },
     {
       "path": "robot/README.md",
-      "bytes": 42467,
-      "sha256": "0fcb2a72d22a59070c40291b42ec663295ba89cce74f7734b8e24bb098e55617"
+      "bytes": 42531,
+      "sha256": "c78d1ead1eef5ac5766eea6257bda09ef19e81166ae7cfa907d5b18f93f174a8"
     },
     {
       "path": "robot/duck_ssh.sh",
@@ -1872,8 +1872,8 @@
     },
     {
       "path": "robot/soduck/controller.py",
-      "bytes": 87697,
-      "sha256": "9075225fb2d6c1953fd73488643f6fdbe4db7782eb24be7fa45aa7a80a01ede1"
+      "bytes": 87702,
+      "sha256": "cc146e61f8620ffbdf68791493b29219cc33672a976c6f4e2911e4739b165653"
     },
     {
       "path": "robot/soduck/data/cleared/1d051b88ef82c6c5636579ae129f4019be2c57b5517b8963f547b5f0de8dc1ea.json",
@@ -1982,8 +1982,8 @@
     },
     {
       "path": "robot/soduck/settle.py",
-      "bytes": 32743,
-      "sha256": "efafffb4834dfdc8c2551db187d83496d8cf8b117d902787445d7a80beac073d"
+      "bytes": 33283,
+      "sha256": "242822ccdc24a9712020fcffeca9a4d739df5ccc421182f542a4eb6cc9a2aea1"
     },
     {
       "path": "robot/soduck/simbus.py",
@@ -2242,8 +2242,8 @@
     },
     {
       "path": "robot/tests/test_settle.py",
-      "bytes": 60499,
-      "sha256": "857157cb85c400ed1aab42cb787faf1ca80acafc58c44daa48a8e5e6bb4e1a5c"
+      "bytes": 61537,
+      "sha256": "bc6096ac1d6be0bde5e19c51d21d1451dc2fbce8606cf869e156bfac24086ca7"
     },
     {
       "path": "robot/tests/test_soles.py",
@@ -3322,8 +3322,8 @@
     },
     {
       "path": "spikes/walking/REPORT.md",
-      "bytes": 67247,
-      "sha256": "76bb5e9bdb52448148b6c6cb5480c5667e49434195384764cbe090efe3b6c178"
+      "bytes": 67695,
+      "sha256": "afbec3cb2739eed27774b59b1ecbece0ff806af118d76069565255a5b2dbc1b1"
     },
     {
       "path": "spikes/walking/alike.py",
@@ -3442,8 +3442,8 @@
     },
     {
       "path": "spikes/walking/play.txt",
-      "bytes": 3440,
-      "sha256": "10b9bc2be152f70a01a367778baae47c7622a643cbcfa6304eec367785f69bc0"
+      "bytes": 3364,
+      "sha256": "b78b5922289407a59418ec25c0a0ae12f9c9d38ed248d0bb0ef10e817ada9a3b"
     },
     {
       "path": "spikes/walking/play_reach.txt",
@@ -3786,5 +3786,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124457620
+  "total_bytes": 124459639
 }
