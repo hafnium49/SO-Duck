@@ -461,8 +461,16 @@ for_a_session() {  # the folder of the stage's results on this PC: names the one
     echo "If a session is to look into it, give it this one file: $file"
 }
 
+first_look() {  # before the program of this repository is on the Duck: whether its computer is what stage 1 takes for granted, while its head is still on
+    local said code=0
+    said=$(ssh "${opts[@]}" "$target" '[[ ! -e ~/so_duck/robot ]] || exit 5; timeout 40 python3 -' < "$here/first_look.py" 2> /dev/null) || code=$?
+    case $code in
+        0) printf "The Duck's computer, as the plan expects it:\n%s\n" "$said" ;;
+        1) printf "The Duck's computer differs from what the plan expects:\n%s\n   It goes off now as you asked. Before the Duck is taken apart, start a session on this repository and show it these lines.\n" "$said" ;;
+    esac
+}
 switch_off() {
-    if shut_down; then echo "Switch the power off now."; else echo "The Pi did not confirm. Wait until its green light has stopped flashing, then switch the power off."; fi
+    if shut_down; then echo "Switch the power off now."; else echo "The Pi did not confirm. Wait until its green light has stopped flashing, then switch the power off. If it goes on for two minutes, the Pi has refused: switch the power off all the same, as the Duck always was, and tell a session these lines."; fi
 }
 
 arm_on_pc() {  # stage 2: the Duck is off, and the arm's own board is at this PC's USB
@@ -633,6 +641,7 @@ fi
 if [[ $what == off ]]; then
     pause "The servos let go with it. If the robot hangs, stands or holds its arm up, hold it by its body and support the arm. Press the stop."
     reach
+    first_look
     switch_off
     exit 0
 fi

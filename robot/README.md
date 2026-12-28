@@ -40,6 +40,7 @@ Each is tested without hardware. The stored motions themselves (`soduck/data/mot
 | `soduck/stage.py`, `drive.py`, `stage_pi.py`, `stage_arm.py`, `stage_robot.py` | The six bring-up stages: one command for each, with a prompt for each step by hand, a limit for each reading, and PASS or STOP ([BRINGUP.md](../BRINGUP.md#how-a-stage-is-run)). |
 | `soduck/boot.py` | The seller's program at boot, switched off, and shown to be off after a restart. |
 | `soduck/handover.py` | Stage 2 runs on the owner's PC: what it needs from the Pi, and what the Pi takes over from it before stage 3. |
+| `first_look.py` | What `stage.sh off` reads of the Pi before the conversion: whether it is as the plan expects |
 | `stage.sh`, `duck_ssh.sh` | The stages from the owner's PC: the card copied, the program put on the Pi, the stage run, its record fetched. Stage 2 and the servos' preparation run on the PC itself. |
 | `soduck/servotools.py` | Upstream's servo scripts for seventeen servos: `status` (check_voltage.py, and every servo's offset, limits, gains and torque state), `on` and `off` (turn_on.py, turn_off.py), and `step`, stage 2's step test of one arm servo (record_data.py). |
 | [`OPERATOR.md`](OPERATOR.md) | The operator's card: the controls by mode, the commands, and every message with what to do. `tests/test_operator.py` fails if the program says a message the card lacks. |

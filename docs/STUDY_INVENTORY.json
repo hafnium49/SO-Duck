@@ -102,8 +102,8 @@
     },
     {
       "path": "BRINGUP.md",
-      "bytes": 60602,
-      "sha256": "1c8e3b07f74e5fcba132a95b32b253ad11ada0c4d8273591ade2fc4c1a767636"
+      "bytes": 60826,
+      "sha256": "a9cce43c0413dce40ed4193067a5b81cca75aca9f183520599ee3b9323c673de"
     },
     {
       "path": "BUILD_PLAN.md",
@@ -117,8 +117,8 @@
     },
     {
       "path": "CONVERSION.md",
-      "bytes": 25370,
-      "sha256": "ed5d8beb885f891ef2cf13ebb87657a8aec26eac2797948aade65a292757f931"
+      "bytes": 26230,
+      "sha256": "a8f0ce31b945c2f684826340b3b93a88ae2d5a1319471584cb474b2cefef415d"
     },
     {
       "path": "DESIGN.md",
@@ -147,8 +147,8 @@
     },
     {
       "path": "OWNER_TASKS.md",
-      "bytes": 26633,
-      "sha256": "659a0c62fc447492fc0c966dafb80b3f1061960037899302025f75705821b436"
+      "bytes": 27446,
+      "sha256": "1ac544129986e1d158c08fb4e3169be1f36ea8cc120139f2ee252375c18b280f"
     },
     {
       "path": "README.md",
@@ -1777,13 +1777,18 @@
     },
     {
       "path": "robot/README.md",
-      "bytes": 39428,
-      "sha256": "78186a1e56f7f33092a76f597e8f80e2ee65455c821bbbbc37e18941751039e7"
+      "bytes": 39543,
+      "sha256": "c10fdcd0991abf19f441ddb1aa5422567e3637b150150e27853de42ff5595ad5"
     },
     {
       "path": "robot/duck_ssh.sh",
       "bytes": 9996,
       "sha256": "82a05e41d03c99a120ed537f9d5e72920cd31dc1cf94e272e577deddeeb52bcf"
+    },
+    {
+      "path": "robot/first_look.py",
+      "bytes": 5145,
+      "sha256": "5e7d8d55dde5be9b374b25ed5a7bab7584025ed4d75345aa7c8825f55cafe34f"
     },
     {
       "path": "robot/fork/soduck_walk.py",
@@ -2017,8 +2022,8 @@
     },
     {
       "path": "robot/stage.sh",
-      "bytes": 47981,
-      "sha256": "b7344af49880c37e711e26db625128f8a180f298f992042e58537189ff8b870b"
+      "bytes": 48793,
+      "sha256": "3ebca5fc245fcb602feae3aa3081d1d3c140da3abb45f5a5c4e90a6dd10fad38"
     },
     {
       "path": "robot/tests/by_the_clock.py",
@@ -2104,6 +2109,11 @@
       "path": "robot/tests/test_cut_connection.py",
       "bytes": 2517,
       "sha256": "86a69987a9f89fba1ba31616c2ef23df6a4675a54271872de30b0dcb7e40947d"
+    },
+    {
+      "path": "robot/tests/test_first_look.py",
+      "bytes": 5128,
+      "sha256": "be7748cb6527ccfd0b7c420fa00354e680429e1617978d0eedb0e3b16aea52de"
     },
     {
       "path": "robot/tests/test_full_card.py",
@@ -2232,8 +2242,8 @@
     },
     {
       "path": "robot/tests/test_stage_command.py",
-      "bytes": 63105,
-      "sha256": "e3538c2443d43c061a317b48252d9162bc0c562fda14283f7c0dd2fc4cb38488"
+      "bytes": 63962,
+      "sha256": "9c1c93de75b2009d9499e25a44eab1b3a843cee4a6312a52a8653c7047fd9a46"
     },
     {
       "path": "robot/tests/test_stage_lines.py",
@@ -3731,5 +3741,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124016601
+  "total_bytes": 124030555
 }
