@@ -127,8 +127,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 64918,
-      "sha256": "f760ece7ebcedba7b9045a4193adee3edf73f3a8dc501be451af2087c4bf881b"
+      "bytes": 65181,
+      "sha256": "27845113947870a2e43f8fd2944f060bfcdcf2bb4355714980ea9f00400903a8"
     },
     {
       "path": "LICENSES/Open_Duck_Mini_APACHE-2.0.txt",
@@ -792,8 +792,8 @@
     },
     {
       "path": "docs/PULL_REQUESTS.md",
-      "bytes": 18785,
-      "sha256": "6665697bffea0a0435436f1cb54fb2b9a7fecf2049eaeb639d50e3d4f7826886"
+      "bytes": 18951,
+      "sha256": "06be9763f36116765e632f8697184a333b8bf51434be57b35526ba687fe38dec"
     },
     {
       "path": "docs/Progress_Report_2026-12-23.md",
@@ -3213,7 +3213,7 @@
     {
       "path": "spikes/rehearsal/rehearsal.txt",
       "bytes": 3262,
-      "sha256": "f11f3650d8dcff18601847bae642be8ffad6e700ced9c17afcac657d1ec2c4e0"
+      "sha256": "0c8eef7c3b0cf28c0ff7a0ad67ff140dc032a49ae281622783c6e9738e82731d"
     },
     {
       "path": "spikes/rehearsal/rehearse.py",
@@ -3801,5 +3801,5 @@
       "sha256": "65c2a1db477414be7861e601ff57bc47e7a144685dfe40df5a0a73e0289f6d48"
     }
   ],
-  "total_bytes": 124551672
+  "total_bytes": 124552101
 }

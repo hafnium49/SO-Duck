@@ -2,11 +2,12 @@
 
 ## Resume in Claude Code
 
-**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `5c2519a` on 2026-12-28, with everything up to #130 in it. The [stand](spikes/stand/REPORT.md) is that of 2026-12-26. The printed parts are those of 2026-12-27, from #122 and #123. The roadmap has [nothing left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
+**Offline reviews 7/7. Physical stages passed 0/6.** Snapshot of `main` at `42f2f16` on 2026-12-28, with everything up to #130 in it. The [stand](spikes/stand/REPORT.md) is that of 2026-12-26. The printed parts are those of 2026-12-27, from #122 and #123. The roadmap has [nothing left](ROADMAP.md) before the build. The next steps are the first two [gates](ROADMAP.md#gates), printing and buying, and they are done by hand ([OWNER_TASKS.md](OWNER_TASKS.md#3-print-and-buy)).
 
 **What is open, its order and its gates are in [ROADMAP.md](ROADMAP.md), and only there.** What each pull request did is in [docs/PULL_REQUESTS.md](docs/PULL_REQUESTS.md). This file has where the work stands, the owner's decisions and rules, and the lessons.
 
 1. Read the [shared rules](AGENTS.md). Then run `python scripts/state.py`: it says where `main` is now, what has landed since this snapshot and which pull requests are open. A Claude Code session on this repository gets it at its start. Read what has landed before reusing a conclusion.
+   **A clone made before 2026-12-31 has to be renewed.** The commits from 2026-12-23 on got new ids that day; the files on `main` did not change. Clone again, and carry work of your own over with `git cherry-pick`. Never merge or push a branch from such a clone.
 2. Run `python scripts/check_handoff.py`. Use the [seven results](#the-seven-offline-reviews) and the [physical stage review](docs/STAGE_REVIEW.md) to distinguish measured results from predictions.
 3. Use the skill that fits: [review](.claude/skills/so-duck-review/SKILL.md) for a claim or a pull request, [ship](.claude/skills/so-duck-ship/SKILL.md) from a finished change to `main`, [handoff](.claude/skills/so-duck-handoff/SKILL.md) for the lessons and this file.
 4. **What landed last is #113 to #130 and #103,** on 2026-12-28 (#116 is inside #115). They belong together:
